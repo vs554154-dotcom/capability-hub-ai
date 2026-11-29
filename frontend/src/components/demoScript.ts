@@ -59,8 +59,9 @@ export const DEMO_SCRIPT: DemoStep[] = [
     clicks: [
       "Open Demand to deploy, search for Visual Quality Inspection and find Ritu Chatterjee in the ranking.",
       "On that card press Client Resume Readiness. All three checks are green: press Generate Client Resume.",
+      "Point at the note above the resume: the verifier checked every claim in it against the records.",
     ],
-    say: "It is written only from verified facts, and only after these three checks.",
+    say: "It is written only from verified facts, and only after these three checks. A resume that claims more is replaced by one built from the facts alone.",
   },
   {
     as: "Leadership", title: "Back to the top", minutes: 2,

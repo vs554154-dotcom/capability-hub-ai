@@ -74,8 +74,9 @@ As **Olivia Grant (manager)**
 
 - Open Demand to deploy, search for Visual Quality Inspection and find Ritu Chatterjee in the ranking.
 - On that card press Client Resume Readiness. All three checks are green: press Generate Client Resume.
+- Point at the note above the resume: the verifier checked every claim in it against the records.
 
-> Say: “It is written only from verified facts, and only after these three checks.”
+> Say: “It is written only from verified facts, and only after these three checks. A resume that claims more is replaced by one built from the facts alone.”
 
 ### 7. Back to the top (about 2 min)
 

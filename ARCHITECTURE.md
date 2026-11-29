@@ -103,6 +103,7 @@ backend/app/
 │   ├── learning.py      tracks built from gaps, knowledge checks, deadlines, tracker
 │   ├── copilot.py       the four AI personas and their deterministic fallbacks
 │   ├── orchestrator.py  the order of the flow, every agent run recorded, the cases
+│   ├── verifier.py      rule checks on each agent's output before it is kept or used
 │   ├── access.py        sign-in codes
 │   └── analytics.py     organisation-wide metrics and the deployment pipeline
 ├── repositories/      data access — SQL and row mapping only, one per aggregate
@@ -297,6 +298,7 @@ test fingerprints the file and fails if it changes.
 | 6 | `skillgap_assessments` table: Level-1 assessments and the scores the server gave them (section 8) |
 | 7 | `sign_in_codes` table: one-time codes that open an account or replace a password (section 7) |
 | 8 | `agent_runs` table: every agent run the orchestrator started (section 8) |
+| 9 | `agent_runs.verdict` and `agent_runs.checks`: the verifier's verdict on each run and every check it made (section 8) |
 
 ### Seed data
 
@@ -376,7 +378,7 @@ erDiagram
 | `skill_baselines` | Levels captured at handoff, the "before" that growth is measured against. Covers every skill the demand requires, also ones the person has no record of yet (at the level a new record starts at). A repeat handoff moves `capturedAt`, never the level. |
 | `sessions` | Sign-in sessions: who, when it expires, and whether it was ended (section 7). Added by migration 2. |
 | `sign_in_codes` | One-time sign-in codes as SHA-256 digests: whose, who made it, when it runs out and when it was used (section 7). Added by migration 7. |
-| `agent_runs` | Every agent run: which agent, about whom and which project, who started it, succeeded / refused / failed, model answers asked for and got, whether it fell back, a set-aside rule's reason, and a short summary of input and output. Added by migration 8. |
+| `agent_runs` | Every agent run: which agent, about whom and which project, who started it, succeeded / refused / failed, model answers asked for and got, whether it fell back, a set-aside rule's reason, a short summary of input and output, and the verifier's verdict and checks. Added by migrations 8 and 9. |
 | `rate_limits` | Sign-in attempts per client address in the current 15-minute window. Added by migration 3. |
 | `eri_snapshots` | One Enterprise Readiness Index reading per day, with the share of its weight measured. Added by migration 4. |
 | `post_assessments` | Post-training GROW assessments and a manager's sign-off. Each belongs to the demand the person was handed off to. |
@@ -605,6 +607,30 @@ run asked for and got, so a run that fell back to its answer from records says s
 record holds ids and counts, not prompts, answers or personal text. Recording never stops
 or changes the work.
 
+### The verifier (`services/verifier.py`)
+
+Before an agent's output is kept or used by the next agent, `orchestrator.run` hands it to
+the verifier, which checks it against stored records with rules only; no model is asked.
+Its verdict is **passed**, **fixed** (something nothing supports was taken off, and the
+check says what and why) or **needs review** (something would change a score or a
+decision, so a person looks; nothing was changed). It never raises or lowers a score.
+
+| Output | Checked | A fix | For a person |
+|---|---|---|---|
+| Job description reading | each skill is named in the text (or under another known name); experience is a sensible range; the interview date is ahead | a skill the text does not name is taken off the draft; an impossible range is cleared | a past interview date |
+| Matching | each score follows its formula; the ranking is in order | – | a Strong candidate missing a required skill (marked on the candidate) |
+| Handoff | levels are saved for every required catalogue skill | – | a missing level |
+| Level-1 assessment | no answer key reaches the browser; options distinct, a right answer, no question twice; every assessed skill asked; the right option not usually the longest | – | any of these |
+| Answer grade | a short answer cannot score 60+; the score follows how much of the marking guide is covered | – | a grade that does not fit (kept, marked `needsReview`) |
+| Level-1 result | the overall score follows from its parts | a gap in a skill held at level 3+ with approved proof is not counted (`verifierNotes`) | marked grades; a score that does not add up |
+| Learning track | each step works on a gap; each course is in the catalogue or is the Concierge's own; it ends before the interview | – | any of these |
+| Post-training check | readiness matches the records; the brief quotes only recorded percentages | – | either |
+| Client resume | levels, skills, years, dates, certificates and work for the client, against `talent.resume_facts` | a resume claiming more is replaced by `talent.facts_only_resume` | – |
+
+Chat answers and the manager's sign-off are not checked. The verdict and every check are
+stored with the run (`agent_runs.verdict`, `checks`) and sent back with the output, so the
+screen shows them; the Workflow page lists what is marked for a person.
+
 A demand names skills by text. `matching.find_skill` resolves a name to the catalogue
 skill of exactly that name or other name (`seed/skill_aliases.json`: "K8s" is Kubernetes),
 ignoring case, and only falls back to containment when there is none, the longest name
@@ -822,7 +848,7 @@ liveness probe. See `DEPLOY.md` for platform-specific notes.
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 310 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
+| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 324 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
 | `backend/scripts/verify_authz_scenarios.py URL` | against a live server | 65 checks across six scenarios: employee features, manager and leadership features, employee → manager access, manager → another team, user-id manipulation, anonymous access |
 
 Run both before merging a backend change. The pytest harness builds a fresh,
@@ -865,11 +891,12 @@ It relies on the backend as follows:
 
 These are real and are not yet fixed:
 
-1. **The orchestrator does not yet act on its own or check outputs.** It enforces the
-   order of the flow and records every run, but each step still starts with a person's
-   click; nothing moves a case on by itself, and no verifier checks an agent's output
-   before the next one uses it. Agent runs happen inside the request, so a slow model
-   answer keeps the person waiting (up to `GEMINI_TIMEOUT_SECONDS`).
+1. **The orchestrator does not yet act on its own.** It enforces the order of the flow,
+   records every run and has each output verified, but each step still starts with a
+   person's click; nothing moves a case on by itself. Agent runs happen inside the request,
+   so a slow model answer keeps the person waiting (up to `GEMINI_TIMEOUT_SECONDS`).
+   The verifier uses rules only: it cannot tell whether a model's answer key is right, or
+   whether a chat answer is; a second model's opinion on those is not built.
 2. **Certification health is not measured.** No certification records are kept, so
    15% of the readiness index has no data and the index says so. Level-1 assessments
    count from the first one an employee finishes.

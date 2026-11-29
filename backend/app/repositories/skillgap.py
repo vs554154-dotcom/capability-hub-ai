@@ -71,6 +71,11 @@ def complete(assessment_id: str, result: dict[str, Any]) -> None:
     )
 
 
+def save_result(assessment_id: str, result: dict[str, Any]) -> None:
+    """Replace a finished assessment's result: the verifier took something off it."""
+    execute("UPDATE skillgap_assessments SET result = ? WHERE id = ?", (json.dumps(result), assessment_id))
+
+
 def latest_completed(user_id: str, demand_id: str | None = None) -> dict[str, Any] | None:
     """The person's most recent finished assessment, for one demand if given."""
     clause, params = "", [user_id]

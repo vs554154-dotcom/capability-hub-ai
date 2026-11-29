@@ -8,6 +8,7 @@ import {
 import { parseUploadedFile } from "../utils/fileParser";
 import { PageHeader } from "./ui/Page";
 import { Markdown } from "./ui/Markdown";
+import { Verification, VerificationNote } from "./VerificationNote";
 
 // A demand date, or a dash when none was given.
 const demandDate = (value?: string) => {
@@ -56,6 +57,10 @@ export const ProjectDemandAgent: React.FC = () => {
   const [rawJdText, setRawJdText] = useState("");
   const [isParsingJd, setIsParsingJd] = useState(false);
   const [parsedCompetencies, setParsedCompetencies] = useState<any>(null);
+  // What the verifier found on the agents' outputs shown here.
+  const [parseVerification, setParseVerification] = useState<Verification | null>(null);
+  const [matchVerification, setMatchVerification] = useState<Verification | null>(null);
+  const [resumeVerification, setResumeVerification] = useState<Verification | null>(null);
   const [parseError, setParseError] = useState("");
   const jdFileRef = useRef<HTMLInputElement>(null);
   const [jdFileName, setJdFileName] = useState("");
@@ -165,6 +170,7 @@ export const ProjectDemandAgent: React.FC = () => {
       // Fill in only what was found; what the manager has typed is kept otherwise.
       const found = data.parsed;
       setParsedCompetencies(found);
+      setParseVerification(found.verification ?? null);
       setParseError("");
       const fill = (value: string | undefined, set: (v: string) => void) => { if (value) set(value); };
       fill(found.projectName, setProjectName);
@@ -262,6 +268,7 @@ export const ProjectDemandAgent: React.FC = () => {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `The server answered ${res.status}.`);
       setMatchError("");
+      setMatchVerification(data.verification ?? null);
       setCandidateMatches(data.matches || []);
       setUncoveredSkills(data.uncoveredSkills || []);
       setShownCandidates(PAGE);
@@ -272,6 +279,7 @@ export const ProjectDemandAgent: React.FC = () => {
       // Never leave another demand's ranking on screen under this one.
       setCandidateMatches([]);
       setUncoveredSkills([]);
+      setMatchVerification(null);
       setMatchError(err?.message || "Candidates could not be matched.");
     } finally {
       setIsMatching(false);
@@ -291,6 +299,7 @@ export const ProjectDemandAgent: React.FC = () => {
     setActiveResumeCandidate(cand);
     setShowResumeModal(true);
     setClientResumeMarkdown("");
+    setResumeVerification(null);
     setEligibility(null);
     setResumeError("");
     await checkEligibility(cand);
@@ -330,6 +339,7 @@ export const ProjectDemandAgent: React.FC = () => {
         const data = await res.json();
         // Sent as `resume`; this read `markdownResume`, so the resume never appeared.
         setClientResumeMarkdown(data.resume);
+        setResumeVerification(data.verification ?? null);
       } else {
         const err = await res.json().catch(() => ({}));
         setResumeError(err.error || `The server answered ${res.status}.`);
@@ -555,6 +565,7 @@ export const ProjectDemandAgent: React.FC = () => {
             </div>
 
             {parseError && <p role="alert" className="text-[11px] text-rose-400">{parseError}</p>}
+            <VerificationNote verification={parseVerification} what="The reading of this job description" id="jd-verification" />
 
             {/* Render Parsed Competency Preview */}
             {parsedCompetencies && (
@@ -830,6 +841,7 @@ export const ProjectDemandAgent: React.FC = () => {
                     </span>
                   </div>
                 )}
+                <VerificationNote verification={matchVerification} what="This ranking" id="match-verification" />
                 <div id="fitment-bands" className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Filter the ranking by fitment">
                   {[{ id: null, label: "All", range: "everyone", holds: () => true, tone: "text-[#4F8EF7] border-[#4F8EF7]/40" }, ...BANDS].map(b => (
                     <button
@@ -965,6 +977,11 @@ export const ProjectDemandAgent: React.FC = () => {
                         <p className="leading-relaxed text-[#94A3B8] font-mono text-[11px]">
                           <strong className="text-white">Fit Rationale:</strong> {cand.matchExplanation}
                         </p>
+                        {(cand.verifierNotes || []).map(note => (
+                          <p key={note} className="text-[11px] font-mono text-amber-400 flex items-start gap-1.5">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" /> Verifier: {note}
+                          </p>
+                        ))}
 
                         {cand.missingSkills.length > 0 && (
                           <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono text-amber-400">
@@ -1116,9 +1133,12 @@ export const ProjectDemandAgent: React.FC = () => {
                     <p className="text-xs font-mono text-[#94A3B8]">Generating verified client resume...</p>
                   </div>
                 ) : clientResumeMarkdown ? (
+                  <>
+                  <VerificationNote verification={resumeVerification} what="This resume" id="resume-verification" />
                   <div className="bg-[#0A0A0A] border border-[#2A384C] rounded-xl p-6 text-xs text-[#E0E0E0] max-h-[50vh] overflow-y-auto font-sans leading-relaxed space-y-4">
                     <Markdown className="text-xs leading-relaxed">{clientResumeMarkdown}</Markdown>
                   </div>
+                  </>
                 ) : (
                   <button
                     onClick={handleGenerateResume}

@@ -131,9 +131,14 @@ export const ResourceLearningTracker: React.FC<ResourceLearningTrackerProps> = (
       }
 
       if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const flagged = (data.verification?.checks || []).filter((c: { result: string }) => c.result !== "pass");
         setAssignSuccessMsg(
           `Assigned ${track.steps.length} steps to ${selectedUserForAssign.userName}`
           + `${track.demand ? ` for ${track.demand.projectName}` : ""}, due ${customDeadline}. They have been told in their inbox.`
+          + (flagged.length
+            ? ` The verifier asks you to look at: ${flagged.map((c: { name: string; detail: string }) => `${c.name.toLowerCase()} (${c.detail})`).join("; ")}`
+            : "")
         );
         setEarlyAsk(null);
         closeModal();

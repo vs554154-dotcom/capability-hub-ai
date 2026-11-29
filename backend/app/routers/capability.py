@@ -211,7 +211,7 @@ def assign_track(
     ensure_may_access(session_user, body["userId"])
     # The orchestrator holds the rule: a project track only after the Level-1
     # assessment for it, unless a reason is given (body.overrideReason).
-    return {"success": True, "plan": orchestrator.assign_track(session_user, body)}
+    return {"success": True, **orchestrator.assign_track(session_user, body)}
 
 
 # --------------------------------------------------------------------------- #

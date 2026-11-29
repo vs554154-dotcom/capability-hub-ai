@@ -3,6 +3,7 @@ import {
   AlertTriangle, Bot, CheckCircle2, Circle, Cpu, RefreshCw, Search, UserCheck, Workflow, X,
 } from "lucide-react";
 import { PageHeader, SectionCard, StatTile, Tag, Tone } from "./ui/Page";
+import { Verification, VerdictTag } from "./VerificationNote";
 
 /* The orchestrator's view: every case (one person handed off to one client project),
    the stage the agents' records put it at, who it waits for, and every agent run. */
@@ -12,13 +13,14 @@ interface Case {
   demandId: string; projectName: string; customerName: string; interviewDate: string | null;
   stage: string; stageLabel: string; since: string | null; daysInStage: number | null;
   waitingFor: "employee" | "manager"; waitingName: string | null; nextAction: string;
-  notes: string[]; runs: number; problems: number; lastRunAt: string | null;
+  notes: string[]; runs: number; problems: number; lastRunAt: string | null; toReview: number;
 }
 
 interface Run {
   id: string; agent: string; label: string; group: string | null; status: "succeeded" | "refused" | "failed";
   startedAt: string; by: string | null; aiCalls: number; aiAnswered: number; usedFallback: boolean;
   overrideReason: string | null; output: Record<string, unknown>; message: string | null; about?: string | null;
+  verdict: Verification["verdict"] | null; checks: Verification["checks"];
 }
 
 interface CaseDetail {
@@ -32,9 +34,23 @@ interface CaseDetail {
 interface AgentRow {
   key: string; label: string; group: string; kind: "ai" | "rules" | "decision"; does: string;
   runs: number; refused: number; failed: number; fellBack: number; lastRunAt: string | null;
+  checks: string | null; verified: number; fixed: number; toReview: number;
 }
 
-interface Overview { days: number; agents: AgentRow[]; problems: Run[]; groups: string[] }
+interface Overview { days: number; agents: AgentRow[]; problems: Run[]; toReview: Run[]; groups: string[] }
+
+/** What the verifier found, when something did not simply pass. */
+const Findings: React.FC<{ run: Run }> = ({ run }) => {
+  const found = (run.checks || []).filter(c => c.result !== "pass");
+  return (
+    <span className="block space-y-1">
+      {run.status === "succeeded" ? <VerdictTag verdict={run.verdict} /> : <span>–</span>}
+      {found.map(c => (
+        <span key={c.name} className="block text-[11.5px]" style={{ color: "var(--warn)" }}>{c.name}: {c.detail}</span>
+      ))}
+    </span>
+  );
+};
 
 const STAGE_TONE: Record<string, Tone | undefined> = {
   handed_off: undefined, assessed: undefined, learning: "accent", trained: "accent",
@@ -146,8 +162,8 @@ const CaseDialog: React.FC<{ target: Case | null; onClose: () => void }> = ({ ta
                 <p className="text-[12.5px]" style={dim}>No agent run is recorded for this case: it was set up before runs were recorded.</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="data-table min-w-[620px]" id="case-runs">
-                    <thead><tr><th>When</th><th>Agent</th><th>By</th><th>Result</th><th>Produced</th></tr></thead>
+                  <table className="data-table min-w-[760px]" id="case-runs">
+                    <thead><tr><th>When</th><th>Agent</th><th>By</th><th>Result</th><th>Checked</th><th>Produced</th></tr></thead>
                     <tbody>
                       {detail.runs.map(r => (
                         <tr key={r.id}>
@@ -155,6 +171,7 @@ const CaseDialog: React.FC<{ target: Case | null; onClose: () => void }> = ({ ta
                           <td style={{ color: "var(--text)", fontWeight: 600 }}>{r.label}</td>
                           <td>{r.by ?? "–"}</td>
                           <td><RunResult run={r} /></td>
+                          <td className="max-w-[240px]"><Findings run={r} /></td>
                           <td className="text-[12px]">{r.message || summary(r.output) || "–"}</td>
                         </tr>
                       ))}
@@ -199,6 +216,7 @@ export const WorkflowPage: React.FC = () => {
 
   const cases = data?.cases ?? [];
   const problems = overview ? overview.agents.reduce((n, a) => n + a.refused + a.failed, 0) : null;
+  const toReview = overview ? overview.agents.reduce((n, a) => n + a.toReview, 0) : null;
 
   return (
     <div className="space-y-6 py-6">
@@ -216,7 +234,7 @@ export const WorkflowPage: React.FC = () => {
         steps={[
           <><strong>Find what waits on you.</strong> Filter by stage or by who must act.</>,
           <><strong>Open a case</strong> for its timeline, any rule set aside, and every agent run.</>,
-          <><strong>Check the agents</strong> for runs that were refused, failed or fell back to records.</>,
+          <><strong>Check the agents</strong>: what the verifier found, and runs that were refused or failed.</>,
         ]}
         actions={
           <button type="button" onClick={load} disabled={loading} className="header-btn disabled:opacity-60">
@@ -236,8 +254,8 @@ export const WorkflowPage: React.FC = () => {
         <StatTile label="Waiting on employees" value={data ? cases.filter(c => c.waitingFor === "employee").length : "–"} hint="A test or learning to do" />
         <StatTile label="Waiting on managers" value={data ? cases.filter(c => c.waitingFor === "manager").length : "–"} hint="A track, a check, a sign-off or a resume" />
         <StatTile
-          label={`Runs with a problem (${overview?.days ?? 30} days)`} value={problems ?? "–"}
-          tone={problems ? "warn" : undefined} hint="Refused by a rule, or failed"
+          label={`For a person to check (${overview?.days ?? 30} days)`} value={toReview ?? "–"}
+          tone={toReview ? "warn" : undefined} hint="Outputs the verifier marked; nothing was changed"
         />
       </div>
 
@@ -327,7 +345,7 @@ export const WorkflowPage: React.FC = () => {
 
       <SectionCard
         title="Agents"
-        subtitle={`What each agent did in the last ${overview?.days ?? 30} days${cases.length ? ", for the people you can see" : ""}. Rules agents never ask the AI model; AI agents fall back to an answer from records when the model is unavailable.`}
+        subtitle={`What each agent did in the last ${overview?.days ?? 30} days${cases.length ? ", for the people you can see" : ""}, and what the verifier checks on its output. Rules agents never ask the AI model; AI agents fall back to an answer from records when the model is unavailable.`}
         icon={Bot}
       >
         {!overview ? <div className="skeleton h-40" aria-busy="true" /> : (
@@ -345,8 +363,14 @@ export const WorkflowPage: React.FC = () => {
                         {a.refused > 0 && <Tag tone="warn">{a.refused} refused</Tag>}
                         {a.failed > 0 && <Tag tone="risk">{a.failed} failed</Tag>}
                         {a.fellBack > 0 && <Tag tone="warn">{a.fellBack} fell back</Tag>}
+                        {a.verified > 0 && <Tag tone="ok">{a.verified} verified</Tag>}
+                        {a.fixed > 0 && <Tag tone="warn">{a.fixed} fixed</Tag>}
+                        {a.toReview > 0 && <Tag tone="warn">{a.toReview} to check</Tag>}
                       </span>
                       <span className="block text-[12px]" style={{ color: "var(--text-mute)" }}>{a.does}</span>
+                      <span className="block text-[12px]" style={{ color: "var(--text-mute)" }}>
+                        <strong>Verifier:</strong> {a.checks ?? (a.kind === "decision" ? "not checked: a person's decision." : "not checked yet.")}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -357,7 +381,33 @@ export const WorkflowPage: React.FC = () => {
       </SectionCard>
 
       <SectionCard
-        title="Runs that did not succeed"
+        title="For a person to check"
+        subtitle="Outputs the verifier marked because something would change a score or a decision. Nothing was changed; the person deciding should look."
+        icon={AlertTriangle}
+      >
+        {!overview ? <div className="skeleton h-24" aria-busy="true" /> : overview.toReview.length === 0 ? (
+          <p className="text-[13px]" style={{ color: "var(--text-dim)" }}>Nothing in the last {overview.days} days.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table min-w-[640px]" id="workflow-review">
+              <thead><tr><th>When</th><th>Agent</th><th>About</th><th>What the verifier found</th></tr></thead>
+              <tbody>
+                {overview.toReview.map(r => (
+                  <tr key={r.id}>
+                    <td className="whitespace-nowrap">{moment(r.startedAt)}</td>
+                    <td style={{ color: "var(--text)", fontWeight: 600 }}>{r.label}</td>
+                    <td>{r.about ?? "–"}</td>
+                    <td><Findings run={r} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </SectionCard>
+
+      <SectionCard
+        title={`Runs that did not succeed${problems ? ` (${problems})` : ""}`}
         subtitle="Refused: a rule or a check said no, and nothing changed. Failed: something broke; the person saw an error."
         icon={Cpu}
       >

@@ -688,10 +688,9 @@ def resume_eligibility(employee_id: str, demand_id: str) -> dict[str, Any]:
     }
 
 
-def client_resume(employee: dict[str, Any], demand_id: str, eligibility: dict[str, Any]) -> str:
-    """A client-ready resume built only from verified facts. The caller has already
-    confirmed eligibility; the model is told not to invent anything, and the
-    fallback is assembled from the same facts."""
+def resume_facts(employee: dict[str, Any], demand_id: str, eligibility: dict[str, Any]) -> dict[str, Any]:
+    """The verified facts a client resume may state: skills at the verified level for the
+    project, growth since handoff, and approved workplace evidence."""
     with transaction():
         demand = demands.get_project_demand_by_id(demand_id) or {}
         approved = [e for e in evidence.get_for_user(employee["id"]) if e["status"] == "approved"]
@@ -699,16 +698,46 @@ def client_resume(employee: dict[str, Any], demand_id: str, eligibility: dict[st
             r for r in requirements_for(employee, demand)
             if r["level"] is not None and r["level"] >= VERIFIED_LEVEL
         ] if demand else []
+    return {
+        "name": employee["name"], "title": employee["title"], "years": employee.get("experienceYears"),
+        "projectName": demand.get("projectName"), "customerName": demand.get("customerName"),
+        "verified": [{"skillName": r["skillName"], "level": r["level"]} for r in verified],
+        "growth": [
+            {"skillName": g["skillName"], "from": g["baselineLevel"], "to": g["currentLevel"]}
+            for g in eligibility["growthDetail"] if g["currentLevel"] > g["baselineLevel"]
+        ],
+        "evidence": [{"title": e["title"], "description": e["description"]} for e in approved],
+    }
 
-    verified_lines = "\n".join(f"- {r['skillName']}: level {r['level']} of 5" for r in verified) or "None"
-    growth_lines = "\n".join(
-        f"- {g['skillName']}: level {g['baselineLevel']} to {g['currentLevel']}"
-        for g in eligibility["growthDetail"] if g["currentLevel"] > g["baselineLevel"]
+
+def _fact_lines(facts: dict[str, Any]) -> tuple[str, str, str, str]:
+    verified = "\n".join(f"- {r['skillName']}: level {r['level']} of 5" for r in facts["verified"]) or "None"
+    growth = "\n".join(f"- {g['skillName']}: level {g['from']} to {g['to']}" for g in facts["growth"])
+    experience = f", {facts['years']} years' experience" if facts["years"] is not None else ""
+    proof = "\n".join(f"- {e['title']}: {e['description']}" for e in facts["evidence"]) or "None"
+    return verified, growth, experience, proof
+
+
+def facts_only_resume(facts: dict[str, Any]) -> str:
+    """The resume assembled from the facts alone, with no model: what is used when the
+    model is unavailable, and what the verifier puts back when a written one claims more."""
+    verified, growth, experience, proof = _fact_lines(facts)
+    return (
+        f"## {facts['name']}\n\n{facts['title']}{experience}\n\n"
+        f"Proposed for **{facts['projectName']}** ({facts['customerName']}).\n\n"
+        f"### Verified project skills\n\n{verified}\n\n"
+        f"### Growth during preparation\n\n{growth}\n\n"
+        f"### Approved workplace evidence\n\n{proof}\n"
     )
-    years = employee.get("experienceYears")
-    experience = f", {years} years' experience" if years is not None else ""
-    evidence_lines = "\n".join(f"- {e['title']}: {e['description']}" for e in approved) or "None"
 
+
+def client_resume(employee: dict[str, Any], demand_id: str, eligibility: dict[str, Any]) -> str:
+    """A client-ready resume built only from verified facts. The caller has already
+    confirmed eligibility; the model is told not to invent anything, and the
+    fallback is assembled from the same facts. The orchestrator's verifier then checks
+    what was written against those facts."""
+    facts = resume_facts(employee, demand_id, eligibility)
+    verified, growth, experience, proof = _fact_lines(facts)
     prompt = (
         "Generate a client-ready resume summary in Markdown, starting with the candidate's "
         "name. Use ONLY the verified facts below. Do not invent employers, dates, "
@@ -717,16 +746,10 @@ def client_resume(employee: dict[str, Any], demand_id: str, eligibility: dict[st
         "say or imply that they contributed to it or did any of this work for that client. "
         "The evidence is their own earlier work; do not say whom it was for. State each "
         "skill level as given.\n\n"
-        f"Candidate: {employee['name']} ({employee['title']}{experience})\n"
-        f"Proposed for: {demand.get('projectName')} for {demand.get('customerName')}\n"
-        f"Verified project skills:\n{verified_lines}\n"
-        f"Verified skill growth:\n{growth_lines}\n"
-        f"Approved workplace evidence:\n{evidence_lines}\n"
+        f"Candidate: {facts['name']} ({facts['title']}{experience})\n"
+        f"Proposed for: {facts['projectName']} for {facts['customerName']}\n"
+        f"Verified project skills:\n{verified}\n"
+        f"Verified skill growth:\n{growth}\n"
+        f"Approved workplace evidence:\n{proof}\n"
     )
-    return ai.generate(prompt, temperature=0.4) or (
-        f"## {employee['name']}\n\n{employee['title']}{experience}\n\n"
-        f"Proposed for **{demand.get('projectName')}** ({demand.get('customerName')}).\n\n"
-        f"### Verified project skills\n\n{verified_lines}\n\n"
-        f"### Growth during preparation\n\n{growth_lines}\n\n"
-        f"### Approved workplace evidence\n\n{evidence_lines}\n"
-    )
+    return ai.generate(prompt, temperature=0.4) or facts_only_resume(facts)

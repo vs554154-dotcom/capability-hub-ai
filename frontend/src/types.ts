@@ -223,6 +223,8 @@ export interface SkillGapAssessment {
     selfReportedWill: number | null;
     weights: { mcqsWeight: number; scenariosWeight: number; practicalWeight: number };
     gaps: { label: string; source: "mcq" | "spoken" | "communication"; skillId: string | null; skillName: string | null }[];
+    /** What the verifier took off or marked for a person, in words. */
+    verifierNotes?: string[];
   };
 }
 
@@ -284,6 +286,8 @@ export interface ProjectDemand {
 }
  
 export interface CandidateMatch {
+  /** What the verifier marked on this candidate, e.g. strong but missing a required skill. */
+  verifierNotes?: string[];
   employeeId: string;
   fullName: string;
   currentRole: string;

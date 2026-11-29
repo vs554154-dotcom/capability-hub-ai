@@ -12,13 +12,14 @@ def record(run: dict[str, Any]) -> str:
     run_id = random_id("run_")
     execute(
         "INSERT INTO agent_runs (id, agent, userId, demandId, triggeredBy, status, startedAt, finishedAt, "
-        "aiCalls, aiAnswered, usedFallback, overrideReason, input, output, message) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "aiCalls, aiAnswered, usedFallback, overrideReason, input, output, message, verdict, checks) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             run_id, run["agent"], run.get("userId"), run.get("demandId"), run.get("triggeredBy"),
             run["status"], run["startedAt"], run["finishedAt"], run.get("aiCalls", 0),
             run.get("aiAnswered", 0), int(bool(run.get("usedFallback"))), run.get("overrideReason"),
             json.dumps(run.get("input") or {}), json.dumps(run.get("output") or {}), run.get("message"),
+            run.get("verdict"), json.dumps(run.get("checks") or []),
         ),
     )
     return run_id
@@ -28,6 +29,7 @@ def _map(row: Any) -> dict[str, Any]:
     run = dict(row)
     run["usedFallback"] = bool(run["usedFallback"])
     run["input"], run["output"] = json.loads(run["input"] or "{}"), json.loads(run["output"] or "{}")
+    run["checks"] = json.loads(run.get("checks") or "[]")
     return run
 
 
@@ -53,7 +55,8 @@ def counts_by_case() -> dict[tuple[str, str], dict[str, Any]]:
     """Per (person, project): how many runs, how many ended badly, and the last one."""
     rows = query_all(
         "SELECT userId, demandId, COUNT(*) AS runs, "
-        "SUM(CASE WHEN status != 'succeeded' THEN 1 ELSE 0 END) AS problems, MAX(startedAt) AS lastRunAt "
+        "SUM(CASE WHEN status != 'succeeded' THEN 1 ELSE 0 END) AS problems, "
+        "SUM(CASE WHEN verdict = 'needs_review' THEN 1 ELSE 0 END) AS toReview, MAX(startedAt) AS lastRunAt "
         "FROM agent_runs WHERE demandId IS NOT NULL GROUP BY userId, demandId"
     )
     return {(r["userId"], r["demandId"]): dict(r) for r in rows}

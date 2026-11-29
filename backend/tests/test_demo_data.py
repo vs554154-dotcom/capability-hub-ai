@@ -247,7 +247,9 @@ def test_a_models_wording_becomes_catalogue_names_once(demo, manager, gemini):  
         "requiredSkills": ["Python", "Large language models", "RAG pipelines", "LangGraph", "Vector stores",
                            "Pinecone", "pgvector", "LLM fine-tuning", "FastAPI", "Qiskit"]})
     gemini.connect()
-    parsed = manager.post("/api/project-demand/parse-jd", json={"jobDescriptionText": "x"}).json()["parsed"]
+    text = ("RAG engineer. Python, large language models, RAG pipelines and LangGraph; vector stores such as "
+            "Pinecone or pgvector; LLM fine-tuning; FastAPI; some Qiskit. Nice to have: AWS SageMaker, Python scripting.")
+    parsed = manager.post("/api/project-demand/parse-jd", json={"jobDescriptionText": text}).json()["parsed"]
     assert parsed["requiredSkills"] == ["Python", "Large Language Models", "Retrieval-Augmented Generation", "LangChain",
                                         "Vector Databases", "FastAPI", "Qiskit"]
     assert parsed["preferredSkills"] == ["Amazon SageMaker"]

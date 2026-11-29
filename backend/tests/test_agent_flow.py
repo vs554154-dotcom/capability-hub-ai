@@ -104,7 +104,7 @@ def test_a_models_job_description_is_tidied(manager, gemini):  # noqa: F811
         "projectName": "Aurora", "requiredSkills": ["Python", "Python", 7, " "], "experienceRangeMin": "5",
         "experienceRangeMax": None, "projectPriority": "urgent", "clientInterviewDate": "soon"})
     gemini.connect()
-    parsed = manager.post("/api/project-demand/parse-jd", json={"jobDescriptionText": "x"}).json()["parsed"]
+    parsed = manager.post("/api/project-demand/parse-jd", json={"jobDescriptionText": "Python developer"}).json()["parsed"]
     assert parsed["requiredSkills"] == ["Python"]
     assert (parsed["experienceRangeMin"], parsed["experienceRangeMax"]) == (5, 5)
     assert parsed["projectPriority"] == "MEDIUM" and parsed["clientInterviewDate"] == ""
@@ -325,11 +325,14 @@ def ask(client, agent, prompt="What should I do about my gaps?", **body):
 def test_the_concierge_works_on_the_gaps_the_earlier_agents_found(manager, neha):
     hand_off(manager)
     a = start(neha, demandId=DEMAND)
-    answer_all(neha, a, wrong=[q["id"] for q in a["mcqs"] if q["skillArea"] == "Java"])
-    finish(neha, a)
+    answer_all(neha, a, wrong=[q["id"] for q in a["mcqs"] if q["skillArea"] in ("Java", MISSING[0])])
+    result = finish(neha, a).json()["assessment"]["result"]
+    # Java was answered wrongly, but Neha holds it at level 5 with approved proof: the
+    # verifier does not count it as a gap.
+    assert "Java" in result["verifierNotes"][0] and all(g["skillName"] != "Java" for g in result["gaps"])
     text = ask(neha, "concierge", f"My assessment for '{a['roleTitle']}' found gaps. What now?")
     assert "GenAI (asked about)" not in text      # only a word in the project's name
-    for skill in MISSING + ["Java"]:
+    for skill in MISSING:
         assert skill in text
     assert "(project" in text and "assessment" in text
     assert "Selenium" not in text                # a course nothing in her record calls for

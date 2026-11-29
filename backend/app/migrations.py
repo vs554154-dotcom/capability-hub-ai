@@ -206,6 +206,13 @@ def _agent_runs(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX idx_agent_runs_started ON agent_runs(startedAt)")
 
 
+def _run_verdicts(conn: sqlite3.Connection) -> None:
+    """The verifier's verdict on each agent run, and every check it made
+    (services/verifier.py). Runs recorded before it have none."""
+    conn.execute("ALTER TABLE agent_runs ADD COLUMN verdict TEXT")
+    conn.execute("ALTER TABLE agent_runs ADD COLUMN checks TEXT NOT NULL DEFAULT '[]'")
+
+
 MIGRATIONS: list[Migration] = [
     Migration(
         1,
@@ -219,6 +226,7 @@ MIGRATIONS: list[Migration] = [
     Migration(6, "SkillGap assessments: server-scored results the later agents read", _skillgap_assessments),
     Migration(7, "Sign-in codes: one-time codes that open an account or replace a password", _sign_in_codes),
     Migration(8, "Agent runs: what the orchestrator ran, for whom, and how it ended", _agent_runs),
+    Migration(9, "Verdicts: the verifier's checks on each agent run", _run_verdicts),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

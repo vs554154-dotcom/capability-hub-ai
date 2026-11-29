@@ -51,6 +51,7 @@ restart, and a fresh deployment builds itself.
 | 6 | `skillgap_assessments`: Level-1 assessments and the scores the server gave them. |
 | 7 | `sign_in_codes`: one-time codes that open an account or replace a password, stored as digests. |
 | 8 | `agent_runs`: every agent run the orchestrator started, and how it ended. |
+| 9 | The verifier's verdict and checks on each agent run. |
 
 To change the schema, add a migration; never edit `schema_sql.py` (a test fails if
 it changes).
@@ -71,7 +72,7 @@ python backend/scripts/verify_auth.py http://localhost:8000                 # 14
 python backend/scripts/verify_ai.py http://localhost:8000                   # AI endpoints
 ```
 
-**`pytest`** — 310 tests, in-process against an isolated database: the demo data, journeys and tools, sign-in codes, the orchestrator, the five
+**`pytest`** — 324 tests, in-process against an isolated database: the demo data, journeys and tools, sign-in codes, the orchestrator and the verifier, the five
 agents alone and as one flow, object-level authorization, path traversal, migrations, sessions, rate limits, the readiness
 index, and Gemini through the real SDK against a local stand-in.
 
@@ -125,7 +126,8 @@ backend/
     routers/             HTTP only: guard, validate input, call a service
     deps.py              JSON body, sessions, authorization guards
     services/            business rules and transaction boundaries;
-                         orchestrator.py decides the order of the flow and records every agent run
+                         orchestrator.py decides the order of the flow and records every agent run;
+                         verifier.py checks each agent's output against the records
     repositories/        SQL and row mapping, one module per aggregate
     database.py          connections, transactions, startup (migrate, then seed)
     migrations.py        versioned schema migrations

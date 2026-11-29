@@ -7,6 +7,7 @@ import { PageHeader } from "./ui/Page";
 import { Markdown } from "./ui/Markdown";
 import { SignInCodeDialog } from "./SignInCodes";
 import { OverrideAsk, OverrideDialog } from "./OverrideDialog";
+import { Verification, VerificationNote } from "./VerificationNote";
 
 interface ManagerDashboardProps {
   currentUser: User;
@@ -51,6 +52,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
     memberName: string; targetRole: string; report: string; assessmentId: string | null; status: string | null;
     project: { projectName: string } | null;
     readiness: { atHandoff: number | null; now: number | null; closed: string[]; open: string[] } | null;
+    verification?: Verification | null;
   } | null>(null);
   const [loadingPostAssessment, setLoadingPostAssessment] = useState<{ [userId: string]: boolean }>({});
   const [isSigningOffAssessment, setIsSigningOffAssessment] = useState(false);
@@ -92,7 +94,8 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
           assessmentId: data.assessment?.id || null,
           status: data.assessment?.status || null,
           project: data.project,
-          readiness: data.readiness
+          readiness: data.readiness,
+          verification: data.verification ?? null,
         });
         onRefreshTeam();
       }
@@ -784,6 +787,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                 </p>
               )}
 
+              <VerificationNote verification={postAssessmentData.verification} what="This brief" id="check-verification" />
               <div className="text-xs text-[#F0F4FF] font-sans leading-relaxed font-normal">
                 <Markdown>{postAssessmentData.report}</Markdown>
               </div>

@@ -154,6 +154,8 @@ interface AnswerEvaluation {
   recommendedLearning: string[];
   /** Set when no model was reachable and the score is a length-based placeholder. */
   _fallback?: boolean;
+  /** Set by the verifier when the grade does not fit the answer: a person will look. */
+  needsReview?: string[];
 }
 
 interface SkillGapInterviewAgentProps {
@@ -1772,6 +1774,12 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
                           Provisional
                         </span>
                       )}
+                      {currentEval.needsReview && (
+                        <span className="tag tone-warn" id="grade-needs-review"
+                              title={`The verifier marked this grade for a person to check: ${currentEval.needsReview.join("; ")}.`}>
+                          Marked for a person to check
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -2342,6 +2350,12 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
           <span className="text-[10px] font-mono text-[#94A3B8] block">Overall score</span>
         </div>
       </div>
+
+      {(result.verifierNotes || []).length > 0 && (
+        <ul id="result-verifier-notes" className="text-[11px] font-mono text-amber-300 bg-amber-500/5 border border-amber-500/30 rounded-lg p-3 space-y-1">
+          {(result.verifierNotes || []).map(n => <li key={n}>Verifier: {n}</li>)}
+        </ul>
+      )}
 
       {/* One tile per part. A part not taken shows a dash and is left out of the score. */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

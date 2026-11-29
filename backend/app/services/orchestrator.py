@@ -20,6 +20,11 @@ Every agent action goes through `run`, which records it in agent_runs: which age
 about whom and which project, who started it, how it ended (succeeded, refused or
 failed), how many model answers it asked for and got, whether it fell back to its
 answer from records, and a short summary of what went in and what came out.
+
+Before an agent's output is kept or passed on, `run` hands it to the verifier
+(services/verifier.py), which checks it against the records: it passes, or something
+unsupported is taken off (fixed), or a person must look (needs review). The verdict and
+every check are recorded with the run, and sent back with the output.
 """
 from __future__ import annotations
 
@@ -31,9 +36,12 @@ from typing import Any, Callable, TypeVar
 from .. import ai
 from ..database import transaction
 from ..errors import DomainError, Forbidden, Invalid, NeedsOverride, NotFound
-from ..repositories import agent_runs, assessments, demands, skillgap as stored, users
+from ..repositories import (
+    agent_runs, assessments, catalog, demands, evidence, skillgap as stored, user_skills, users,
+)
 from ..repositories._common import iso
-from . import copilot, journey, learning, skillgap, talent
+from . import copilot, journey, learning, skillgap, talent, verifier
+from .verifier import Verification
 
 logger = logging.getLogger("cybridge.orchestrator")
 T = TypeVar("T")
@@ -88,6 +96,21 @@ AGENTS: dict[str, Agent] = {a.key: a for a in (
           "Writes the client resume from verified facts once its three checks pass."),
 )}
 
+# What the verifier checks on each agent's output. An agent not listed is not checked:
+# a person's decision, or a chat answer.
+CHECKS: dict[str, str] = {
+    "jd_reader": "Every skill read is named in the job description; experience is a sensible range; the interview date is ahead.",
+    "matcher": "Every score follows its formula and the ranking is in order; strong matches that miss a required skill are marked.",
+    "handoff": "The levels at handoff are saved for every required skill the catalogue knows.",
+    "assessment_builder": "No answer key reaches the browser; the questions are well formed, cover every skill assessed, and do not give the answer away by length.",
+    "answer_grader": "The grade fits the answer: its length, and how much of the marking guide it covers.",
+    "assessment_scorer": "The overall score follows from its parts; a gap already proven is taken off; grades marked for a second look are counted.",
+    "track_builder": "Every step works on a gap, every course is in the catalogue, and the track ends before the interview.",
+    "track_assigner": "Every step works on a gap, every course is in the catalogue, and the track ends before the interview.",
+    "post_training_check": "The readiness figures match the records, and the brief quotes only recorded figures.",
+    "client_resume": "Every claim is a verified fact; a resume claiming more is replaced by the one built from the facts alone.",
+}
+
 CHAT = {"skill_gap": "skillgap_chat", "concierge": "concierge_chat", "coach": "coach_chat",
         "analytics": "analytics_chat"}
 
@@ -118,9 +141,11 @@ def run(
     inputs: dict[str, Any] | None = None,
     summary: Callable[[T], dict[str, Any]] | None = None,
     override: str | None = None,
+    verify: Callable[[T], tuple[T, Verification]] | None = None,
 ) -> T:
-    """Do one agent's work and record how it went. The work's own answer or error is
-    passed on unchanged; recording never stops it."""
+    """Do one agent's work, have the verifier check it, and record how it went. The
+    work's own answer or error is passed on, changed only by a verifier's fix; a dict
+    answer carries the verification. Recording never stops the work."""
     started = _now()
     record = {
         "agent": agent, "userId": user_id, "demandId": demand_id,
@@ -137,18 +162,29 @@ def run(
             _store(record, tally, "failed", message=f"Unexpected error ({type(error).__name__}).")
             raise
     fell_back = tally.calls > tally.answered or (isinstance(result, dict) and bool(result.get("_fallback")))
+    checked: Verification | None = None
+    if verify:
+        try:
+            result, checked = verify(result)
+        except Exception:                                   # a check that breaks must not cost the answer
+            logger.exception("The verifier could not check a %s run.", agent)
+            checked = Verification()
+            checked.add("The checks ran", verifier.REVIEW, "The verifier could not run its checks on this output.")
     output: dict[str, Any] = {}
     if summary:
         try:
             output = summary(result)
         except Exception:                                   # a summary must never cost the answer
             logger.exception("Could not summarise a %s run.", agent)
-    _store(record, tally, "succeeded", fallback=fell_back, output=output)
+    _store(record, tally, "succeeded", fallback=fell_back, output=output, verification=checked)
+    if checked is not None and isinstance(result, dict):
+        result = {**result, "verification": checked.public()}
     return result
 
 
 def _store(record: dict[str, Any], tally: ai.Tally, status: str, *, fallback: bool = False,
-           output: dict[str, Any] | None = None, message: str | None = None) -> None:
+           output: dict[str, Any] | None = None, message: str | None = None,
+           verification: Verification | None = None) -> None:
     try:
         # A run about someone or something that does not exist is still recorded, without the link.
         if record["userId"] and not users.get_user_by_id(record["userId"]):
@@ -156,6 +192,8 @@ def _store(record: dict[str, Any], tally: ai.Tally, status: str, *, fallback: bo
         agent_runs.record({
             **record, "status": status, "finishedAt": _now(), "aiCalls": tally.calls,
             "aiAnswered": tally.answered, "usedFallback": fallback, "output": output or {}, "message": message,
+            "verdict": verification.verdict if verification else None,
+            "checks": verification.public()["checks"] if verification else [],
         })
     except Exception:
         logger.exception("Could not record a %s run.", record["agent"])
@@ -206,6 +244,7 @@ def read_job_description(actor: dict[str, Any], text: str) -> dict[str, Any]:
         inputs={"characters": len(text)},
         summary=lambda r: {"projectName": r.get("projectName") or "",
                            "requiredSkills": len(r.get("requiredSkills") or [])},
+        verify=lambda r: verifier.jd_reading(r, text, catalog.get_skills()),
     )
 
 
@@ -215,7 +254,7 @@ def match(actor: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         return {"ranked": len(scores), "best": max(scores, default=None),
                 "strong": sum(s >= 80 for s in scores)}
     return run("matcher", actor, lambda: talent.match_candidates(talent.resolve_demand(body)),
-               demand_id=body.get("demandId") or None, summary=summary)
+               demand_id=body.get("demandId") or None, summary=summary, verify=verifier.matching)
 
 
 def hand_off(actor: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
@@ -226,7 +265,23 @@ def hand_off(actor: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
                                body.get("missingSkills") or [], body.get("clientInterviewDate")),
         user_id=body["employeeId"], demand_id=body.get("demandId") or None,
         summary=lambda r: {"missingSkills": len(r["missingSkills"]), "interviewPassed": r["interviewPassed"]},
+        verify=lambda r: (r, _handoff_check(body["employeeId"], body.get("demandId"))),
     )
+
+
+def _handoff_check(user_id: str, demand_id: str | None) -> Verification:
+    v = Verification()
+    demand = demands.get_project_demand_by_id(demand_id) if demand_id else None
+    if not demand:
+        v.add("The levels at handoff are saved", verifier.PASS, "No project: nothing to save.")
+        return v
+    skills = catalog.get_skills()
+    wanted = {s["id"]: s["name"] for n in demand["requiredSkills"] for s in [verifier.find_skill(n, skills)] if s}
+    saved = {b["skillId"] for b in assessments.get_baselines(user_id, demand_id)}
+    missing = [name for sid, name in wanted.items() if sid not in saved]
+    v.add("The levels at handoff are saved", verifier.REVIEW if missing else verifier.PASS,
+          f"No level saved for: {', '.join(missing)}." if missing else f"{len(wanted)} required skills.")
+    return v
 
 
 def start_assessment(user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
@@ -242,6 +297,7 @@ def start_assessment(user: dict[str, Any], body: dict[str, Any]) -> dict[str, An
         inputs={"mode": body.get("assessmentMode") or skillgap.PROJECT},
         summary=lambda a: {"multipleChoice": len(a["mcqs"]), "spoken": len(a["videoQuestions"]),
                            "practical": bool(a.get("practicalExercise"))},
+        verify=lambda a: (a, verifier.assessment_built(a, stored.get(a["id"])["content"])),
     )
 
 
@@ -250,25 +306,71 @@ def _assessment_demand(assessment_id: Any) -> str | None:
     return found.get("demandId") if found else None
 
 
+def _rubrics(assessment_id: Any, question_id: Any) -> list[str]:
+    found = stored.get(str(assessment_id or ""))
+    if not found:
+        return []
+    content = found["content"]
+    if question_id == "practical" and content.get("practicalExercise"):
+        return content["practicalExercise"].get("evaluationRubrics") or []
+    return next((q.get("keyRubrics") or [] for q in content["videoQuestions"] if q["id"] == question_id), [])
+
+
 def grade_answer(user: dict[str, Any], body: dict[str, Any], answer: str) -> dict[str, Any]:
-    if body.get("assessmentId"):
+    stored_question = bool(body.get("assessmentId"))
+    if stored_question:
         work = lambda: skillgap.evaluate_for(user, body["assessmentId"], body.get("questionId"), answer)  # noqa: E731
         demand_id, inputs = _assessment_demand(body["assessmentId"]), {"questionId": body.get("questionId")}
+        rubrics = _rubrics(body["assessmentId"], body.get("questionId"))
     else:
         work, demand_id, inputs = (lambda: skillgap.evaluate_answer(body)), None, {"practice": True}
+        rubrics = [str(r) for r in body.get("keyRubrics") or [] if isinstance(r, str)][:6]
+
+    def verify(evaluation: dict[str, Any]) -> tuple[dict[str, Any], Verification]:
+        checked, verification = verifier.answer_graded(evaluation, answer, rubrics)
+        if stored_question and checked.get("needsReview"):
+            # Kept with the answer, so the result and the manager see it; the score stays.
+            with transaction():
+                current = stored.get(body["assessmentId"])
+                question = body.get("questionId")
+                if current and question in current["evaluations"]:
+                    stored.save_evaluations(current["id"], {**current["evaluations"], question: checked})
+        return checked, verification
+
     return run(
         "answer_grader", user, work, user_id=user["id"], demand_id=demand_id, inputs=inputs,
         summary=lambda e: {"score": e.get("overallScore"), "provisional": bool(e.get("_fallback"))},
+        verify=verify,
     )
 
 
 def finish_assessment(user: dict[str, Any], assessment_id: Any, will: Any) -> dict[str, Any]:
+    def verify(a: dict[str, Any]) -> tuple[dict[str, Any], Verification]:
+        with transaction():
+            held = {s["skillId"]: s["currentLevel"] for s in user_skills.get_user_skills(user["id"])}
+            proven = {e["skillId"] for e in evidence.get_for_user(user["id"]) if e["status"] == "approved"}
+            evaluations = stored.get(a["id"])["evaluations"]
+            result, verification = verifier.assessment_result(a["result"], evaluations, held, proven)
+            if result != a["result"]:
+                stored.save_result(a["id"], result)
+        return {**a, "result": result}, verification
+
     return run(
         "assessment_scorer", user, lambda: skillgap.finish(user, assessment_id, will),
         user_id=user["id"], demand_id=_assessment_demand(assessment_id),
         summary=lambda a: {"overallScore": (a.get("result") or {}).get("overallScore"),
                            "gaps": len((a.get("result") or {}).get("gaps") or [])},
+        verify=verify,
     )
+
+
+def _interview(demand_id: str | None) -> str | None:
+    demand = demands.get_project_demand_by_id(demand_id) if demand_id else None
+    return (demand or {}).get("clientInterviewDate")
+
+
+def _course_titles() -> set[str]:
+    return {c["title"] for c in catalog.get_courses()}
 
 
 def suggest_track(actor: dict[str, Any], user_id: str, demand_id: str | None, fmt: Any) -> dict[str, Any]:
@@ -276,10 +378,26 @@ def suggest_track(actor: dict[str, Any], user_id: str, demand_id: str | None, fm
         "track_builder", actor, lambda: learning.suggest_track(user_id, demand_id, fmt),
         user_id=user_id, demand_id=demand_id,
         summary=lambda t: {"steps": len(t["steps"]), "gaps": len(t["gaps"]), "deadline": t["suggestedDeadline"]},
+        verify=lambda t: (t, verifier.learning_track(
+            t["steps"], [g["skillName"] for g in t["gaps"]], _course_titles(),
+            _interview(demand_id), t["suggestedDeadline"])),
     )
 
 
-def assign_track(actor: dict[str, Any], body: dict[str, Any]) -> list[dict[str, Any]]:
+def _gap_names(user_id: str, demand_id: str | None) -> list[str]:
+    """What a track may work on: the person's gaps, and the project's required skills."""
+    with transaction():
+        person = users.get_user_by_id(user_id)
+        if not person:
+            return []
+        names = [g["skillName"] for g in journey.journey(person)["gaps"]]
+        demand = demands.get_project_demand_by_id(demand_id) if demand_id else None
+        if demand:
+            names += [r["skillName"] for r in talent.requirements_for(person, demand)]
+    return names
+
+
+def assign_track(actor: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     """Rule: a project track only after the Level-1 assessment for that project."""
     user_id, demand_id = body["userId"], body.get("demandId") or None
     reason = None
@@ -295,11 +413,14 @@ def assign_track(actor: dict[str, Any], body: dict[str, Any]) -> list[dict[str, 
             raise
     return run(
         "track_assigner", actor,
-        lambda: learning.assign_track(user_id, body["targetDeadline"], body.get("deadlineType") or "client_interview",
-                                      body["steps"], demand_id, actor),
+        lambda: {"plan": learning.assign_track(user_id, body["targetDeadline"], body.get("deadlineType") or "client_interview",
+                                               body["steps"], demand_id, actor)},
         user_id=user_id, demand_id=demand_id, override=reason,
         inputs={"steps": len(body["steps"]), "deadline": str(body["targetDeadline"])[:10]},
-        summary=lambda plan: {"steps": len(plan)},
+        summary=lambda r: {"steps": len(r["plan"])},
+        verify=lambda r: (r, verifier.learning_track(
+            [s for s in r["plan"] if s.get("demandId") == demand_id] if demand_id else r["plan"],
+            _gap_names(user_id, demand_id), _course_titles(), _interview(demand_id), str(body["targetDeadline"]))),
     )
 
 
@@ -323,11 +444,18 @@ def post_training_check(actor: dict[str, Any], employee_id: str, demand_id: str 
             except DomainError as refusal:
                 _refused("post_training_check", actor, employee_id, project, refusal)
                 raise
+    def verify(r: dict[str, Any]) -> tuple[dict[str, Any], Verification]:
+        demand = demands.get_project_demand_by_id(demand_id) if demand_id else None
+        with transaction():
+            recomputed = talent.project_readiness(person, demand) if person and demand else None
+        return r, verifier.post_check(r, recomputed)
+
     return run(
         "post_training_check", actor, lambda: copilot.post_assessment(employee_id, demand_id, actor["id"]),
         user_id=employee_id, demand_id=demand_id, override=reason,
         summary=lambda r: {"readinessNow": (r.get("readiness") or {}).get("now"),
                            "readinessAtHandoff": (r.get("readiness") or {}).get("atHandoff")},
+        verify=verify,
     )
 
 
@@ -357,8 +485,14 @@ def client_resume(actor: dict[str, Any], employee: dict[str, Any], demand_id: st
             raise NotEligible(eligibility)
         return {"resume": talent.client_resume(employee, demand_id, eligibility), "eligibility": eligibility}
 
+    def verify(r: dict[str, Any]) -> tuple[dict[str, Any], Verification]:
+        facts = talent.resume_facts(employee, demand_id, r["eligibility"])
+        text, verification = verifier.client_resume(
+            r["resume"], facts, catalog.get_skills(), talent.facts_only_resume(facts))
+        return {**r, "resume": text}, verification
+
     return run("client_resume", actor, work, user_id=employee["id"], demand_id=demand_id,
-               summary=lambda r: {"characters": len(r["resume"])})
+               summary=lambda r: {"characters": len(r["resume"])}, verify=verify)
 
 
 def ask_copilot(actor: dict[str, Any], subject_id: str, prompt: str, agent: Any, org_view: bool,
@@ -436,6 +570,9 @@ def _row(user_id: str, demand_id: str, people: dict[str, dict[str, Any]],
     if talent.has_passed(demand.get("clientInterviewDate")):
         notes.append("The interview date has passed")
     tally = runs.get((user_id, demand_id), {})
+    if tally.get("toReview"):
+        n = tally["toReview"]
+        notes.append(f"{n} verifier check{'' if n == 1 else 's'} for a person to look at")
     return {
         "userId": user_id, "name": person["name"], "title": person["title"], "avatar": person["avatar"],
         "managerId": person.get("managerId"), "managerName": manager["name"] if manager else None,
@@ -446,6 +583,7 @@ def _row(user_id: str, demand_id: str, people: dict[str, dict[str, Any]],
         "daysInStage": _days_since(state["since"]),
         "notes": notes,
         "runs": tally.get("runs", 0), "problems": tally.get("problems") or 0, "lastRunAt": tally.get("lastRunAt"),
+        "toReview": tally.get("toReview") or 0,
     }
 
 
@@ -517,6 +655,7 @@ def _public_run(r: dict[str, Any]) -> dict[str, Any]:
         "demandId": r.get("demandId"), "aiCalls": r["aiCalls"], "aiAnswered": r["aiAnswered"],
         "usedFallback": r["usedFallback"], "overrideReason": r.get("overrideReason"),
         "output": r["output"], "message": r.get("message"),
+        "verdict": r.get("verdict"), "checks": r.get("checks") or [],
     }
 
 
@@ -540,10 +679,18 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
             "failed": sum(r["status"] == "failed" for r in mine),
             "fellBack": sum(r["status"] == "succeeded" and r["usedFallback"] for r in mine),
             "lastRunAt": max((r["startedAt"] for r in mine), default=None),
+            "checks": CHECKS.get(agent.key),
+            "verified": sum(r.get("verdict") == "passed" for r in mine),
+            "fixed": sum(r.get("verdict") == "fixed" for r in mine),
+            "toReview": sum(r.get("verdict") == "needs_review" for r in mine),
         })
     problems = [
         {**_public_run(r), "about": names.get(r.get("userId") or "")}
         for r in recent if r["status"] != "succeeded"
     ][:25]
-    return {"days": days, "agents": listed, "problems": problems,
+    to_review = [
+        {**_public_run(r), "about": names.get(r.get("userId") or "")}
+        for r in recent if r.get("verdict") == "needs_review"
+    ][:25]
+    return {"days": days, "agents": listed, "problems": problems, "toReview": to_review,
             "groups": [DEMAND, SKILLGAP, CONCIERGE, GROW, ANALYTICS]}
