@@ -42,7 +42,7 @@ from .config import (
 )
 from .database import init_database
 from .errors import DomainError
-from .routers import agents, auth, capability, core, demand, demo, workflow
+from .routers import agents, auth, capability, core, demand, demo, jobs, workflow
 
 logger = logging.getLogger("cybridge")
 logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -132,6 +132,7 @@ app.include_router(core.router)
 app.include_router(capability.router)
 app.include_router(demand.router)
 app.include_router(agents.router)
+app.include_router(jobs.router)
 app.include_router(demo.router)
 app.include_router(workflow.router)
 

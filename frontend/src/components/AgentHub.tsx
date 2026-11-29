@@ -6,6 +6,8 @@ import { parseUploadedFile, ParsedFileInfo } from "../utils/fileParser";
 import { PageHeader } from "./ui/Page";
 import { Markdown } from "./ui/Markdown";
 import { VerificationNote } from "./VerificationNote";
+import { AiProgress } from "./AiProgress";
+import { AiJob } from "../lib/background";
 
 // What this page is for, per role: each role reaches a different copilot here.
 const HUB_COPY: Record<string, { eyebrow: string; title: string; lede: React.ReactNode; steps: React.ReactNode[] }> = {
@@ -69,6 +71,8 @@ interface AgentHubProps {
   messages: Message[];
   onSendMessage: (text: string, agent: "skill_gap" | "concierge" | "coach" | "analytics") => void;
   isLoading: boolean;
+  /** What the AI answer, in the background, is doing now. */
+  progress?: AiJob | null;
   onNavigateToDashboard?: () => void;
 }
 
@@ -77,6 +81,7 @@ export const AgentHub: React.FC<AgentHubProps> = ({
   messages,
   onSendMessage,
   isLoading,
+  progress,
   activeProject,
   onNavigateToDashboard,
 }) => {
@@ -445,7 +450,9 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                     <span className="typing-dots" aria-hidden="true">
                       <span /><span /><span />
                     </span>
-                    <span className="text-xs text-[#94A3B8] font-mono">Agent analyzing capability requirements...</span>
+                    {progress
+                      ? <AiProgress job={progress} id="chat-progress" />
+                      : <span className="text-xs text-[#94A3B8] font-mono">Agent analyzing capability requirements...</span>}
                   </div>
                 </div>
               )}

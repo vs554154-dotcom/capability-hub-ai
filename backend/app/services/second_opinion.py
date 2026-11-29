@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import ai, config
+from . import jobs
 
 
 def enabled() -> bool:
@@ -30,6 +31,7 @@ def enabled() -> bool:
 def answer_keys(mcqs: list[dict[str, Any]]) -> list[int | None] | None:
     """The option the second model thinks is right for each question, in order (None
     where it finds none or several). None when it did not answer usably."""
+    jobs.say("A second AI model is checking the answer key")
     listed = "\n\n".join(
         f"Question {n}: {q['question']}\n" + "\n".join(f"  {i}. {option}" for i, option in enumerate(q["options"]))
         for n, q in enumerate(mcqs, start=1)
@@ -59,6 +61,7 @@ def unsupported_statements(answer: str, records: str) -> list[str] | None:
     """The statements in a chat answer about people, teams, projects, skills, scores,
     counts, dates or status that the records do not hold or contradict. General
     explanations of technical ideas are not listed. None when it did not answer usably."""
+    jobs.say("A second AI model is checking the answer against the records")
     parsed = ai.generate_json(
         "Below are the records an assistant was given, and the answer it wrote from them.\n\n"
         f"=== RECORDS ===\n{records}\n\n=== ANSWER ===\n{answer}\n\n"

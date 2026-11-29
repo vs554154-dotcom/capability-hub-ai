@@ -46,6 +46,8 @@ import {
   TrendingUp,
   Plus
 } from "lucide-react";
+import { AiProgress, usePickUp } from "./AiProgress";
+import { AiJob, fetchInBackground } from "../lib/background";
 import { ActiveProject, CapabilityGap, SkillGapAssessment, User } from "../types";
 import { parseUploadedFile, ParsedFileInfo } from "../utils/fileParser";
 
@@ -121,6 +123,18 @@ const postJson = async (url: string, body: unknown) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `The server answered ${res.status}.`);
+  return data;
+};
+
+// The same, done in the background with its progress reported (lib/background.ts).
+const postInBackground = async (url: string, body: unknown, onProgress?: (job: AiJob) => void) => {
+  const res = await fetchInBackground(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }, { onProgress });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `The server answered ${res.status}.`);
   return data;
@@ -272,6 +286,8 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
   };
   useEffect(applyProject, [project?.demand.id]);
   const [isGenerating, setIsGenerating] = useState(false);
+  // What the test being written, in the background, is doing now.
+  const [genJob, setGenJob] = useState<AiJob | null>(null);
   const [generationError, setGenerationError] = useState<string | null>(null);
 
   // File Upload State for Resumes & JD Documents
@@ -330,6 +346,7 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
   const [practicalProvisional, setPracticalProvisional] = useState(false);
   const [practicalError, setPracticalError] = useState<string | null>(null);
   const [isEvaluatingPractical, setIsEvaluatingPractical] = useState(false);
+  const [practicalJob, setPracticalJob] = useState<AiJob | null>(null);
 
   // MCQ State: the option chosen, and the server's verdict once it is checked.
   const [mcqAnswers, setMcqAnswers] = useState<Record<string, number>>({});
@@ -359,6 +376,7 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
   const [isSpeechSpeaking, setIsSpeechSpeaking] = useState(false);
   const [evaluations, setEvaluations] = useState<Record<string, AnswerEvaluation>>({});
   const [isEvaluating, setIsEvaluating] = useState(false);
+  const [evalJob, setEvalJob] = useState<AiJob | null>(null);
   const [evalError, setEvalError] = useState<string | null>(null);
   const [audioLevel, setAudioLevel] = useState(0);
 
@@ -601,15 +619,32 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
 
     try {
       const projectMode = assessmentMode === "project_hiring";
-      const data = await postJson("/api/agent/generate-jd-assessment", {
-        assessmentMode,
-        currentDesignation,
-        targetRole,
-        jobDescription: projectMode ? jobDescription : undefined,
-        demandId: projectMode && forProject ? project?.demand.id : undefined,
-        targetSkillsToUpgrade: projectMode ? undefined : targetSkillsToUpgrade,
-        candidateResume: uploadedResume?.extractedText || undefined
-      });
+      const res = await fetchInBackground("/api/agent/generate-jd-assessment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assessmentMode,
+          currentDesignation,
+          targetRole,
+          jobDescription: projectMode ? jobDescription : undefined,
+          demandId: projectMode && forProject ? project?.demand.id : undefined,
+          targetSkillsToUpgrade: projectMode ? undefined : targetSkillsToUpgrade,
+          candidateResume: uploadedResume?.extractedText || undefined
+        }),
+      }, { where: "assessment", onProgress: setGenJob });
+      await receiveAssessment(res);
+    } catch (err: any) {
+      setGenerationError(err?.message || "Error generating assessment.");
+      setIsGenerating(false);
+      setGenJob(null);
+    }
+  };
+
+  // The questions, from the request, or from one that carried on while this page was closed.
+  const receiveAssessment = async (res: Response) => {
+    try {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `The server answered ${res.status}.`);
       resetAnswers();
       setAssessment(data.assessment);
       setStep("assessment");
@@ -620,8 +655,14 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
       setGenerationError(err?.message || "Error generating assessment.");
     } finally {
       setIsGenerating(false);
+      setGenJob(null);
     }
   };
+  usePickUp(
+    ["assessment"],
+    (_, job) => { setIsGenerating(true); setGenJob(job); },
+    (_, res) => { receiveAssessment(res); },
+  );
 
   // Check one multiple-choice answer. The server records the first answer.
   const handleCheckMcq = async (q: MCQ) => {
@@ -651,14 +692,15 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
     setEvalError(null);
 
     try {
-      const data = await postJson("/api/agent/evaluate-interview-answer", {
+      const data = await postInBackground("/api/agent/evaluate-interview-answer", {
         assessmentId: assessment.id, questionId: q.id, candidateAnswer: spokenTranscript
-      });
+      }, setEvalJob);
       setEvaluations(prev => ({ ...prev, [q.id]: data.evaluation }));
     } catch (err: any) {
       setEvalError(err?.message || "Failed to process evaluation.");
     } finally {
       setIsEvaluating(false);
+      setEvalJob(null);
     }
   };
 
@@ -669,9 +711,9 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
     setIsEvaluatingPractical(true);
     setPracticalError(null);
     try {
-      const { evaluation } = await postJson("/api/agent/evaluate-interview-answer", {
+      const { evaluation } = await postInBackground("/api/agent/evaluate-interview-answer", {
         assessmentId: assessment.id, questionId: "practical", candidateAnswer: practicalCode
-      });
+      }, setPracticalJob);
       setPracticalScore(evaluation.overallScore);
       setPracticalFeedback(evaluation.feedback);
       setPracticalProvisional(!!evaluation._fallback);
@@ -679,6 +721,7 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
       setPracticalError(err?.message || "The solution could not be evaluated.");
     } finally {
       setIsEvaluatingPractical(false);
+      setPracticalJob(null);
     }
   };
 
@@ -1173,6 +1216,7 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
             )}
           </button>
         </div>
+        {isGenerating && <AiProgress job={genJob} id="assessment-progress" className="ml-auto max-w-md" />}
       </div>
     );
   }
@@ -1747,6 +1791,7 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
                     )}
                   </button>
                 </div>
+                {isEvaluating && <AiProgress job={evalJob} id="grade-progress" className="ml-auto max-w-md" />}
 
                 {evalError && (
                   <div className="p-2.5 bg-red-950/40 border border-red-500/40 text-red-300 rounded text-xs flex items-center gap-2">
@@ -2048,6 +2093,7 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
                   )}
                 </button>
               </div>
+              {isEvaluatingPractical && <AiProgress job={practicalJob} className="ml-auto max-w-md" />}
 
               {practicalError && (
                 <div role="alert" className="p-2.5 bg-red-950/40 border border-red-500/40 text-red-300 rounded text-xs">{practicalError}</div>

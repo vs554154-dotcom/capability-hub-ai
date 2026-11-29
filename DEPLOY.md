@@ -14,7 +14,7 @@ and the built Vite frontend from `frontend/dist/`. One build, one start command,
 | `SEED_DEMO_JOURNEYS` | no | `true` | Whether the demo company comes with 41 people part-way to a client resume. |
 | `DEMO_TOOLS` | no | `false` (off) | The presenter's person switch and reset. They answer only to the same computer, and 404 otherwise, but **leave it off on a host**. |
 | `ORCHESTRATOR_SWEEP_SECONDS` | no | `120` | How often the orchestrator looks over every case for a step it should take by itself (draft a track or a post-training check, tell a person). `0` turns the sweep off; steps are still taken when an action makes them due. |
-| `ORCHESTRATOR_BACKGROUND` | no | `thread` | `thread` takes those steps in the background; `inline` takes them in the request (tests). |
+| `ORCHESTRATOR_BACKGROUND` | no | `thread` | `thread` takes those steps, and the AI actions people start, on worker threads in the server process; `inline` takes them in the request (tests). A restart drops work under way: the sweep takes a step up again, and an AI action is reported as stopped for the person to start again. |
 | `GEMINI_API_KEY` | no | — | Enables the real Gemini AI copilots. Without it, AI endpoints return deterministic fallbacks. Never commit it; set it in the host's secrets. |
 | `GEMINI_TIMEOUT_SECONDS` | no | `120` | Upper bound on one answer, over every model tried; no model is asked twice. Raise it if long reports are being cut off (each timeout is logged). Zero, negative or non-numeric values stop startup. |
 | `GEMINI_MODEL` | no | `gemini-3.6-flash` | The model the agents use. |

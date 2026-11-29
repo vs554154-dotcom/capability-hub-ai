@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { ActiveProject, User, UserRole, Skill, TargetRole, LearningCourse, Evidence, Message, TeamMemberCapability } from "./types";
 import { RoleHeader } from "./components/RoleHeader";
+import { AiJob, fetchInBackground, forgetAll, restore } from "./lib/background";
 import { EmployeeDashboard } from "./components/EmployeeDashboard";
 import { ManagerDashboard } from "./components/ManagerDashboard";
 import { LDDashboard } from "./components/LDDashboard";
@@ -107,6 +108,13 @@ export default function App() {
   // browsers return a promise from scrollTo, which an effect must not return.)
   useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [activeTab, currentUser?.id]);
 
+  // AI actions in the background belong to whoever is signed in: on a change of person,
+  // forget the last one's, and follow again the new one's that are still under way.
+  useEffect(() => {
+    forgetAll();
+    if (currentUser) restore();
+  }, [currentUser?.id]);
+
   // Dynamic initial greeting generator based on active user
   const getInitialMessagesForUser = (user: User, rolesList: TargetRole[]): Message[] => {
     const firstName = user.name ? user.name.split(" ")[0] : "there";
@@ -157,6 +165,8 @@ export default function App() {
   const [messages, setMessages] = useState<Message[]>([]);
 
   const [isAiLoading, setIsAiLoading] = useState(false);
+  // What the chat's AI answer, in the background, is doing now.
+  const [chatJob, setChatJob] = useState<AiJob | null>(null);
   const [coachingGuidance, setCoachingGuidance] = useState("");
   const [isCoachingLoading, setIsCoachingLoading] = useState(false);
   const [analyticsReport, setAnalyticsReport] = useState("");
@@ -417,7 +427,7 @@ export default function App() {
   const handleGenerateCoaching = async () => {
     try {
       setIsCoachingLoading(true);
-      const res = await fetch("/api/ai/orchestrator", {
+      const res = await fetchInBackground("/api/ai/orchestrator", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -441,7 +451,7 @@ export default function App() {
   const handleGenerateAnalytics = async () => {
     try {
       setIsAnalyticsLoading(true);
-      const res = await fetch("/api/ai/orchestrator", {
+      const res = await fetchInBackground("/api/ai/orchestrator", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // No userId: the server grounds the briefing in the signed-in caller, and for
@@ -476,7 +486,7 @@ export default function App() {
     setIsAiLoading(true);
 
     try {
-      const res = await fetch("/api/ai/orchestrator", {
+      const res = await fetchInBackground("/api/ai/orchestrator", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -484,7 +494,7 @@ export default function App() {
           prompt: text,
           agent: agentUsed
         })
-      });
+      }, { onProgress: setChatJob });
 
       if (res.ok) {
         const data = await res.json();
@@ -512,6 +522,7 @@ export default function App() {
       setMessages(prev => [...prev, errorMsg]);
     } finally {
       setIsAiLoading(false);
+      setChatJob(null);
     }
   };
 
@@ -536,6 +547,7 @@ export default function App() {
   // Log out on the server too - leaving the session open while the UI shows a signed-out
   // state is exactly the kind of drift this screen used to have.
   const handleLogout = async () => {
+    forgetAll();
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } catch (e) {
@@ -761,6 +773,7 @@ export default function App() {
             messages={messages}
             onSendMessage={handleSendMessage}
             isLoading={isAiLoading}
+            progress={chatJob}
             activeProject={activeProject}
             onNavigateToDashboard={
               activeUser.role === UserRole.EMPLOYEE ? () => setActiveTab("dashboard") : undefined

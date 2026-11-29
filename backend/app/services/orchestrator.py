@@ -49,7 +49,7 @@ from ..repositories import (
     user_skills, users,
 )
 from ..repositories._common import iso
-from . import copilot, journey, learning, second_opinion, skillgap, talent, verifier
+from . import copilot, jobs, journey, learning, second_opinion, skillgap, talent, verifier
 from .verifier import Verification
 
 logger = logging.getLogger("cybridge.orchestrator")
@@ -184,6 +184,8 @@ def run(
         fell_back = tally.calls > tally.answered or (isinstance(result, dict) and bool(result.get("_fallback")))
         checked: Verification | None = None
         if verify:
+            if agent in CHECKS:
+                jobs.say("Checking it against the records")
             # Inside the count: a second opinion's model request belongs to this run.
             try:
                 result, checked = verify(result)
@@ -788,6 +790,7 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
     ][:25]
     with transaction():
         working = [_public_step(st) for st in case_steps.unfinished() if visible is None or st["userId"] in visible]
+        working += jobs.under_way(visible)          # AI actions people started, in the background
     return {"days": days, "agents": listed, "problems": problems, "toReview": to_review, "working": working,
             "secondOpinion": {"on": second_opinion.enabled(), "model": config.SECOND_OPINION_MODEL},
             "groups": [DEMAND, SKILLGAP, CONCIERGE, GROW, ANALYTICS, FLOW]}
@@ -822,7 +825,7 @@ STEP_LABEL = {
 
 def _public_step(st: dict[str, Any]) -> dict[str, Any]:
     return {
-        "id": st["id"], "step": st["step"], "label": STEP_LABEL.get(st["step"], st["step"]),
+        "id": st["id"], "kind": "step", "step": st["step"], "label": STEP_LABEL.get(st["step"], st["step"]),
         "status": st["status"], "attempts": st["attempts"], "startedAt": st["startedAt"],
         "finishedAt": st.get("finishedAt"), "message": st.get("message"), "userId": st["userId"],
         "demandId": st["demandId"], "name": st.get("name"),

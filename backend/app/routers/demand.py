@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ..deps import LD, LEADERSHIP, json_body, require_auth, require_manager_or_above, require_role
 from ..repositories import demands, users
 from ..services import analytics, orchestrator, talent
+from .jobs import respond
 
 router = APIRouter(prefix="/api", tags=["demand"])
 
@@ -65,12 +66,13 @@ def match_candidates(
 
 @router.post("/project-demand/parse-jd")
 def parse_jd(
-    body: dict[str, Any] = Depends(json_body), session_user: dict = Depends(require_manager_or_above)
-) -> dict[str, Any]:
+    request: Request, body: dict[str, Any] = Depends(json_body), session_user: dict = Depends(require_manager_or_above)
+) -> Any:
     text = (body.get("jobDescriptionText") or "").strip()
     if not text:
         raise HTTPException(status_code=400, detail="Job description text is required.")
-    return {"success": True, "parsed": orchestrator.read_job_description(session_user, text)}
+    return respond(request, "read_jd", session_user,
+                   lambda: {"success": True, "parsed": orchestrator.read_job_description(session_user, text)})
 
 
 @router.post("/project-demand/handoff-skillgap")
@@ -93,7 +95,7 @@ def resume_eligibility(
 
 @router.post("/project-demand/generate-client-resume")
 def generate_client_resume(
-    body: dict[str, Any] = Depends(json_body), session_user: dict = Depends(require_manager_or_above)
+    request: Request, body: dict[str, Any] = Depends(json_body), session_user: dict = Depends(require_manager_or_above)
 ) -> Any:
     if not body.get("employeeId"):
         raise HTTPException(status_code=400, detail="employeeId is required.")
@@ -115,5 +117,6 @@ def generate_client_resume(
     # Zero-hallucination guardrail: the orchestrator gates generation on persisted
     # proof, never on anything the caller asserts. A refusal is a 403 with the reasons,
     # not a 200 with success:false, so the client treats it as a hard block.
-    made = orchestrator.client_resume(session_user, employee, demand_id)
-    return {"success": True, "eligible": True, **made}
+    return respond(request, "client_resume", session_user,
+                   lambda: {"success": True, "eligible": True, **orchestrator.client_resume(session_user, employee, demand_id)},
+                   user_id=employee["id"])

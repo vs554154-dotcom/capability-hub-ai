@@ -45,7 +45,7 @@ As **Olivia Grant (manager)**
 As **Nadia Gill (employee)**
 
 - On My readiness, show the project and what is still missing. Press Take the Level-1 assessment.
-- Press Generate Project Hiring Assessment. Answer two questions with Check Answer.
+- Press Generate Project Hiring Assessment. While the AI writes the questions, the line under the button says what it is doing. Answer two questions with Check Answer.
 - Open Part 4: Will Survey, choose the answers, then press Finish and save my result. Show the score and the gaps.
 
 > Say: “The server marks it. The right answers never reach the browser before you answer.”

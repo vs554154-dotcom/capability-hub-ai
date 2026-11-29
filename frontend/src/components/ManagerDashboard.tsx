@@ -9,6 +9,8 @@ import { SignInCodeDialog } from "./SignInCodes";
 import { OverrideAsk, OverrideDialog } from "./OverrideDialog";
 import { Verification, VerificationNote } from "./VerificationNote";
 import { WaitingOnYou } from "./WaitingOnYou";
+import { AiProgress, usePickUp } from "./AiProgress";
+import { AiJob, fetchInBackground } from "../lib/background";
 
 interface ManagerDashboardProps {
   currentUser: User;
@@ -41,6 +43,9 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   // Row-level state for AI Insights, Reminders, and Checkpoint modals
   const [memberInsights, setMemberInsights] = useState<{ [userId: string]: string }>({});
   const [loadingInsights, setLoadingInsights] = useState<{ [userId: string]: boolean }>({});
+  // What each AI action in the background is doing now, by team member.
+  const [insightJobs, setInsightJobs] = useState<{ [userId: string]: AiJob }>({});
+  const [postJobs, setPostJobs] = useState<{ [userId: string]: AiJob }>({});
   const [actionFeedback, setActionFeedback] = useState<string>("");
 
   // Checkpoint Modal
@@ -72,6 +77,22 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   const [earlyCheck, setEarlyCheck] = useState<{ member: TeamMemberCapability; ask: OverrideAsk } | null>(null);
   const [postAssessmentError, setPostAssessmentError] = useState<{ [userId: string]: string }>({});
 
+  const showPostCheck = (member: TeamMemberCapability, data: any) => {
+    setPostAssessmentData({
+      memberName: member.userName,
+      targetRole: member.targetRoleTitle || "No target role chosen",
+      // The endpoint returns the text as `narrative`; this read `postAssessmentReport`,
+      // so the assessment managers signed off on was never shown to them.
+      report: data.narrative,
+      assessmentId: data.assessment?.id || null,
+      status: data.assessment?.status || null,
+      project: data.project,
+      readiness: data.readiness,
+      verification: data.verification ?? null,
+    });
+    onRefreshTeam();
+  };
+
   const handleRunPostAssessment = async (member: TeamMemberCapability, overrideReason?: string): Promise<string | null> => {
     setPostAssessmentError(prev => ({ ...prev, [member.userId]: "" }));
     try {
@@ -93,11 +114,11 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
           return null;
         }
       }
-      const res = await fetch("/api/manager/post-assessment", {
+      const res = await fetchInBackground("/api/manager/post-assessment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ employeeId: member.userId, overrideReason })
-      });
+      }, { where: `post_check:${member.userId}`, onProgress: job => setPostJobs(prev => ({ ...prev, [member.userId]: job })) });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         if (res.status === 409 && data.canOverride && !overrideReason) {
@@ -110,22 +131,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
         return null;
       }
       setEarlyCheck(null);
-      if (res.ok) {
-        const data = await res.json();
-        setPostAssessmentData({
-          memberName: member.userName,
-          targetRole: member.targetRoleTitle || "No target role chosen",
-          // The endpoint returns the text as `narrative`; this read `postAssessmentReport`,
-          // so the assessment managers signed off on was never shown to them.
-          report: data.narrative,
-          assessmentId: data.assessment?.id || null,
-          status: data.assessment?.status || null,
-          project: data.project,
-          readiness: data.readiness,
-          verification: data.verification ?? null,
-        });
-        onRefreshTeam();
-      }
+      if (res.ok) showPostCheck(member, await res.json());
     } catch (err) {
       console.error(err);
       setPostAssessmentError(prev => ({ ...prev, [member.userId]: "The server could not be reached." }));
@@ -198,22 +204,53 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   const handleGenerateMemberInsight = async (member: TeamMemberCapability) => {
     try {
       setLoadingInsights(prev => ({ ...prev, [member.userId]: true }));
-      const res = await fetch("/api/manager/insight", {
+      const res = await fetchInBackground("/api/manager/insight", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ employeeId: member.userId })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setMemberInsights(prev => ({ ...prev, [member.userId]: data.insight }));
-        setInsightChecks(prev => ({ ...prev, [member.userId]: data.verification ?? null }));
-      }
+      }, { where: `insight:${member.userId}`, onProgress: job => setInsightJobs(prev => ({ ...prev, [member.userId]: job })) });
+      await receiveInsight(member.userId, res);
     } catch (err) {
       console.error(err);
-    } finally {
       setLoadingInsights(prev => ({ ...prev, [member.userId]: false }));
     }
   };
+
+  const receiveInsight = async (userId: string, res: Response) => {
+    try {
+      if (res.ok) {
+        const data = await res.json();
+        setMemberInsights(prev => ({ ...prev, [userId]: data.insight }));
+        setInsightChecks(prev => ({ ...prev, [userId]: data.verification ?? null }));
+      }
+    } finally {
+      setLoadingInsights(prev => ({ ...prev, [userId]: false }));
+    }
+  };
+
+  // Briefings and checks that carried on while this page was closed.
+  usePickUp(
+    teamMembers.flatMap(m => [`insight:${m.userId}`, `post_check:${m.userId}`]),
+    (where, job) => {
+      const [kind, userId] = [where.slice(0, where.indexOf(":")), where.slice(where.indexOf(":") + 1)];
+      if (kind === "insight") {
+        setLoadingInsights(prev => ({ ...prev, [userId]: true }));
+        setInsightJobs(prev => ({ ...prev, [userId]: job }));
+      } else {
+        setLoadingPostAssessment(prev => ({ ...prev, [userId]: true }));
+        setPostJobs(prev => ({ ...prev, [userId]: job }));
+      }
+    },
+    async (where, res) => {
+      const [kind, userId] = [where.slice(0, where.indexOf(":")), where.slice(where.indexOf(":") + 1)];
+      if (kind === "insight") return receiveInsight(userId, res);
+      setLoadingPostAssessment(prev => ({ ...prev, [userId]: false }));
+      const data = await res.json().catch(() => ({}));
+      const member = teamMembers.find(m => m.userId === userId);
+      if (!res.ok) setPostAssessmentError(prev => ({ ...prev, [userId]: data.error || `The server answered ${res.status}.` }));
+      else if (member) showPostCheck(member, data);
+    },
+  );
 
   const handleSendReminder = async (member: TeamMemberCapability) => {
     try {
@@ -497,6 +534,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                           )}
                         </button>
                       )}
+                      {isInsightLoading && <AiProgress job={insightJobs[member.userId] ?? null} className="mt-1 max-w-xs" />}
 
                       {postAssessmentError[member.userId] && (
                         <p role="alert" className="text-[11px] text-[#F59E0B] max-w-xs">{postAssessmentError[member.userId]}</p>
@@ -550,6 +588,9 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                           Sign-in code
                         </button>
                       </div>
+                      {loadingPostAssessment[member.userId] && (
+                        <AiProgress job={postJobs[member.userId] ?? null} id={`post-check-progress-${member.userId}`} className="pt-1 max-w-xs" />
+                      )}
                     </td>
                   </tr>
                 );

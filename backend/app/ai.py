@@ -19,7 +19,7 @@ import re
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
 from .config import GEMINI_API_KEY, GEMINI_BACKUP_MODELS, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS
 
@@ -58,6 +58,7 @@ class Tally:
 
 
 _tally: contextvars.ContextVar[Tally | None] = contextvars.ContextVar("ai_tally", default=None)
+_watcher: contextvars.ContextVar[Callable[[str, int], None] | None] = contextvars.ContextVar("ai_watcher", default=None)
 
 
 @contextmanager
@@ -73,6 +74,27 @@ def counting() -> Iterator[Tally]:
 
 def current_tally() -> Tally | None:
     return _tally.get()
+
+
+@contextmanager
+def watching(callback: Callable[[str, int], None]) -> Iterator[None]:
+    """Tell `callback` which model is asked, and the how-manieth it is (0 first), for
+    every model request made inside this block, in this thread: a background job shows
+    it to the person waiting."""
+    token = _watcher.set(callback)
+    try:
+        yield
+    finally:
+        _watcher.reset(token)
+
+
+def _tell(model: str, attempt: int) -> None:
+    callback = _watcher.get()
+    if callback:
+        try:
+            callback(model, attempt)
+        except Exception:                       # progress must never cost the answer
+            logger.exception("Could not report progress.")
 
 
 def available() -> bool:
@@ -219,6 +241,7 @@ def _generate(
         if left < least * 0.95:
             break
         last = i == len(models) - 1
+        _tell(model, i)
         try:
             from google.genai import types
 

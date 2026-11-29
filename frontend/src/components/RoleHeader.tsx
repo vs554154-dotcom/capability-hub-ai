@@ -3,6 +3,7 @@ import { User, UserRole } from "../types";
 import { BookOpen, LogIn, LogOut, Palette, Presentation } from "lucide-react";
 import { BrandMark } from "./BrandLogo";
 import { GUIDE, NAV_BY_ROLE, NavItem, ROLE_LABEL } from "./navigation";
+import { AiTray } from "./AiProgress";
 
 interface RoleHeaderProps {
   currentUser: User | null;
@@ -98,6 +99,8 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
                 <span className="hidden sm:inline">How it works</span>
               </button>
             )}
+
+            {currentUser && <AiTray />}
 
             {onOpenDemo && (
               <button type="button" id="header-demo-btn" onClick={onOpenDemo} className="header-btn" title="Demo tools: switch person, script, reset">

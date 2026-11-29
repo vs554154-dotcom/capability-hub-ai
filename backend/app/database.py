@@ -149,6 +149,25 @@ def transaction() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def write_apart(sql: str, params: Sequence[Any] = ()) -> bool:
+    """One write on its own connection, committed at once, outside any transaction this
+    thread has open: progress that other requests read while this thread's work goes on.
+    Waits at most a second for the write lock, and gives up (False) rather than hold the
+    work up; progress is worth less than the work."""
+    init_database()
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=1)
+        try:
+            conn.execute(sql, tuple(params))
+            conn.commit()
+        finally:
+            conn.close()
+        return True
+    except sqlite3.Error as exc:
+        logger.warning("A progress write was skipped: %s", exc)
+        return False
+
+
 def query_all(sql: str, params: Sequence[Any] = ()) -> list[sqlite3.Row]:
     with transaction() as conn:
         return conn.execute(sql, tuple(params)).fetchall()

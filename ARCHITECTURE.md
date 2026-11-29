@@ -300,6 +300,7 @@ test fingerprints the file and fails if it changes.
 | 8 | `agent_runs` table: every agent run the orchestrator started (section 8) |
 | 9 | `agent_runs.verdict` and `agent_runs.checks`: the verifier's verdict on each run and every check it made (section 8) |
 | 10 | `case_steps` table: the steps the orchestrator takes by itself, each claimed once (section 8) |
+| 11 | `agent_jobs` table: AI actions people started, done in the background (section 8) |
 
 ### Seed data
 
@@ -382,6 +383,7 @@ erDiagram
 | `sign_in_codes` | One-time sign-in codes as SHA-256 digests: whose, who made it, when it runs out and when it was used (section 7). Added by migration 7. |
 | `agent_runs` | Every agent run: which agent, about whom and which project, who started it, succeeded / refused / failed, model answers asked for and got, whether it fell back, a set-aside rule's reason, a short summary of input and output, and the verifier's verdict and checks. Added by migrations 8 and 9. |
 | `case_steps` | The steps the orchestrator took by itself on a case, one row per step and moment, so none is taken twice: running, done or failed, with attempts. Added by migration 10. |
+| `agent_jobs` | AI actions people started in the background: which action, who started it, about whom, queued / running / succeeded / failed, what it is doing now, and its answer or refusal (with the status the request would have had). Read only by the person who started it; deleted after a day. Added by migration 11. |
 | `rate_limits` | Sign-in attempts per client address in the current 15-minute window. Added by migration 3. |
 | `eri_snapshots` | One Enterprise Readiness Index reading per day, with the share of its weight measured. Added by migration 4. |
 | `post_assessments` | Post-training GROW assessments and a manager's sign-off. Each belongs to the demand the person was handed off to. |
@@ -520,6 +522,7 @@ graph:
 | GET | `/api/evidence`, `/api/reminders` | `require_auth` + scoped to `visible_user_ids` |
 | POST | `/api/ai/orchestrator` (the copilot chat; the name is older than `services/orchestrator.py`) | `require_auth` + `ensure_may_access` on the subject |
 | GET | `/api/workflow/cases`, `/api/workflow/agents` | manager-or-above; a manager sees their team's cases, and runs about their team or started by them |
+| GET | `/api/jobs`, `/api/jobs/{id}` | `require_auth`; a job is read only by the person who started it (404 for anyone else) |
 | GET | `/api/workflow/cases/{userId}/{demandId}` | manager-or-above + `ensure_may_access` on the person |
 | GET | `/api/manager/post-assessment/pending/{employeeId}` | manager-or-above + `ensure_may_access` |
 | POST | `/api/agent/generate-jd-assessment`, `/assessment-answer`, `/evaluate-interview-answer`, `/complete-skillgap-assessment` | `require_auth`; an assessment is answered only by the person it was made for |
@@ -632,6 +635,36 @@ sample-data builder) the steps run in the request. The person is told through th
 (`workflow` reminders); the manager's next steps are the cases waiting on them (the Team
 board's "Waiting on you", the Workflow page). A post-training check that is still current
 is opened, not drafted again (`GET /api/manager/post-assessment/pending/{id}`).
+
+**AI actions in the background** (`services/jobs.py`, `routers/jobs.py`). The seven AI
+actions a person starts (reading a job description, writing a Level-1 test, grading an
+answer, a chat answer, a manager's briefing, the post-training check, the client resume)
+may each wait on the model for up to `GEMINI_TIMEOUT_SECONDS`. Their routes take a request
+header, `Prefer: respond-async`: the route checks the input and the caller's rights as
+before, then answers `202` with a job and its `Location` (`/api/jobs/{id}`), and a worker
+thread does the action through the orchestrator, so it is an agent run like any other,
+ruled, recorded and verified. The job keeps what it is doing now and, at the end, the
+answer the request would have given, or its refusal with the status it would have had (a
+`409` that may be overridden stays a `409`). A request without the header is answered in
+the request, as before; the authorization gate and the scripts use that.
+
+| What the job shows | When |
+|---|---|
+| Waiting for a free worker | queued: eight actions run at once in a process |
+| the action, then "asking the AI (model)" | each model asked, from `ai.watching` |
+| "the AI was busy, asking another model (model)" | a backup model is asked |
+| Checking it against the records | the verifier's rules run |
+| A second AI model is checking ... | the second opinion runs (when it is on) |
+
+There is no percentage: nothing knows how far through its answer a model is. The screen
+counts the seconds and says how long the model may take before the answer comes from the
+records (`limitSeconds`). Only the person who started a job may read it; anyone else gets
+`404`, and a list (`GET /api/jobs`) never carries answers. A person may have five under
+way. Progress is written on its own connection (`database.write_apart`), outside any
+transaction the work holds, so others see it at once. A job still under way after
+`LOST_AFTER_SECONDS` (ten minutes by default) was dropped by a restart and is reported as
+stopped; answers are deleted after a day. The Workflow page lists the actions under way
+about the people in view, with what each is doing, never their answers.
 
 ### The verifier (`services/verifier.py`)
 
@@ -875,7 +908,7 @@ Every setting comes from the environment, read once by `config.py`:
 | `DEMO_MODE` | `false` | Password-free sign-in. **Keep off** anywhere shared |
 | `SEED_DEMO_DATA` | `true` | Whether a database that starts empty also gets the demo company |
 | `SEED_DEMO_JOURNEYS` | `true` | Whether the demo company comes with people part-way to a resume |
-| `ORCHESTRATOR_BACKGROUND` | `thread` | The orchestrator's own steps on a background thread, or `inline` in the request |
+| `ORCHESTRATOR_BACKGROUND` | `thread` | Background work (the orchestrator's own steps, and AI actions people start) on worker threads, or `inline` in the request |
 | `ORCHESTRATOR_SWEEP_SECONDS` | `120` | How often the orchestrator looks over every case for a step that is due; `0` turns it off |
 | `DEMO_TOOLS` | `false` | The presenter's person switch and reset, reachable only from the same computer |
 | `DATABASE_PATH` | `capability-hub.db` in repo root | Point at a persistent volume in production |
@@ -900,7 +933,7 @@ liveness probe. See `DEPLOY.md` for platform-specific notes.
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 340 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
+| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 351 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
 | `backend/scripts/verify_authz_scenarios.py URL` | against a live server | 65 checks across six scenarios: employee features, manager and leadership features, employee → manager access, manager → another team, user-id manipulation, anonymous access |
 
 Run both before merging a backend change. The pytest harness builds a fresh,
@@ -934,6 +967,13 @@ It relies on the backend as follows:
   with who it waits for and since when; a case opens to its timeline, any rule set aside
   and every agent run; below are the agents with their runs in the last 30 days, and the
   runs that did not succeed.
+- **AI actions in the background** (`lib/background.ts`, `components/AiProgress.tsx`):
+  every AI action is sent with `Prefer: respond-async` and followed until it is done; the
+  caller gets back the same `Response` it would have had, so each screen's handling is
+  unchanged. While it works, the screen shows what it is doing and for how long, and the
+  header's "AI at work" list shows every action the person started. A screen left while
+  its action runs picks the answer up when it is opened again (`usePickUp`); after a
+  reload, actions still under way are followed again (`GET /api/jobs`).
 - Uploaded résumés and job descriptions are read in the browser
   (`utils/fileParser.ts`): text files, DOCX (unzipped with the browser's own
   `DecompressionStream`) and PDF (pdf.js, loaded only when a PDF is chosen). A file
@@ -945,12 +985,12 @@ It relies on the backend as follows:
 
 These are real and are not yet fixed:
 
-1. **Only the orchestrator's own steps run in the background.** The steps it takes by
-   itself (a drafted track, a drafted post-training check) do; an AI action a person starts
-   (an assessment, a resume, a chat answer) still runs inside the request, so a slow model
-   answer keeps that person waiting (up to `GEMINI_TIMEOUT_SECONDS`). The background thread
-   lives in the server process: a restart drops a step under way, and the sweep takes it
-   up again.
+1. **Background work lives in the server process.** The orchestrator's own steps and the
+   AI actions people start run on worker threads in the server process. A restart drops one
+   under way: the sweep takes an orchestrator step up again; an AI action is reported as
+   stopped after ten minutes, and the person starts it again. A chat answer or a client
+   resume whose screen was closed before it finished is listed as done but not shown
+   again; a test, a job description reading, a briefing and a post-training check are.
    The verifier's rules cannot tell whether a model's answer key is right, or whether a chat
    answer is. The second model's opinion on those is off unless `SECOND_OPINION` is on (it
    costs one more model request per check), and it is a model too: it can miss what the

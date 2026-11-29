@@ -9,6 +9,8 @@ import { parseUploadedFile } from "../utils/fileParser";
 import { PageHeader } from "./ui/Page";
 import { Markdown } from "./ui/Markdown";
 import { Verification, VerificationNote } from "./VerificationNote";
+import { AiProgress, usePickUp } from "./AiProgress";
+import { AiJob, fetchInBackground } from "../lib/background";
 
 // A demand date, or a dash when none was given.
 const demandDate = (value?: string) => {
@@ -56,6 +58,7 @@ export const ProjectDemandAgent: React.FC = () => {
   // Raw JD Intake Form State
   const [rawJdText, setRawJdText] = useState("");
   const [isParsingJd, setIsParsingJd] = useState(false);
+  const [jdJob, setJdJob] = useState<AiJob | null>(null);
   const [parsedCompetencies, setParsedCompetencies] = useState<any>(null);
   // What the verifier found on the agents' outputs shown here.
   const [parseVerification, setParseVerification] = useState<Verification | null>(null);
@@ -101,6 +104,7 @@ export const ProjectDemandAgent: React.FC = () => {
   // Client Resume Generator State
   const [clientResumeMarkdown, setClientResumeMarkdown] = useState("");
   const [isGeneratingResume, setIsGeneratingResume] = useState(false);
+  const [resumeJob, setResumeJob] = useState<AiJob | null>(null);
   const [showResumeModal, setShowResumeModal] = useState(false);
   const [activeResumeCandidate, setActiveResumeCandidate] = useState<CandidateMatch | null>(null);
 
@@ -160,11 +164,22 @@ export const ProjectDemandAgent: React.FC = () => {
     if (!rawJdText.trim()) return;
     try {
       setIsParsingJd(true);
-      const res = await fetch("/api/project-demand/parse-jd", {
+      const res = await fetchInBackground("/api/project-demand/parse-jd", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jobDescriptionText: rawJdText })
-      });
+      }, { where: "read_jd", onProgress: setJdJob });
+      await receiveJd(res);
+    } catch (err: any) {
+      setParseError(err?.message || "The job description could not be read.");
+      setIsParsingJd(false);
+      setJdJob(null);
+    }
+  };
+
+  // The reading, from the request or from one that carried on while this page was closed.
+  const receiveJd = async (res: Response) => {
+    try {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `The server answered ${res.status}.`);
       // Fill in only what was found; what the manager has typed is kept otherwise.
@@ -195,8 +210,14 @@ export const ProjectDemandAgent: React.FC = () => {
       setParseError(err?.message || "The job description could not be read.");
     } finally {
       setIsParsingJd(false);
+      setJdJob(null);
     }
   };
+  usePickUp(
+    ["read_jd"],
+    (_, job) => { setIsParsingJd(true); setJdJob(job); },
+    (_, res) => { receiveJd(res); },
+  );
 
   // 3. Create New Project Demand
   const handleCreateDemand = async (e: React.FormEvent) => {
@@ -327,14 +348,14 @@ export const ProjectDemandAgent: React.FC = () => {
     try {
       setIsGeneratingResume(true);
       setResumeError("");
-      const res = await fetch("/api/project-demand/generate-client-resume", {
+      const res = await fetchInBackground("/api/project-demand/generate-client-resume", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           employeeId: activeResumeCandidate.employeeId,
           demandId: selectedDemand.id
         })
-      });
+      }, { onProgress: setResumeJob });
       if (res.ok) {
         const data = await res.json();
         // Sent as `resume`; this read `markdownResume`, so the resume never appeared.
@@ -351,6 +372,7 @@ export const ProjectDemandAgent: React.FC = () => {
       setResumeError("The server could not be reached.");
     } finally {
       setIsGeneratingResume(false);
+      setResumeJob(null);
     }
   };
 
@@ -563,6 +585,7 @@ export const ProjectDemandAgent: React.FC = () => {
                 {isParsingJd ? "Analyzing Competency Matrix..." : "AI Competency Extraction"}
               </button>
             </div>
+            {isParsingJd && <AiProgress job={jdJob} id="jd-progress" />}
 
             {parseError && <p role="alert" className="text-[11px] text-rose-400">{parseError}</p>}
             <VerificationNote verification={parseVerification} what="The reading of this job description" id="jd-verification" />
@@ -1130,7 +1153,9 @@ export const ProjectDemandAgent: React.FC = () => {
                 {isGeneratingResume ? (
                   <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
                     <RefreshCw className="h-8 w-8 text-[#4F8EF7] animate-spin" />
-                    <p className="text-xs font-mono text-[#94A3B8]">Generating verified client resume...</p>
+                    {resumeJob
+                      ? <AiProgress job={resumeJob} id="resume-progress" className="max-w-sm text-left" />
+                      : <p className="text-xs font-mono text-[#94A3B8]">Generating verified client resume...</p>}
                   </div>
                 ) : clientResumeMarkdown ? (
                   <>

@@ -234,6 +234,30 @@ def _case_steps(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX idx_case_steps_case ON case_steps(userId, demandId)")
 
 
+def _agent_jobs(conn: sqlite3.Connection) -> None:
+    """AI actions a person started, done in the background: what each is doing now, and
+    its answer (or refusal), which only the person who started it may read. Kept a day."""
+    conn.execute(
+        """CREATE TABLE agent_jobs (
+            id TEXT PRIMARY KEY,
+            action TEXT NOT NULL,
+            ownerId TEXT NOT NULL,
+            userId TEXT,
+            status TEXT NOT NULL,
+            stage TEXT,
+            createdAt TEXT NOT NULL,
+            startedAt TEXT,
+            finishedAt TEXT,
+            result TEXT,
+            errorStatus INTEGER,
+            FOREIGN KEY (ownerId) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (userId) REFERENCES users(id) ON DELETE SET NULL
+        )"""
+    )
+    conn.execute("CREATE INDEX idx_agent_jobs_owner ON agent_jobs(ownerId, createdAt)")
+    conn.execute("CREATE INDEX idx_agent_jobs_status ON agent_jobs(status, createdAt)")
+
+
 MIGRATIONS: list[Migration] = [
     Migration(
         1,
@@ -249,6 +273,7 @@ MIGRATIONS: list[Migration] = [
     Migration(8, "Agent runs: what the orchestrator ran, for whom, and how it ended", _agent_runs),
     Migration(9, "Verdicts: the verifier's checks on each agent run", _run_verdicts),
     Migration(10, "Case steps: what the orchestrator does by itself, done once", _case_steps),
+    Migration(11, "Agent jobs: AI actions people start, done in the background", _agent_jobs),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

@@ -41,6 +41,10 @@ interface AgentRow {
 interface Step {
   id: string; step: string; label: string; status: "running" | "done" | "failed"; attempts: number;
   startedAt: string; finishedAt: string | null; message: string | null; name?: string | null;
+  /** "step": one the orchestrator takes by itself; "action": an AI action a person started. */
+  kind: "step" | "action";
+  /** For an action: what it is doing now, for how long, and who started it. */
+  stage?: string | null; seconds?: number; by?: string | null;
 }
 
 interface Overview {
@@ -412,11 +416,21 @@ export const WorkflowPage: React.FC = () => {
       {overview && overview.working.length > 0 && (
         <SectionCard
           title="The orchestrator at work"
-          subtitle="Steps it is taking now, or that failed and will be tried again in a few minutes (up to three times)."
+          subtitle="Steps it is taking now, or that failed and will be tried again in a few minutes (up to three times); and AI actions people started, under way in the background."
           icon={Workflow}
         >
           <ul className="space-y-1.5 text-[12.5px]" id="workflow-working" style={{ color: "var(--text-dim)" }}>
-            {overview.working.map(st => (
+            {overview.working.map(st => st.kind === "action" ? (
+              <li key={st.id} className="flex flex-wrap items-center gap-2">
+                <Tag tone="accent">AI action</Tag>
+                <span style={{ color: "var(--text)" }}>{st.label}</span>
+                <span>
+                  {st.name ? `about ${st.name}, ` : ""}started by {st.by ?? "someone"} at {moment(st.startedAt)}
+                  {typeof st.seconds === "number" ? ` (${st.seconds} s)` : ""}
+                </span>
+                {st.stage && <span style={{ color: "var(--text-mute)" }}>{st.stage}</span>}
+              </li>
+            ) : (
               <li key={st.id} className="flex flex-wrap items-center gap-2">
                 <Tag tone={st.status === "failed" ? "risk" : "accent"}>{st.status === "failed" ? `failed (try ${st.attempts})` : "working"}</Tag>
                 <span style={{ color: "var(--text)" }}>{st.label}</span>
