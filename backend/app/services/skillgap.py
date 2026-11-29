@@ -136,6 +136,33 @@ def _bank_mcqs(skills: list[str], user_id: str) -> list[dict[str, Any]]:
     return mcqs
 
 
+def replace_questions(
+    content: dict[str, Any], question_ids: list[str], user_id: str,
+) -> tuple[dict[str, Any], list[str], list[str]]:
+    """Swap each named multiple-choice question for an unused question-bank question on
+    the same skill. Returns the new content and the skills replaced and those that could
+    not be (no bank question left), whose questions are kept."""
+    asked = {q["question"].strip().lower() for q in content["mcqs"]}
+    replaced, kept, mcqs = [], [], []
+    for q in content["mcqs"]:
+        if q["id"] not in question_ids:
+            mcqs.append(q)
+            continue
+        spare = next((b for b in questions.for_skill(q.get("skillArea") or "")
+                      if b["question"].strip().lower() not in asked), None)
+        if not spare:
+            kept.append(q.get("skillArea") or "this skill")
+            mcqs.append(q)
+            continue
+        asked.add(spare["question"].strip().lower())
+        options = questions.shuffled_options(spare, user_id)
+        mcqs.append({"id": q["id"], "question": spare["question"], "options": options,
+                     "correctIndex": options.index(spare["correct"]), "explanation": spare["explanation"],
+                     "skillArea": spare["skill"], "fromBank": True})
+        replaced.append(spare["skill"])
+    return {**content, "mcqs": mcqs}, replaced, kept
+
+
 def _standard_spoken(skills: list[str], role: str) -> list[dict[str, Any]]:
     """Open questions about the skills being assessed, for when no model can write
     questions from the job description."""

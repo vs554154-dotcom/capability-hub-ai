@@ -71,6 +71,12 @@ def complete(assessment_id: str, result: dict[str, Any]) -> None:
     )
 
 
+def save_content(assessment_id: str, content: dict[str, Any]) -> None:
+    """Replace an assessment's questions: some were swapped before anyone answered them."""
+    execute("UPDATE skillgap_assessments SET content = ? WHERE id = ? AND answers = '{}'",
+            (json.dumps(content), assessment_id))
+
+
 def save_result(assessment_id: str, result: dict[str, Any]) -> None:
     """Replace a finished assessment's result: the verifier took something off it."""
     execute("UPDATE skillgap_assessments SET result = ? WHERE id = ?", (json.dumps(result), assessment_id))

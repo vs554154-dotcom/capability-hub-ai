@@ -493,7 +493,8 @@ export default function App() {
           sender: "ai",
           text: data.response,
           timestamp: new Date().toISOString(),
-          agentUsed
+          agentUsed,
+          verification: data.verification,
         };
         setMessages(prev => [...prev, aiMsg]);
       } else {

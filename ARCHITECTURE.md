@@ -636,7 +636,8 @@ is opened, not drafted again (`GET /api/manager/post-assessment/pending/{id}`).
 ### The verifier (`services/verifier.py`)
 
 Before an agent's output is kept or used by the next agent, `orchestrator.run` hands it to
-the verifier, which checks it against stored records with rules only; no model is asked.
+the verifier, which checks it against stored records with rules; no model is asked (unless
+the second opinion below is on).
 Its verdict is **passed**, **fixed** (something nothing supports was taken off, and the
 check says what and why) or **needs review** (something would change a score or a
 decision, so a person looks; nothing was changed). It never raises or lowers a score.
@@ -653,9 +654,26 @@ decision, so a person looks; nothing was changed). It never raises or lowers a s
 | Post-training check | readiness matches the records; the brief quotes only recorded percentages | – | either |
 | Client resume | levels, skills, years, dates, certificates and work for the client, against `talent.resume_facts` | a resume claiming more is replaced by `talent.facts_only_resume` | – |
 
-Chat answers and the manager's sign-off are not checked. The verdict and every check are
-stored with the run (`agent_runs.verdict`, `checks`) and sent back with the output, so the
-screen shows them; the Workflow page lists what is marked for a person.
+The manager's sign-off is not checked: it is a person's decision. The verdict and every
+check are stored with the run (`agent_runs.verdict`, `checks`) and sent back with the output,
+so the screen shows them; the Workflow page lists what is marked for a person.
+
+**A second model's opinion** (`services/second_opinion.py`, off unless `SECOND_OPINION` is
+on). Rules cannot tell whether a model's answer key is right, or whether a chat answer's
+facts are. With it on, a second model (`SECOND_OPINION_MODEL`, by default the first backup
+model) is asked, within 30 seconds and at temperature 0, and the request is counted in the
+same run:
+
+| Output | It is asked | When it disagrees |
+|---|---|---|
+| Level-1 assessment the model wrote | to answer every multiple-choice question itself | the question is replaced from the question bank before anyone answers it (fixed); with no bank question left on that skill it is kept and a person checks its key (needs review) |
+| Chat answer, manager insight the model wrote | which statements about people, figures or dates the records it was written from do not hold | the answer is left as it is, and the statements are listed under it for a person (needs review) |
+
+An answer written from records alone (no model) gets no second opinion. A second model that
+does not answer, or answers with something unusable, decides nothing: the check says it was
+not checked again. It is a model too: it can miss what the first got wrong, and two models can
+agree and both be wrong, so it narrows what reaches a person but does not prove an answer
+right. Each check is one more model request.
 
 A demand names skills by text. `matching.find_skill` resolves a name to the catalogue
 skill of exactly that name or other name (`seed/skill_aliases.json`: "K8s" is Kubernetes),
@@ -788,6 +806,10 @@ contains only verified facts and instructs the model not to invent any.
   right answer are dropped, scores are clamped, and a parsed job description keeps only
   fields of the right type. Job descriptions, resumes and answers are passed as
   material, with an instruction to ignore instructions inside them.
+- **A second opinion.** With `SECOND_OPINION` on, the verifier asks another model about
+  what rules cannot judge (section 8). `ai.generate(..., prefer=model)` asks that model
+  first, and the run's count (`ai.counting()`) records what each answered call was given,
+  so the check reads the same records the answer was written from.
 - **Personas.** `skill_gap`, `concierge`, `coach` and `analytics` each have a
   system instruction in `copilot.PERSONAS`; an unknown persona falls back to a
   generic orchestrator. Model: `gemini-3.6-flash` by default, through `google-genai` 2.8.
@@ -848,6 +870,8 @@ Every setting comes from the environment, read once by `config.py`:
 | `GEMINI_API_KEY` | unset | Enables real AI; otherwise fallbacks |
 | `GEMINI_TIMEOUT_SECONDS` | `120` | Upper bound on one answer, over every model tried; invalid values stop startup |
 | `GEMINI_MODEL`, `GEMINI_BACKUP_MODELS` | `gemini-3.6-flash`; `gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.1-flash-lite` | The model, and those tried when it is busy |
+| `SECOND_OPINION` | `off` | A second model checks AI-written answer keys and chat answers (one more request each) |
+| `SECOND_OPINION_MODEL` | the first backup model | The model asked for that second opinion; tried first, the others after it |
 | `DEMO_MODE` | `false` | Password-free sign-in. **Keep off** anywhere shared |
 | `SEED_DEMO_DATA` | `true` | Whether a database that starts empty also gets the demo company |
 | `SEED_DEMO_JOURNEYS` | `true` | Whether the demo company comes with people part-way to a resume |
@@ -876,7 +900,7 @@ liveness probe. See `DEPLOY.md` for platform-specific notes.
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 332 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
+| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 340 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
 | `backend/scripts/verify_authz_scenarios.py URL` | against a live server | 65 checks across six scenarios: employee features, manager and leadership features, employee → manager access, manager → another team, user-id manipulation, anonymous access |
 
 Run both before merging a backend change. The pytest harness builds a fresh,
@@ -927,8 +951,10 @@ These are real and are not yet fixed:
    answer keeps that person waiting (up to `GEMINI_TIMEOUT_SECONDS`). The background thread
    lives in the server process: a restart drops a step under way, and the sweep takes it
    up again.
-   The verifier uses rules only: it cannot tell whether a model's answer key is right, or
-   whether a chat answer is; a second model's opinion on those is not built.
+   The verifier's rules cannot tell whether a model's answer key is right, or whether a chat
+   answer is. The second model's opinion on those is off unless `SECOND_OPINION` is on (it
+   costs one more model request per check), and it is a model too: it can miss what the
+   first got wrong.
 2. **Certification health is not measured.** No certification records are kept, so
    15% of the readiness index has no data and the index says so. Level-1 assessments
    count from the first one an employee finishes.

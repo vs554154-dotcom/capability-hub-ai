@@ -5,6 +5,7 @@ import { SkillGapInterviewAgent } from "./SkillGapInterviewAgent";
 import { parseUploadedFile, ParsedFileInfo } from "../utils/fileParser";
 import { PageHeader } from "./ui/Page";
 import { Markdown } from "./ui/Markdown";
+import { VerificationNote } from "./VerificationNote";
 
 // What this page is for, per role: each role reaches a different copilot here.
 const HUB_COPY: Record<string, { eyebrow: string; title: string; lede: React.ReactNode; steps: React.ReactNode[] }> = {
@@ -418,6 +419,9 @@ export const AgentHub: React.FC<AgentHubProps> = ({
                           : "bg-[#0F1724] border-[#2A384C] text-[#F0F4FF] rounded-tl-none"
                       }`}>
                         {isUser ? renderFormattedMessage(msg.text) : <Markdown className="chat-markdown">{msg.text}</Markdown>}
+                        {!isUser && msg.verification && (
+                          <div className="mt-2"><VerificationNote verification={msg.verification} what="This answer" /></div>
+                        )}
                         <div className={`text-[9px] mt-1.5 font-medium font-mono text-right ${isUser ? "text-[#94A3B8]" : "text-[#64748B]"}`}>
                           {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>

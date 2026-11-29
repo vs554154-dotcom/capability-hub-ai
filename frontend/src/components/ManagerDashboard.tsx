@@ -48,6 +48,9 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   const [checkpointDate, setCheckpointDate] = useState("");
   const [checkpointTopic, setCheckpointTopic] = useState("1-on-1 Capability & Progress Review");
 
+  // A second model's check of each insight, when the second opinion is on.
+  const [insightChecks, setInsightChecks] = useState<{ [userId: string]: Verification | null }>({});
+
   // Whose sign-in code dialog is open
   const [codeFor, setCodeFor] = useState<{ id: string; name: string } | null>(null);
 
@@ -203,6 +206,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
       if (res.ok) {
         const data = await res.json();
         setMemberInsights(prev => ({ ...prev, [member.userId]: data.insight }));
+        setInsightChecks(prev => ({ ...prev, [member.userId]: data.verification ?? null }));
       }
     } catch (err) {
       console.error(err);
@@ -470,6 +474,9 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                         <div className="p-2.5 bg-[#0F1724] border border-[#2A384C] text-[11px] text-[#F0F4FF] rounded-md font-sans max-w-sm min-w-[240px]">
                           <span className="font-mono text-[9px] text-[#4F8EF7] uppercase font-bold block mb-1">AI Briefing:</span>
                           <Markdown>{insightText}</Markdown>
+                          {insightChecks[member.userId] && (
+                            <div className="mt-2"><VerificationNote verification={insightChecks[member.userId]} what="This briefing" /></div>
+                          )}
                         </div>
                       ) : (
                         <button

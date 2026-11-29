@@ -25,6 +25,7 @@ class FakeGemini:
     def __init__(self) -> None:
         self.mode = "ok"
         self.reply_text = "Hello from the model."
+        self.reply_for = None                 # body -> text, to answer each request differently
         self.delay_seconds = 0.0
         self.busy: dict[str, int] = {}      # model -> the error status it answers with
         self.retry_delay: str | None = None  # what a busy model says about trying again
@@ -53,7 +54,7 @@ class FakeGemini:
                 else:
                     payload, status = {
                         "candidates": [{
-                            "content": {"role": "model", "parts": [{"text": fake.reply_text}]},
+                            "content": {"role": "model", "parts": [{"text": fake.reply_for(self.path, json.loads(json.dumps(fake.requests[-1]["body"]))) if fake.reply_for else fake.reply_text}]},
                             "finishReason": "STOP",
                         }]
                     }, 200

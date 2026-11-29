@@ -49,7 +49,7 @@ from ..repositories import (
     user_skills, users,
 )
 from ..repositories._common import iso
-from . import copilot, journey, learning, skillgap, talent, verifier
+from . import copilot, journey, learning, second_opinion, skillgap, talent, verifier
 from .verifier import Verification
 
 logger = logging.getLogger("cybridge.orchestrator")
@@ -121,6 +121,15 @@ CHECKS: dict[str, str] = {
     "post_training_check": "The readiness figures match the records, and the brief quotes only recorded figures.",
     "client_resume": "Every claim is a verified fact; a resume claiming more is replaced by the one built from the facts alone.",
 }
+# What a second model checks when SECOND_OPINION is on (services/second_opinion.py).
+SECOND_CHECKS: dict[str, str] = {
+    "assessment_builder": "it answers the AI-written questions itself; one it disagrees on is replaced from the question bank.",
+    "skillgap_chat": "statements about people, figures and dates are checked against the records the answer was written from.",
+    "concierge_chat": "statements about people, figures and dates are checked against the records the answer was written from.",
+    "coach_chat": "statements about people, figures and dates are checked against the records the answer was written from.",
+    "analytics_chat": "statements about people, figures and dates are checked against the records the answer was written from.",
+    "manager_insight": "statements about people, figures and dates are checked against the records the answer was written from.",
+}
 
 CHAT = {"skill_gap": "skillgap_chat", "concierge": "concierge_chat", "coach": "coach_chat",
         "analytics": "analytics_chat"}
@@ -152,7 +161,7 @@ def run(
     inputs: dict[str, Any] | None = None,
     summary: Callable[[T], dict[str, Any]] | None = None,
     override: str | None = None,
-    verify: Callable[[T], tuple[T, Verification]] | None = None,
+    verify: Callable[[T], tuple[T, Verification | None]] | None = None,
 ) -> T:
     """Do one agent's work, have the verifier check it, and record how it went. The
     work's own answer or error is passed on, changed only by a verifier's fix; a dict
@@ -172,15 +181,16 @@ def run(
         except Exception as error:
             _store(record, tally, "failed", message=f"Unexpected error ({type(error).__name__}).")
             raise
-    fell_back = tally.calls > tally.answered or (isinstance(result, dict) and bool(result.get("_fallback")))
-    checked: Verification | None = None
-    if verify:
-        try:
-            result, checked = verify(result)
-        except Exception:                                   # a check that breaks must not cost the answer
-            logger.exception("The verifier could not check a %s run.", agent)
-            checked = Verification()
-            checked.add("The checks ran", verifier.REVIEW, "The verifier could not run its checks on this output.")
+        fell_back = tally.calls > tally.answered or (isinstance(result, dict) and bool(result.get("_fallback")))
+        checked: Verification | None = None
+        if verify:
+            # Inside the count: a second opinion's model request belongs to this run.
+            try:
+                result, checked = verify(result)
+            except Exception:                               # a check that breaks must not cost the answer
+                logger.exception("The verifier could not check a %s run.", agent)
+                checked = Verification()
+                checked.add("The checks ran", verifier.REVIEW, "The verifier could not run its checks on this output.")
     output: dict[str, Any] = {}
     if summary:
         try:
@@ -308,8 +318,40 @@ def start_assessment(user: dict[str, Any], body: dict[str, Any]) -> dict[str, An
         inputs={"mode": body.get("assessmentMode") or skillgap.PROJECT},
         summary=lambda a: {"multipleChoice": len(a["mcqs"]), "spoken": len(a["videoQuestions"]),
                            "practical": bool(a.get("practicalExercise"))},
-        verify=lambda a: (a, verifier.assessment_built(a, stored.get(a["id"])["content"])),
+        verify=lambda a: _verify_assessment(user, a),
     )
+
+
+def _verify_assessment(user: dict[str, Any], public: dict[str, Any]) -> tuple[dict[str, Any], Verification]:
+    """The rules, then - when it is on and the model wrote the questions - a second model's
+    answers to them. A question whose key the two disagree on is replaced from the question
+    bank before anyone answers it."""
+    content = stored.get(public["id"])["content"]
+    checked = verifier.assessment_built(public, content)
+    if not (content.get("fromModel") and second_opinion.enabled()):
+        return public, checked
+    name = "A second model agrees with every answer key"
+    answers = second_opinion.answer_keys(content["mcqs"])
+    if answers is None:
+        checked.add(name, verifier.PASS, "The second model did not answer this time, so the keys were not checked again.")
+        return public, checked
+    doubtful = [q["id"] for q, a in zip(content["mcqs"], answers) if a != q["correctIndex"]]
+    if not doubtful:
+        checked.add(name, verifier.PASS, f"It answered all {len(answers)} questions the same way.")
+        return public, checked
+    content, replaced, kept = skillgap.replace_questions(content, doubtful, user["id"])
+    with transaction():
+        stored.save_content(public["id"], content)
+    public = {**skillgap.public_view(public["id"], content), **{k: v for k, v in public.items() if k == "_fallback"}}
+    if replaced:
+        checked.add(name, verifier.FIXED,
+                    f"Replaced from the question bank, before anyone answered them: {len(replaced)} question(s) whose "
+                    f"answer the second model disagreed with ({', '.join(sorted(set(replaced)))}).")
+    if kept:
+        checked.add("Every doubtful question could be replaced", verifier.REVIEW,
+                    f"No question-bank question to replace {len(kept)} on {', '.join(sorted(set(kept)))}: a person "
+                    "should check their answer key.")
+    return public, checked
 
 
 def _assessment_demand(assessment_id: Any) -> str | None:
@@ -514,20 +556,43 @@ def client_resume(actor: dict[str, Any], employee: dict[str, Any], demand_id: st
                summary=lambda r: {"characters": len(r["resume"])}, verify=verify)
 
 
+def _verify_chat(field: str) -> Callable[[dict[str, Any]], tuple[dict[str, Any], Verification | None]]:
+    """A chat answer the model wrote, checked by a second model against the records it
+    was given - when the second opinion is on. An answer from records alone needs none."""
+    def verify(result: dict[str, Any]) -> tuple[dict[str, Any], Verification | None]:
+        tally = ai.current_tally()
+        given = tally.answered_with[-1] if tally and tally.answered_with else None
+        if not (given and second_opinion.enabled()):
+            return result, None
+        checked = Verification()
+        found = second_opinion.unsupported_statements(result[field], f"{given['system']}\n\n{given['prompt']}")
+        if found is None:
+            checked.add("Its statements are in the records", verifier.PASS,
+                        "The second model did not answer this time, so the answer was not checked again.")
+        elif found:
+            checked.add("Its statements are in the records", verifier.REVIEW,
+                        "Not in the records it was given: " + "; ".join(f"\u201c{s}\u201d" for s in found) + ".")
+        else:
+            checked.add("Its statements are in the records", verifier.PASS,
+                        "A second model found nothing the records do not hold.")
+        return result, checked
+    return verify
+
+
 def ask_copilot(actor: dict[str, Any], subject_id: str, prompt: str, agent: Any, org_view: bool,
-                skill_id: Any) -> str:
+                skill_id: Any) -> dict[str, Any]:
     key = CHAT.get(agent, "concierge_chat")
     if agent == "coach" and org_view and subject_id == actor["id"]:
-        work = lambda: copilot.coach_team(actor, prompt)  # noqa: E731
+        work = lambda: {"response": copilot.coach_team(actor, prompt)}  # noqa: E731
     else:
-        work = lambda: copilot.orchestrate(subject_id, prompt, agent, org_view, skill_id)  # noqa: E731
+        work = lambda: {"response": copilot.orchestrate(subject_id, prompt, agent, org_view, skill_id)}  # noqa: E731
     return run(key, actor, work, user_id=subject_id, inputs={"characters": len(prompt)},
-               summary=lambda text: {"characters": len(text or "")})
+               summary=lambda r: {"characters": len(r["response"] or "")}, verify=_verify_chat("response"))
 
 
-def manager_insight(actor: dict[str, Any], employee_id: str) -> str:
-    return run("manager_insight", actor, lambda: copilot.manager_insight(employee_id), user_id=employee_id,
-               summary=lambda text: {"characters": len(text or "")})
+def manager_insight(actor: dict[str, Any], employee_id: str) -> dict[str, Any]:
+    return run("manager_insight", actor, lambda: {"insight": copilot.manager_insight(employee_id)}, user_id=employee_id,
+               summary=lambda r: {"characters": len(r["insight"] or "")}, verify=_verify_chat("insight"))
 
 
 # --------------------------------------------------------------------------- #
@@ -708,6 +773,7 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
             "fellBack": sum(r["status"] == "succeeded" and r["usedFallback"] for r in mine),
             "lastRunAt": max((r["startedAt"] for r in mine), default=None),
             "checks": CHECKS.get(agent.key),
+            "secondOpinion": SECOND_CHECKS.get(agent.key),
             "verified": sum(r.get("verdict") == "passed" for r in mine),
             "fixed": sum(r.get("verdict") == "fixed" for r in mine),
             "toReview": sum(r.get("verdict") == "needs_review" for r in mine),
@@ -723,6 +789,7 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
     with transaction():
         working = [_public_step(st) for st in case_steps.unfinished() if visible is None or st["userId"] in visible]
     return {"days": days, "agents": listed, "problems": problems, "toReview": to_review, "working": working,
+            "secondOpinion": {"on": second_opinion.enabled(), "model": config.SECOND_OPINION_MODEL},
             "groups": [DEMAND, SKILLGAP, CONCIERGE, GROW, ANALYTICS, FLOW]}
 
 

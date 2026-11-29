@@ -63,6 +63,11 @@ ORCHESTRATOR_SWEEP_SECONDS = int(os.getenv("ORCHESTRATOR_SWEEP_SECONDS", "120") 
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
+# A second model's opinion on what rules cannot judge: AI-written answer keys, and the
+# facts in chat answers (services/second_opinion.py). Off by default: each check is one
+# more model request, which a free key's daily quota cannot spare.
+SECOND_OPINION = os.getenv("SECOND_OPINION", "off").strip().lower() in ("on", "true", "1", "yes")
+
 
 def _positive_seconds(name: str, default: float) -> float:
     raw = os.getenv(name)
@@ -91,6 +96,11 @@ GEMINI_BACKUP_MODELS = [
     for name in os.getenv("GEMINI_BACKUP_MODELS", "gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.1-flash-lite").split(",")
     if name.strip() and name.strip() != GEMINI_MODEL
 ]
+
+# The model asked for a second opinion: by default the first backup model, so it is not
+# the one whose answer it checks; SECOND_OPINION_MODEL names another.
+SECOND_OPINION_MODEL = os.getenv("SECOND_OPINION_MODEL") or (GEMINI_BACKUP_MODELS[0] if GEMINI_BACKUP_MODELS else GEMINI_MODEL)
+SECOND_OPINION_SECONDS = 30.0
 
 SESSION_COOKIE_NAME = "chub_sid"
 SESSION_MAX_AGE_SECONDS = 60 * 60 * 8  # 8 hours

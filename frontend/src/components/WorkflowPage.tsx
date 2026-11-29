@@ -35,7 +35,7 @@ interface CaseDetail {
 interface AgentRow {
   key: string; label: string; group: string; kind: "ai" | "rules" | "decision"; does: string;
   runs: number; refused: number; failed: number; fellBack: number; lastRunAt: string | null;
-  checks: string | null; verified: number; fixed: number; toReview: number;
+  checks: string | null; verified: number; fixed: number; toReview: number; secondOpinion: string | null;
 }
 
 interface Step {
@@ -43,7 +43,10 @@ interface Step {
   startedAt: string; finishedAt: string | null; message: string | null; name?: string | null;
 }
 
-interface Overview { days: number; agents: AgentRow[]; problems: Run[]; toReview: Run[]; working: Step[]; groups: string[] }
+interface Overview {
+  days: number; agents: AgentRow[]; problems: Run[]; toReview: Run[]; working: Step[]; groups: string[];
+  secondOpinion: { on: boolean; model: string };
+}
 
 /** What the verifier found, when something did not simply pass. */
 const Findings: React.FC<{ run: Run }> = ({ run }) => {
@@ -366,7 +369,7 @@ export const WorkflowPage: React.FC = () => {
 
       <SectionCard
         title="Agents"
-        subtitle={`What each agent did in the last ${overview?.days ?? 30} days${cases.length ? ", for the people you can see" : ""}, and what the verifier checks on its output. Rules agents never ask the AI model; AI agents fall back to an answer from records when the model is unavailable.`}
+        subtitle={`What each agent did in the last ${overview?.days ?? 30} days${cases.length ? ", for the people you can see" : ""}, and what the verifier checks on its output. Rules agents never ask the AI model; AI agents fall back to an answer from records when the model is unavailable. ${overview ? (overview.secondOpinion.on ? `A second model (${overview.secondOpinion.model}) also checks what rules cannot judge.` : "The second model's opinion is off: SECOND_OPINION turns it on, one more AI request per check.") : ""}`}
         icon={Bot}
       >
         {!overview ? <div className="skeleton h-40" aria-busy="true" /> : (
@@ -390,8 +393,13 @@ export const WorkflowPage: React.FC = () => {
                       </span>
                       <span className="block text-[12px]" style={{ color: "var(--text-mute)" }}>{a.does}</span>
                       <span className="block text-[12px]" style={{ color: "var(--text-mute)" }}>
-                        <strong>Verifier:</strong> {a.checks ?? (a.kind === "decision" ? "not checked: a person's decision." : "not checked yet.")}
+                        <strong>Verifier:</strong> {a.checks ?? (a.kind === "decision" ? "not checked: a person's decision." : a.secondOpinion ? "no rule check." : "not checked yet.")}
                       </span>
+                      {a.secondOpinion && (
+                        <span className="block text-[12px]" style={{ color: "var(--text-mute)" }}>
+                          <strong>Second opinion{overview.secondOpinion.on ? "" : " (off)"}:</strong> {a.secondOpinion}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

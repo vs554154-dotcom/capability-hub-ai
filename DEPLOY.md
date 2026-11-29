@@ -19,6 +19,8 @@ and the built Vite frontend from `frontend/dist/`. One build, one start command,
 | `GEMINI_TIMEOUT_SECONDS` | no | `120` | Upper bound on one answer, over every model tried; no model is asked twice. Raise it if long reports are being cut off (each timeout is logged). Zero, negative or non-numeric values stop startup. |
 | `GEMINI_MODEL` | no | `gemini-3.6-flash` | The model the agents use. |
 | `GEMINI_BACKUP_MODELS` | no | `gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.1-flash-lite` | Tried in order when the model is busy, out of quota, gone or too slow. Set it to an empty string for none. |
+| `SECOND_OPINION` | no | `off` | `on`: a second model checks AI-written answer keys (a question it answers differently is replaced from the question bank) and the facts in AI chat answers (anything the records do not hold is shown to a person). One more model request per check, so it needs a paid key. |
+| `SECOND_OPINION_MODEL` | no | the first backup model | The model asked for that second opinion. |
 | `DATABASE_PATH` | no | `capability-hub.db` (cwd) | Path to the SQLite file. Point it at a **mounted, persistent, writable volume** on hosts whose app dir is ephemeral or read-only (see the SQLite note below). |
 | `AUTH_RATE_LIMIT_MAX` | no | `30` | Login attempts allowed per IP per 15 minutes. |
 | `TRUST_PROXY` | no | `true` | Read the client IP from `X-Forwarded-For`. Set `false` if not behind a proxy. |

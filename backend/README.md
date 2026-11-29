@@ -73,7 +73,7 @@ python backend/scripts/verify_auth.py http://localhost:8000                 # 14
 python backend/scripts/verify_ai.py http://localhost:8000                   # AI endpoints
 ```
 
-**`pytest`** — 332 tests, in-process against an isolated database: the demo data, journeys and tools, sign-in codes, the orchestrator (with the steps it takes by itself) and the verifier, the five
+**`pytest`** — 340 tests, in-process against an isolated database: the demo data, journeys and tools, sign-in codes, the orchestrator (with the steps it takes by itself) and the verifier with its second opinion, the five
 agents alone and as one flow, object-level authorization, path traversal, migrations, sessions, rate limits, the readiness
 index, and Gemini through the real SDK against a local stand-in.
 

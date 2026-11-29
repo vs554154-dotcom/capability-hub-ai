@@ -91,6 +91,8 @@ export interface Message {
   text: string;
   timestamp: string;
   agentUsed: "skill_gap" | "concierge" | "coach" | "analytics";
+  /** A second model's check of the answer's facts, when the second opinion is on. */
+  verification?: { verdict: "passed" | "fixed" | "needs_review"; checks: { name: string; result: "pass" | "fixed" | "review"; detail: string }[] };
 }
  
 export interface TeamMemberCapability {

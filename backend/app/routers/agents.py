@@ -46,9 +46,7 @@ def ask_copilot(
     ensure_may_access(session_user, subject_id)
     org_view = session_user["role"] in ORG_VIEW_ROLES
     # A manager asking the coach about themselves is asking about their reports.
-    return {"response": orchestrator.ask_copilot(
-        session_user, subject_id, prompt, body.get("agent"), org_view, body.get("skillId")
-    )}
+    return orchestrator.ask_copilot(session_user, subject_id, prompt, body.get("agent"), org_view, body.get("skillId"))
 
 
 @router.post("/manager/insight")
@@ -57,7 +55,7 @@ def manager_insight(
 ) -> dict[str, Any]:
     employee_id = _employee_id(body)
     ensure_may_access(session_user, employee_id)
-    return {"insight": orchestrator.manager_insight(session_user, employee_id)}
+    return orchestrator.manager_insight(session_user, employee_id)
 
 
 @router.post("/manager/post-assessment")
