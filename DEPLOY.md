@@ -41,6 +41,17 @@ at the same origin. Health check: `GET /api/health`.
 The database is created, migrated to the current schema and seeded automatically at
 startup - there is no separate migration step.
 
+**The first sign-in.** Accounts open only with a one-time sign-in code. On a new
+server, make the first one there, for a leader:
+
+```bash
+python backend/scripts/sign_in_code.py david.vance@capabilityhub.ai
+```
+
+That person signs in with the code and a password of their own, then creates codes
+for everyone else in the app (L&D insights → Accounts and sign-in codes). In Docker,
+run the same command with `docker exec <container> python backend/scripts/sign_in_code.py ...`.
+
 **More than one worker.** Add `--workers N` to the uvicorn command to use more CPU
 cores. Sessions and sign-in rate limits live in the database, so all workers share
 them. Keep every worker on one host, against one database file: SQLite is not safe

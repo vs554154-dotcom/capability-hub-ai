@@ -18,12 +18,16 @@ import json
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _accounts  # noqa: E402
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 BASE = (args[0] if args else "http://localhost:8000").rstrip("/")
 EXPECT_DEMO_HOLE = "--expect-demo-hole" in sys.argv
 
-EMPLOYEE = {"identifier": "E1000", "password": "demo123"}          # Aarav, reports to user_2
+EMPLOYEE = {"identifier": "E1000", "password": "employee-demo-pass"}   # Aarav, reports to user_2
 MANAGER = {"identifier": "marcus.sterling@capabilityhub.ai",
            "password": "mgr-demo-pass"}                            # Marcus = user_2
 LEADERSHIP = {"identifier": "david.vance@capabilityhub.ai",
@@ -98,6 +102,10 @@ def expect(label: str, actual: int, allowed, note: str = "") -> None:
 
 
 print("Target: " + BASE)
+# Accounts open with a sign-in code; "demo123" is what earlier versions of this script set.
+EMPLOYEE["password"] = _accounts.ready(BASE, EMPLOYEE["identifier"], EMPLOYEE["password"], "demo123")
+for account in (MANAGER, LEADERSHIP):
+    _accounts.ready(BASE, account["identifier"], account["password"])
 print("Mode  : " + ("expecting DEMO_MODE hole OPEN" if EXPECT_DEMO_HOLE
                     else "expecting DEMO_MODE closed") + "\n")
 

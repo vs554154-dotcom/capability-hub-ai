@@ -18,7 +18,7 @@ from backend.app.main import app
 from backend.app.repositories import demands
 from backend.app.services import analytics, talent
 
-from .conftest import ACCOUNTS, PASSWORD
+from .conftest import ACCOUNTS, PASSWORD, open_accounts
 from .test_demo_data import assert_ladder
 
 
@@ -40,7 +40,9 @@ def company(saved_database):
     with sqlite3.connect(config.DB_PATH) as live:
         live.execute("PRAGMA foreign_keys = ON")
         seed_data.load_demo(live)
-        return seed_data.load_journeys(live)
+        put = seed_data.load_journeys(live)
+    open_accounts()
+    return put
 
 
 @pytest.fixture
@@ -66,6 +68,7 @@ def here(identifier: str | None = None) -> TestClient:
     """A browser on this computer, signed in as `identifier`."""
     client = browser()
     if identifier:
+        open_accounts()
         answer = client.post("/api/auth/login", json={"identifier": identifier, "password": PASSWORD})
         assert answer.status_code == 200, answer.text
     return client
@@ -270,6 +273,9 @@ def test_a_reset_puts_the_demo_back_and_keeps_passwords_and_sessions(tools):
     manager.post("/api/project-demand/create", json={
         "projectName": "Made during the demo", "customerName": "C", "businessUnit": "B", "requiredSkills": ["Java"]})
     learner = here("E2096")
+    with sqlite3.connect(config.DB_PATH) as live:                  # someone given a code for the demo
+        live.execute("UPDATE users SET passwordHash = NULL WHERE id = 'E2102'")
+    code = leader.post("/api/auth/account/E2102/sign-in-code").json()["code"]
     learner.post("/api/evidence", json={"userId": "E2096", "skillId": "sk_1", "title": "t", "description": "d", "evidenceText": "e"})
     with sqlite3.connect(config.DB_PATH) as live:
         live.execute("DELETE FROM learning_plans WHERE userId = 'E2099'")
@@ -287,6 +293,8 @@ def test_a_reset_puts_the_demo_back_and_keeps_passwords_and_sessions(tools):
     assert here().post("/api/auth/login", json={"identifier": MANAGER, "password": "wrong"}).status_code == 401
     assert here(MANAGER).get("/api/auth/me").status_code == 200
     assert query_one("SELECT COUNT(*) FROM eri_snapshots")[0] >= 1
+    # A code handed out before the reset still opens that account.
+    assert browser().post("/api/auth/login", json={"identifier": "E2102", "code": code, "password": "after-the-reset"}).status_code == 200
     # What was removed is in the backup.
     backup = sqlite3.connect(snapshot.folder() / answer.json()["backup"])
     assert backup.execute("SELECT COUNT(*) FROM project_demands WHERE projectName = 'Made during the demo'").fetchone()[0] == 1

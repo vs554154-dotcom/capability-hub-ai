@@ -136,6 +136,7 @@ not lost.
 - **Test suite** (no server needed): `backend/.venv/Scripts/python -m pytest backend/tests` — install with `pip install -r backend/requirements-dev.txt`
 - **Demo data**: edit `backend/seed/source/`, build with `python backend/scripts/build_demo_seed.py`, add to a database with `python backend/scripts/load_demo_data.py` (safe to run again). After that build, also run `python backend/scripts/build_demo_journeys.py`, which walks 41 demo people through the application itself. Never edit `demo_seed.json`, `demo_journeys.json` or `skill_aliases.json` by hand: they are built
 - **Giving a demo**: `DEMO_TOOLS="true"` in `.env` shows the Demo panel (person switch, script, reset) on the same computer only. Its script is `frontend/src/components/demoScript.ts` and `docs/DEMO_SCRIPT.md`; a test keeps the two in step
+- **Sign-in codes**: an account opens only with a one-time code. `python backend/scripts/sign_in_code.py <id|email|name>` makes one on the server itself (how the first account is opened); in the app, managers, L&D and leaders make them (`backend/app/services/access.py`)
 - **Authorization gate** (against a running server): `python backend/scripts/verify_authz_scenarios.py http://localhost:8000` — must stay **65/65**
 
 **Frontend** — run from `frontend/` (Node is used only to build it):

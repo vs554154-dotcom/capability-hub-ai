@@ -290,6 +290,7 @@ test fingerprints the file and fails if it changes.
 | 4 | `eri_snapshots` table, one Enterprise Readiness Index reading per day (section 8) |
 | 5 | Data: corrects one seeded job title ("Senior Senior Software Engineer"), only where it is still that exact value |
 | 6 | `skillgap_assessments` table: Level-1 assessments and the scores the server gave them (section 8) |
+| 7 | `sign_in_codes` table: one-time codes that open an account or replace a password (section 7) |
 
 ### Seed data
 
@@ -316,8 +317,8 @@ On startup, each table that is **still empty** is
 seeded, under the write lock so concurrent starts cannot both fill it; a table with
 rows is never touched. A fresh deployment therefore builds itself, and a running one
 keeps its data across restarts. Password hashes are
-deliberately absent from the seed: the first sign-in to each account sets its
-password.
+deliberately absent from the seed: an account opens with a one-time sign-in code
+(section 7).
 
 ### The JSON contract
 
@@ -345,6 +346,7 @@ erDiagram
     users }o--|| target_roles : targets
     users }o--o| users : "managerId"
     users ||--o{ sessions : "signed in as"
+    users ||--o{ sign_in_codes : "opened with"
     target_roles ||--o{ target_role_skills : requires
     skills ||--o{ target_role_skills : "required by"
     skills ||--o{ user_skills : "levelled in"
@@ -366,6 +368,7 @@ erDiagram
 | `project_demands` | Open client requisitions: required skills, experience band, interview date. |
 | `skill_baselines` | Levels captured at handoff, the "before" that growth is measured against. Covers every skill the demand requires, also ones the person has no record of yet (at the level a new record starts at). A repeat handoff moves `capturedAt`, never the level. |
 | `sessions` | Sign-in sessions: who, when it expires, and whether it was ended (section 7). Added by migration 2. |
+| `sign_in_codes` | One-time sign-in codes as SHA-256 digests: whose, who made it, when it runs out and when it was used (section 7). Added by migration 7. |
 | `rate_limits` | Sign-in attempts per client address in the current 15-minute window. Added by migration 3. |
 | `eri_snapshots` | One Enterprise Readiness Index reading per day, with the share of its weight measured. Added by migration 4. |
 | `post_assessments` | Post-training GROW assessments and a manager's sign-off. Each belongs to the demand the person was handed off to. |
@@ -414,14 +417,17 @@ flowchart TD
     RL -- exceeded --> E429["429"]
     RL -- ok --> R{"Resolve identifier<br/>id · email · exact full name"}
     R -- none --> E404["404"]
-    R -- user --> H{"Password already set?"}
+    R -- user --> C{"Sign-in code given?"}
+    C -- yes --> CV{"Unused, unexpired,<br/>made for this account?"}
+    CV -- no --> E401C["401"]
+    CV -- yes --> SET["Use it once; store the new bcrypt hash;<br/>end every other session"] --> OK
+    C -- no --> H{"Password already set?"}
     H -- yes --> V{"bcrypt verify"}
     V -- wrong --> E401["401"]
     V -- right --> OK["new session row; cookie = its id → 200"]
-    H -- "no, password supplied" --> CLAIM["Store bcrypt hash (first sign-in claims the account)"] --> OK
-    H -- "no, no password" --> DM{"DEMO_MODE?"}
+    H -- no --> DM{"DEMO_MODE?"}
     DM -- yes --> OK
-    DM -- no --> E400["400: set a password"]
+    DM -- no --> E403["403: not opened yet - ask for a sign-in code"]
 ```
 
 - **The rate limit runs before any credential is examined**, so an attacker is
@@ -429,9 +435,21 @@ flowchart TD
   live in the `rate_limits` table, so every worker shares one count, and each
   attempt is counted in a single write transaction, so concurrent attempts cannot
   slip under the limit. A refusal is a 429 with `Retry-After`.
+- **An account opens with a one-time sign-in code** (`services/access.py`). A password
+  sent for an account that has none is not stored: whoever signed in first used to
+  become the owner. A code is 12 characters from 32 (about 60 bits), works once, runs
+  out after 7 days, and only its SHA-256 digest is kept; a new code for someone voids
+  their unused one. The same code replaces a forgotten password, and using it ends the
+  account's other sessions. New passwords have at least 8 characters.
+- **Who may create a code for whom:** a manager for their direct reports, L&D for
+  employees and managers, Leadership for anyone - never for oneself, never for a role
+  above one's own, because a code lets whoever holds it into that account. The first
+  account of a new installation is opened with `backend/scripts/sign_in_code.py`, run
+  on the server itself. Codes are made and shown once in the app (Team board for a
+  manager, L&D insights for L&D and leaders); `GET /api/auth/account/{id}` says whether
+  an account is open and whether a code is waiting, never the code.
 - **Identifiers match exactly.** A name must match a person's full name; it is not a
-  substring search. The first sign-in sets a password, so a loose match could claim
-  the wrong person's account.
+  substring search, so a code or a password is always tried against the person named.
 - **bcrypt, cost factor 10.** Hashes written by the former Node server's
   `bcryptjs` use the same format and still verify.
 - **`DEMO_MODE`** accepts a bare user id with no password. It is a full
@@ -483,6 +501,7 @@ graph:
 | GET | `/api/directory/summary` | public — a profile count only |
 | POST | `/api/auth/login`, `/logout` · GET `/api/auth/me` | public (session checked inline) |
 | POST | `/api/auth/change-password` | session checked inline |
+| GET | `/api/auth/account/{id}` · POST `/api/auth/account/{id}/sign-in-code` | manager-or-above + the code rule above (a manager: their team; L&D: below L&D; Leadership: anyone; never oneself) |
 | GET | `/api/skills`, `/api/roles`, `/api/courses`, `/api/users` | `require_auth` |
 | GET | `/api/project-demand/list` | `require_auth` |
 | GET | `/api/evidence`, `/api/reminders` | `require_auth` + scoped to `visible_user_ids` |
@@ -513,7 +532,8 @@ switch needs a live session, replaces it with a new one and ends the old, and go
 the people `demo_journeys.json` names; a user id alone still signs nobody in. A reset backs
 the database up, then puts back the saved starting point (`backups/demo-starting-point.db`)
 or, without one, the sample data as a new database would get it today. It keeps sessions,
-sign-in counters, the daily readiness readings and the passwords people have set, and
+sign-in counters, sign-in codes, the daily readiness readings and the passwords people
+have set, and
 changes nothing if any reference would break (`snapshot.py`).
 
 ---
@@ -759,7 +779,7 @@ liveness probe. See `DEPLOY.md` for platform-specific notes.
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 268 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
+| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 290 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
 | `backend/scripts/verify_authz_scenarios.py URL` | against a live server | 65 checks across six scenarios: employee features, manager and leadership features, employee → manager access, manager → another team, user-id manipulation, anonymous access |
 
 Run both before merging a backend change. The pytest harness builds a fresh,

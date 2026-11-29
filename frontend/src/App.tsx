@@ -589,7 +589,7 @@ export default function App() {
 
   // Tabs reachable without a session. Anything else falls back to the landing page,
   // so a stale tab can never render someone else's workspace.
-  const PUBLIC_TABS = ["home", "login"];
+  const PUBLIC_TABS = ["home", "login", "login_code"];
   // Reachable signed out as well as signed in: the guide holds no one's data.
   const OPEN_TABS = [...PUBLIC_TABS, "guide"];
 
@@ -612,10 +612,12 @@ export default function App() {
   const canManage =
     isAuthenticated && activeUser.role !== UserRole.EMPLOYEE;
 
-  // Render Resource Login Page ONLY if explicitly activeTab is "login"
-  if (effectiveTab === "login") {
+  // Render Resource Login Page ONLY if explicitly activeTab is "login" ("login_code":
+  // opened ready for a sign-in code)
+  if (effectiveTab === "login" || effectiveTab === "login_code") {
     return (
       <ResourceLoginPage
+        startWithCode={effectiveTab === "login_code"}
         onAuthenticated={handleAuthenticated}
         onBack={() => setActiveTab("home")}
         isLoading={loading}

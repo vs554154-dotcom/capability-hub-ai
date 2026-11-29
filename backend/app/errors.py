@@ -22,3 +22,13 @@ class Invalid(DomainError):
 
 class NotFound(DomainError):
     status_code = 404
+
+
+class Unauthorized(DomainError):
+    """A credential was given and it is not right."""
+    status_code = 401
+
+
+class Forbidden(DomainError):
+    """The signed-in person may not do this."""
+    status_code = 403

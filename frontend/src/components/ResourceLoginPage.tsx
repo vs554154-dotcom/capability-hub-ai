@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { User } from "../types";
 import {
   ShieldCheck,
@@ -8,7 +8,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Server,
-  Zap
+  Zap,
+  KeyRound
 } from "lucide-react";
 import { BrandLockup } from "./BrandLogo";
 
@@ -17,31 +18,52 @@ interface ResourceLoginPageProps {
   onAuthenticated: (user: User) => void;
   onBack?: () => void;
   isLoading: boolean;
+  /** Open with the sign-in code fields showing. */
+  startWithCode?: boolean;
 }
 
 export const ResourceLoginPage: React.FC<ResourceLoginPageProps> = ({
   onAuthenticated,
   onBack,
   isLoading,
+  startWithCode = false,
 }) => {
   // Credentials Form State
   const [emailInput, setEmailInput] = useState("");
   const [pinInput, setPinInput] = useState("");
-  const [rememberMe, setRememberMe] = useState(true);
+  // With a sign-in code from a manager or L&D: open the account, or replace a forgotten password.
+  const [withCode, setWithCode] = useState(startWithCode);
+  const [codeInput, setCodeInput] = useState("");
+  const [confirmInput, setConfirmInput] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [formNote, setFormNote] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleCredentialSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setFormNote(null);
 
     if (!emailInput.trim()) {
       setFormError("Please enter your corporate email or Resource ID.");
       return;
     }
 
-    if (!pinInput.trim()) {
-      setFormError("Please enter your security PIN or password.");
+    if (withCode) {
+      if (!codeInput.trim()) {
+        setFormError("Enter the sign-in code you were given.");
+        return;
+      }
+      if (pinInput.length < 8) {
+        setFormError("Choose a password of at least 8 characters.");
+        return;
+      }
+      if (pinInput !== confirmInput) {
+        setFormError("The two passwords are not the same.");
+        return;
+      }
+    } else if (!pinInput.trim()) {
+      setFormError("Please enter your password.");
       return;
     }
 
@@ -50,14 +72,20 @@ export const ResourceLoginPage: React.FC<ResourceLoginPageProps> = ({
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: emailInput.trim(),
-          pin: pinInput.trim(),
-        }),
+        body: JSON.stringify(
+          withCode
+            ? { email: emailInput.trim(), code: codeInput.trim(), password: pinInput }
+            : { email: emailInput.trim(), pin: pinInput.trim() }
+        ),
       });
 
       const data = await res.json();
-      if (!res.ok || !data.user) {
+      if (res.status === 403 && !withCode) {
+        // The account has not been opened: that takes a sign-in code.
+        setWithCode(true);
+        setPinInput("");
+        setFormNote(data.error || "This account opens with a sign-in code.");
+      } else if (!res.ok || !data.user) {
         setFormError(data.error || "Authentication failed. Check your credentials.");
       } else {
         // The session cookie is already set; hand the server's user object up.
@@ -117,6 +145,13 @@ export const ResourceLoginPage: React.FC<ResourceLoginPageProps> = ({
               <p className="text-xs text-[#94A3B8]">Sign in with your corporate resource account email or employee ID.</p>
             </div>
 
+            {formNote && (
+              <div role="status" className="p-3.5 bg-[#4F8EF7]/10 border border-[#4F8EF7]/30 text-[#4F8EF7] text-xs rounded-lg flex items-start gap-2.5 font-mono">
+                <KeyRound className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{formNote}</span>
+              </div>
+            )}
+
             {formError && (
               <div className="p-3.5 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs rounded-lg flex items-start gap-2.5 font-mono">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -144,15 +179,36 @@ export const ResourceLoginPage: React.FC<ResourceLoginPageProps> = ({
                 </div>
               </div>
 
+              {withCode && (
+                <div>
+                  <label htmlFor="sso-code-input" className="block text-xs font-mono uppercase font-bold text-[#94A3B8] mb-1.5">
+                    Sign-in code *
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" />
+                    <input
+                      id="sso-code-input"
+                      type="text"
+                      autoComplete="one-time-code"
+                      placeholder="XXXX-XXXX-XXXX"
+                      value={codeInput}
+                      onChange={(e) => setCodeInput(e.target.value)}
+                      className="w-full bg-[#0F1724] text-[#F0F4FF] text-xs pl-9 pr-4 py-2.5 rounded-lg border border-[#2A384C] focus:outline-none focus:ring-1 focus:ring-[#4F8EF7] placeholder:text-[#94A3B8]/60 font-mono uppercase tracking-wider"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label htmlFor="sso-pin-input" className="block text-xs font-mono uppercase font-bold text-[#94A3B8] mb-1.5">
-                  Security PIN / Password *
+                  {withCode ? "Choose a password (8 or more characters) *" : "Password *"}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" />
                   <input
                     id="sso-pin-input"
                     type="password"
+                    autoComplete={withCode ? "new-password" : "current-password"}
                     placeholder="••••••••"
                     value={pinInput}
                     onChange={(e) => setPinInput(e.target.value)}
@@ -161,19 +217,35 @@ export const ResourceLoginPage: React.FC<ResourceLoginPageProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs font-mono pt-1">
-                <label className="flex items-center gap-2 cursor-pointer text-[#94A3B8]">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-[#2A384C] bg-[#0F1724] text-[#4F8EF7] focus:ring-0"
-                  />
-                  <span>Remember Session</span>
-                </label>
-                <a href="#demo-accounts" className="text-[#4F8EF7] hover:underline">
-                  Quick Demo Accounts
-                </a>
+              {withCode && (
+                <div>
+                  <label htmlFor="sso-confirm-input" className="block text-xs font-mono uppercase font-bold text-[#94A3B8] mb-1.5">
+                    The same password again *
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" />
+                    <input
+                      id="sso-confirm-input"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="••••••••"
+                      value={confirmInput}
+                      onChange={(e) => setConfirmInput(e.target.value)}
+                      className="w-full bg-[#0F1724] text-[#F0F4FF] text-xs pl-9 pr-4 py-2.5 rounded-lg border border-[#2A384C] focus:outline-none focus:ring-1 focus:ring-[#4F8EF7] placeholder:text-[#94A3B8]/60 font-mono"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end text-xs font-mono pt-1">
+                <button
+                  type="button"
+                  id="sso-mode-toggle"
+                  onClick={() => { setWithCode(!withCode); setFormError(null); setFormNote(null); setPinInput(""); setConfirmInput(""); }}
+                  className="text-[#4F8EF7] hover:underline cursor-pointer"
+                >
+                  {withCode ? "I have a password" : "I have a sign-in code"}
+                </button>
               </div>
 
               <button
@@ -190,7 +262,7 @@ export const ResourceLoginPage: React.FC<ResourceLoginPageProps> = ({
                 ) : (
                   <>
                     <ShieldCheck className="h-4 w-4" />
-                    Authenticate & Launch Workspace
+                    {withCode ? "Set My Password & Sign In" : "Authenticate & Launch Workspace"}
                   </>
                 )}
               </button>
@@ -201,8 +273,9 @@ export const ResourceLoginPage: React.FC<ResourceLoginPageProps> = ({
               <p className="text-[11px] text-[#94A3B8] font-mono leading-relaxed flex items-start gap-2">
                 <Lock className="h-3.5 w-3.5 text-[#4F8EF7] shrink-0 mt-0.5" />
                 <span>
-                  Sign-in is per-account. An account's first sign-in sets its password
-                  (minimum 4 characters); every later sign-in must match it.
+                  A new account opens with a one-time sign-in code from your manager or L&amp;D:
+                  enter it with a password of your own (8 or more characters). The same code
+                  replaces a forgotten password.
                 </span>
               </p>
 

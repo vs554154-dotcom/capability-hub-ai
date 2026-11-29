@@ -46,6 +46,8 @@ export const HomeLandingPage: React.FC<HomeLandingPageProps> = ({
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loginSuccess, setLoginSuccess] = useState("");
+  // The account has not been opened yet: that takes a sign-in code, on the sign-in page.
+  const [needsCode, setNeedsCode] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Slides. Every figure here is either a real count (profileCount, from the server)
@@ -242,6 +244,7 @@ export const HomeLandingPage: React.FC<HomeLandingPageProps> = ({
     e.preventDefault();
     setLoginError("");
     setLoginSuccess("");
+    setNeedsCode(false);
 
     if (!loginIdentifier.trim()) {
       setLoginError("Please enter your Resource ID, Email, or Name");
@@ -251,7 +254,7 @@ export const HomeLandingPage: React.FC<HomeLandingPageProps> = ({
     // No implicit fallback password. Substituting a default silently set the account's
     // password to a value the user never typed.
     if (!loginPassword.trim()) {
-      setLoginError("Please enter your password. On an account's first sign-in this becomes its password.");
+      setLoginError("Please enter your password. A new account opens with a sign-in code instead.");
       return;
     }
 
@@ -268,8 +271,13 @@ export const HomeLandingPage: React.FC<HomeLandingPageProps> = ({
 
       const data = await res.json();
 
+      if (res.status === 403) {
+        setNeedsCode(true);
+        setLoginError(data.error || "This account opens with a sign-in code.");
+        return;
+      }
       if (!res.ok || !data.user) {
-        setLoginError(data.error || "Authentication failed. Check credentials or use quick demo login.");
+        setLoginError(data.error || "Authentication failed. Check your credentials.");
         return;
       }
 
@@ -498,8 +506,18 @@ export const HomeLandingPage: React.FC<HomeLandingPageProps> = ({
           </div>
 
           {loginError && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs rounded-lg font-mono animate-scale-in">
-              {loginError}
+            <div className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs rounded-lg font-mono animate-scale-in space-y-2">
+              <p>{loginError}</p>
+              {needsCode && (
+                <button
+                  type="button"
+                  id="home-use-code-btn"
+                  onClick={() => onNavigateTab("login_code")}
+                  className="px-3 py-1.5 bg-[#4F8EF7] hover:bg-[#3B82F6] text-white rounded-md font-bold cursor-pointer"
+                >
+                  I have a sign-in code
+                </button>
+              )}
             </div>
           )}
 
@@ -548,8 +566,8 @@ export const HomeLandingPage: React.FC<HomeLandingPageProps> = ({
           </form>
 
           <p className="text-[11px] text-[#64748B] text-center font-mono leading-relaxed">
-            Passwords are stored hashed, never in plain text. The first sign-in
-            for an account sets its password; every later sign-in must match it.
+            Passwords are stored hashed, never in plain text. A new account opens
+            with a one-time sign-in code from your manager or L&amp;D.
           </p>
         </div>
 

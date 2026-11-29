@@ -14,7 +14,7 @@ from backend.app import config, seed_data
 from backend.app.repositories import catalog
 from backend.app.services import matching, questions, talent
 
-from .conftest import PASSWORD
+from .conftest import PASSWORD, open_accounts
 from .test_ai import gemini  # noqa: F401 - the local Gemini stand-in
 from .unseen_jds import NOBODY_HAS, UNSEEN
 
@@ -30,6 +30,7 @@ def demo():
     with sqlite3.connect(config.DB_PATH) as live:
         live.execute("PRAGMA foreign_keys = ON")
         added = seed_data.load_demo(live)
+    open_accounts()
     yield added
     with sqlite3.connect(config.DB_PATH) as live:
         saved.backup(live)

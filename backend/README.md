@@ -49,12 +49,15 @@ restart, and a fresh deployment builds itself.
 | 4 | `eri_snapshots`: one Enterprise Readiness Index reading per day, for its trend. |
 | 5 | Data only: corrects one seeded job title, where it is still the original value. |
 | 6 | `skillgap_assessments`: Level-1 assessments and the scores the server gave them. |
+| 7 | `sign_in_codes`: one-time codes that open an account or replace a password, stored as digests. |
 
 To change the schema, add a migration; never edit `schema_sql.py` (a test fails if
 it changes).
 
-Password hashes are deliberately absent from the seed: a claimed credential is
-local state, not seed data. The first sign-in to an account sets its password.
+Password hashes are deliberately absent from the seed: a credential is local state,
+not seed data. An account opens with a one-time sign-in code: a manager, L&D or a
+leader makes one in the app, and the first one on a new server comes from
+`python backend/scripts/sign_in_code.py <id, email or name>`.
 Hashes are bcrypt at cost factor 10; those written by the former Node server's
 `bcryptjs` use the same format and still verify.
 
@@ -67,7 +70,7 @@ python backend/scripts/verify_auth.py http://localhost:8000                 # 14
 python backend/scripts/verify_ai.py http://localhost:8000                   # AI endpoints
 ```
 
-**`pytest`** — 268 tests, in-process against an isolated database: the demo data, journeys and tools, the five
+**`pytest`** — 290 tests, in-process against an isolated database: the demo data, journeys and tools, sign-in codes, the five
 agents alone and as one flow, object-level authorization, path traversal, migrations, sessions, rate limits, the readiness
 index, and Gemini through the real SDK against a local stand-in.
 

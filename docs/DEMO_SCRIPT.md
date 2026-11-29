@@ -10,7 +10,9 @@ This is the printed version of the **Script** tab in the app's Demo panel
 1. Put `DEMO_TOOLS="true"` in `.env` and start the app on your own computer. The Demo
    button does not exist anywhere else.
 2. Open `http://localhost:8000` and sign in as David Vance
-   (`david.vance@capabilityhub.ai`). The first sign-in sets the password.
+   (`david.vance@capabilityhub.ai`). If that account has no password yet, make a code
+   with `python backend/scripts/sign_in_code.py david.vance@capabilityhub.ai` and press
+   **I have a sign-in code**.
 3. Press **Demo** at the top, then **Reset demo**, so the demo starts from its starting point.
 4. If interview dates have passed, the reset has already moved them ahead.
 

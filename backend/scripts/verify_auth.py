@@ -15,11 +15,15 @@ import json
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _accounts  # noqa: E402
 
 BASE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://localhost:8000"
 
 EMPLOYEE_ID = "E1000"
-EMPLOYEE_PASSWORD = "demo123"
+EMPLOYEE_PASSWORD = "employee-demo-pass"
 MANAGER_EMAIL = "marcus.sterling@capabilityhub.ai"
 MANAGER_PASSWORD = "mgr-demo-pass"
 MANAGER_ID = "user_2"
@@ -59,6 +63,9 @@ def expect(label: str, actual: int, wanted: int) -> None:
 
 
 print(f"Probing {BASE}\n")
+# Accounts open with a sign-in code; "demo123" is what earlier versions of this script set.
+EMPLOYEE_PASSWORD = _accounts.ready(BASE, EMPLOYEE_ID, EMPLOYEE_PASSWORD, "demo123")
+_accounts.ready(BASE, MANAGER_EMAIL, MANAGER_PASSWORD)
 
 print("Signed out")
 call("POST", "/api/auth/logout")

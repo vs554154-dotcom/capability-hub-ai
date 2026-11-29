@@ -7,6 +7,7 @@ import {
 import { ResourceLearningTracker } from "./ResourceLearningTracker";
 import { PageHeader, SectionCard, StatTile, Tag } from "./ui/Page";
 import { Markdown } from "./ui/Markdown";
+import { AccountsCard } from "./SignInCodes";
 
 interface LDDashboardProps {
   courses: LearningCourse[];
@@ -326,6 +327,8 @@ export const LDDashboard: React.FC<LDDashboardProps> = ({
       </SectionCard>
 
       <ResourceLearningTracker />
+
+      <AccountsCard />
     </div>
   );
 };

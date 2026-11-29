@@ -1,8 +1,9 @@
 """Copies of the database: backups before something big, and the demo's starting point.
 
-Going back to the starting point puts every table back except three: sessions and sign-in
-counters, so nobody is signed out by it, and the daily readiness readings, which are
-history. Passwords people have set since are kept too.
+Going back to the starting point puts every table back except four: sessions, sign-in
+counters and sign-in codes, so nobody is signed out by it or loses a code handed to them,
+and the daily readiness readings, which are history. Passwords people have set since are
+kept too.
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from pathlib import Path
 from . import config, seed_data
 from .migrations import migrate
 
-KEPT = {"sessions", "rate_limits", "eri_snapshots"}
+KEPT = {"sessions", "rate_limits", "eri_snapshots", "sign_in_codes"}
 
 
 def folder() -> Path:
@@ -92,7 +93,8 @@ def _restore(source: Path) -> None:
                 conn.execute(f"DELETE FROM main.{table}")
                 conn.execute(f"INSERT INTO main.{table} ({columns}) SELECT {columns} FROM start.{table}")
             conn.executemany("UPDATE main.users SET passwordHash = ? WHERE id = ?", passwords)
-            conn.execute("DELETE FROM main.sessions WHERE userId NOT IN (SELECT id FROM main.users)")
+            for kept in ("sessions", "sign_in_codes"):
+                conn.execute(f"DELETE FROM main.{kept} WHERE userId NOT IN (SELECT id FROM main.users)")
             if seed_data.demo_rows():
                 seed_data.refresh_demo_dates(conn, date.today())
             broken = conn.execute("PRAGMA main.foreign_key_check").fetchall()

@@ -62,7 +62,8 @@ from backend.app.main import app  # noqa: E402
 
 PASSWORD = "test-pass"
 
-# First sign-in claims the password, so these work against the freshly seeded DB.
+# Accounts open only with a sign-in code. Tests that are not about opening one start
+# with every account already holding PASSWORD (see open_accounts).
 ACCOUNTS = {
     "employee": "E1000",
     "manager": "marcus.sterling@capabilityhub.ai",
@@ -71,14 +72,29 @@ ACCOUNTS = {
 }
 
 
+_PASSWORD_HASH: list[str] = []
+
+
+def open_accounts() -> None:
+    """Give PASSWORD to every account that has no password yet, as if each had been
+    opened with a code. Call it again after loading new people."""
+    from backend.app.database import execute
+    from backend.app.security import hash_password
+    if not _PASSWORD_HASH:
+        _PASSWORD_HASH.append(hash_password(PASSWORD))
+    execute("UPDATE users SET passwordHash = ? WHERE passwordHash IS NULL", (_PASSWORD_HASH[0],))
+
+
 @pytest.fixture(autouse=True)
 def _fresh_rate_limit():
     ratelimit.reset()
+    open_accounts()
     yield
     ratelimit.reset()
 
 
 def signed_in(role: str) -> TestClient:
+    open_accounts()
     client = TestClient(app)
     response = client.post(
         "/api/auth/login", json={"identifier": ACCOUNTS[role], "password": PASSWORD}

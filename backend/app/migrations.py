@@ -159,6 +159,24 @@ def _skillgap_assessments(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX idx_skillgap_user ON skillgap_assessments(userId, status)")
 
 
+def _sign_in_codes(conn: sqlite3.Connection) -> None:
+    """One-time sign-in codes: how an account is opened, or a forgotten password
+    replaced. Only a digest of each code is kept, never the code itself."""
+    conn.execute(
+        """CREATE TABLE sign_in_codes (
+            id TEXT PRIMARY KEY,
+            userId TEXT NOT NULL,
+            codeDigest TEXT NOT NULL UNIQUE,
+            createdBy TEXT,
+            createdAt TEXT NOT NULL,
+            expiresAt TEXT NOT NULL,
+            usedAt TEXT,
+            FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+        )"""
+    )
+    conn.execute("CREATE INDEX idx_sign_in_codes_user ON sign_in_codes(userId)")
+
+
 MIGRATIONS: list[Migration] = [
     Migration(
         1,
@@ -170,6 +188,7 @@ MIGRATIONS: list[Migration] = [
     Migration(4, "ERI snapshots: one readiness reading per day, for its trend", _eri_snapshots),
     Migration(5, "Data: correct a duplicated word in one seeded job title", _fix_seeded_title),
     Migration(6, "SkillGap assessments: server-scored results the later agents read", _skillgap_assessments),
+    Migration(7, "Sign-in codes: one-time codes that open an account or replace a password", _sign_in_codes),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

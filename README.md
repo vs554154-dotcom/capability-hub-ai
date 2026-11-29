@@ -78,6 +78,13 @@ The backend is Python (FastAPI); Node is used only to build the frontend.
    ```
    On Windows, `scripts\dev-python.cmd` does the same.
 
+   Accounts open with a one-time sign-in code. Make the first one on this computer:
+   ```bash
+   python backend/scripts/sign_in_code.py david.vance@capabilityhub.ai
+   ```
+   Sign in with it and a password of your own; after that, managers, L&D and leaders
+   give codes to others in the app.
+
 3. **Frontend work with hot reload** (optional, proxies `/api` to the backend):
    ```bash
    cd frontend

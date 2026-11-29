@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { User, Skill, Evidence, TeamMemberCapability } from "../types";
-import { Check, X, Shield, Cpu, RefreshCw, MessageSquare, Sparkles, Send, Calendar, AlertTriangle, UserCheck, Bell, ChevronRight, HelpCircle, CheckCircle2, ArrowRight, Award, Users } from "lucide-react";
+import { Check, X, Shield, Cpu, RefreshCw, MessageSquare, Sparkles, Send, Calendar, AlertTriangle, UserCheck, Bell, ChevronRight, HelpCircle, CheckCircle2, ArrowRight, Award, Users, KeyRound } from "lucide-react";
 import { SkillVsWillMatrix } from "./SkillVsWillMatrix";
 import { ResourceLearningTracker } from "./ResourceLearningTracker";
 import { PageHeader } from "./ui/Page";
 import { Markdown } from "./ui/Markdown";
+import { SignInCodeDialog } from "./SignInCodes";
 
 interface ManagerDashboardProps {
   currentUser: User;
@@ -40,6 +41,9 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   const [activeCheckpointUser, setActiveCheckpointUser] = useState<TeamMemberCapability | null>(null);
   const [checkpointDate, setCheckpointDate] = useState("");
   const [checkpointTopic, setCheckpointTopic] = useState("1-on-1 Capability & Progress Review");
+
+  // Whose sign-in code dialog is open
+  const [codeFor, setCodeFor] = useState<{ id: string; name: string } | null>(null);
 
   // Post-Training GROW Assessment Modal State
   const [postAssessmentData, setPostAssessmentData] = useState<{
@@ -476,6 +480,14 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                           <AlertTriangle className="h-3 w-3 text-[#F59E0B]" />
                           Escalate to L&D
                         </button>
+                        <button
+                          id={`sign-in-code-${member.userId}`}
+                          onClick={() => setCodeFor({ id: member.userId, name: member.userName })}
+                          className="px-2.5 py-1 bg-[#0F1724] border border-[#2A384C] hover:border-[#4F8EF7] text-[#94A3B8] hover:text-[#F0F4FF] rounded text-[10px] font-mono transition-colors cursor-pointer flex items-center gap-1"
+                        >
+                          <KeyRound className="h-3 w-3 text-[#4F8EF7]" />
+                          Sign-in code
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -798,7 +810,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
         </div>
       )}
 
-
+      <SignInCodeDialog person={codeFor} onClose={() => setCodeFor(null)} />
     </div>
   );
 };
