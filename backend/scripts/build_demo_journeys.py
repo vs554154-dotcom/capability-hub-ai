@@ -31,12 +31,15 @@ OUT = ROOT / "backend" / "seed" / "demo_journeys.json"
 TEMP = Path(tempfile.mkdtemp(prefix="cybridge-journeys-"))
 os.environ.update(
     DATABASE_PATH=str(TEMP / "journeys.db"), GEMINI_API_KEY="", SEED_DEMO_DATA="true", SEED_DEMO_JOURNEYS="false",
+    # The orchestrator takes its own steps as the people travel, on this script's calendar.
+    ORCHESTRATOR_BACKGROUND="inline", ORCHESTRATOR_SWEEP_SECONDS="0",
 )
 sys.path.insert(0, str(ROOT))
 
 from backend.app.database import query_all, query_one  # noqa: E402
 from backend.app.repositories import (  # noqa: E402
-    agent_runs, assessments, demands, evidence, learning as plans, reminders, skillgap as stored, user_skills, users,
+    agent_runs, assessments, case_steps, demands, evidence, learning as plans, reminders, skillgap as stored,
+    user_skills, users,
 )
 from backend.app.services import capability, learning, orchestrator, questions, skillgap, talent  # noqa: E402
 
@@ -103,7 +106,7 @@ for module in (agent_runs, assessments, demands, evidence, plans, reminders, sto
         module.now_date = lambda: Clock.moment.date().isoformat()
     if hasattr(module, "random_id"):
         module.random_id = stable_id
-for module in (talent, learning, orchestrator):
+for module in (talent, learning, orchestrator, case_steps):
     module.datetime = Clock
 
 
@@ -194,6 +197,9 @@ def travel(person: dict[str, Any], demand: dict[str, Any], stage: str, ago: int)
     grown = missing[:1] if stage == "not_ready" else missing
     prove(person, demand, grown, end + 3, review=True, limit=2 if stage == "not_ready" else 9)
     if stage == "trained":
+        # The orchestrator drafts the post-training check by itself, for the manager.
+        set_day(end + 2, 18)
+        orchestrator.move_on(person["id"], demand["id"])
         return
     set_day(end, 10)
     check = orchestrator.post_training_check(manager, person["id"], demand["id"], None)["assessment"]
@@ -277,7 +283,7 @@ def export(chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> dict[str
     tables = {
         "skill_baselines": "userId", "skillgap_assessments": "userId", "post_assessments": "employeeId",
         "reminders": "userId", "learning_plans": "userId", "user_skills": "userId", "evidences": "userId",
-        "agent_runs": "userId",
+        "agent_runs": "userId", "case_steps": "userId",
     }
     seeded = {r["id"] for r in json.loads((ROOT / "backend/seed/demo_seed.json").read_text(encoding="utf-8"))["evidences"]}
     people = {}
@@ -295,7 +301,8 @@ def export(chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> dict[str
 NOTES = {
     "handed_off": "Just handed off to {p}. Takes the Level-1 assessment.",
     "training": "In training for {p}. One knowledge check left to take, and proof waiting for the manager.",
-    "trained": "Finished training for {p}. Ready for the manager's post-training check.",
+    "trained": "Finished training for {p}. The orchestrator drafted the post-training check; it waits for the manager's sign-off.",
+    "trained_proof": "Finished training for {p}, with proof still waiting for review; then the orchestrator drafts the post-training check.",
     "cleared": "Cleared for {p}. The client resume can be generated.",
 }
 
@@ -318,7 +325,10 @@ def main() -> int:
     team = {stage: (p, d) for p, d, stage in chosen if p["managerId"] == SHOWCASE_MANAGER}
     for stage in SHOWCASE:
         person, demand = team[stage]
-        cast.append({"userId": person["id"], "label": "Employee", "note": NOTES[stage].format(p=demand["projectName"])})
+        note = stage
+        if stage == "trained" and not assessments.get_latest_post_assessment(person["id"], demand["id"]):
+            note = "trained_proof"                    # the check waits for the proof under review
+        cast.append({"userId": person["id"], "label": "Employee", "note": NOTES[note].format(p=demand["projectName"])})
     OUT.write_text(
         json.dumps({"cast": cast, "people": export(chosen)}, ensure_ascii=False, indent=1) + "\n",
         encoding="utf-8", newline="\n")

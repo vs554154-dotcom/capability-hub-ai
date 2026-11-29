@@ -24,6 +24,7 @@ interface Run {
 }
 
 interface CaseDetail {
+  steps: Step[];
   case: Case;
   timeline: { label: string; at: string | null; reached: boolean }[];
   reasons: string[];
@@ -37,7 +38,12 @@ interface AgentRow {
   checks: string | null; verified: number; fixed: number; toReview: number;
 }
 
-interface Overview { days: number; agents: AgentRow[]; problems: Run[]; toReview: Run[]; groups: string[] }
+interface Step {
+  id: string; step: string; label: string; status: "running" | "done" | "failed"; attempts: number;
+  startedAt: string; finishedAt: string | null; message: string | null; name?: string | null;
+}
+
+interface Overview { days: number; agents: AgentRow[]; problems: Run[]; toReview: Run[]; working: Step[]; groups: string[] }
 
 /** What the verifier found, when something did not simply pass. */
 const Findings: React.FC<{ run: Run }> = ({ run }) => {
@@ -140,6 +146,21 @@ const CaseDialog: React.FC<{ target: Case | null; onClose: () => void }> = ({ ta
                 ))}
               </ol>
             </section>
+            {detail.steps.length > 0 && (
+              <section>
+                <h3 className="stat-label mb-2">Steps the orchestrator took by itself</h3>
+                <ul className="space-y-1.5 text-[12.5px]" id="case-steps" style={dim}>
+                  {detail.steps.map(st => (
+                    <li key={st.id} className="flex flex-wrap items-center gap-2">
+                      <Tag tone={st.status === "done" ? "ok" : st.status === "failed" ? "risk" : "accent"}>{st.status}</Tag>
+                      <span style={{ color: "var(--text)" }}>{st.label}</span>
+                      <span style={{ color: "var(--text-mute)" }}>{moment(st.finishedAt || st.startedAt)}</span>
+                      {st.message && <span style={{ color: "var(--warn)" }}>{st.message}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {detail.overrides.length > 0 && (
               <section>
                 <h3 className="stat-label mb-2">Rules set aside</h3>
@@ -169,7 +190,7 @@ const CaseDialog: React.FC<{ target: Case | null; onClose: () => void }> = ({ ta
                         <tr key={r.id}>
                           <td className="whitespace-nowrap">{moment(r.startedAt)}</td>
                           <td style={{ color: "var(--text)", fontWeight: 600 }}>{r.label}</td>
-                          <td>{r.by ?? "–"}</td>
+                          <td>{r.by ?? "the orchestrator"}</td>
                           <td><RunResult run={r} /></td>
                           <td className="max-w-[240px]"><Findings run={r} /></td>
                           <td className="text-[12px]">{r.message || summary(r.output) || "–"}</td>
@@ -227,14 +248,14 @@ export const WorkflowPage: React.FC = () => {
         lede={
           <>
             A case is one person handed off to one client project. The orchestrator works out where each case
-            stands from what the agents stored, decides what may happen next, and records every agent run.
-            Nothing here is typed in by hand.
+            stands from what the agents stored, decides what may happen next, takes the steps that need no
+            decision by itself, and records every agent run. Nothing here is typed in by hand.
           </>
         }
         steps={[
           <><strong>Find what waits on you.</strong> Filter by stage or by who must act.</>,
           <><strong>Open a case</strong> for its timeline, any rule set aside, and every agent run.</>,
-          <><strong>Check the agents</strong>: what the verifier found, and runs that were refused or failed.</>,
+          <><strong>Check the agents</strong>: what the orchestrator did by itself, what the verifier found, and what failed.</>,
         ]}
         actions={
           <button type="button" onClick={load} disabled={loading} className="header-btn disabled:opacity-60">
@@ -380,6 +401,25 @@ export const WorkflowPage: React.FC = () => {
         )}
       </SectionCard>
 
+      {overview && overview.working.length > 0 && (
+        <SectionCard
+          title="The orchestrator at work"
+          subtitle="Steps it is taking now, or that failed and will be tried again in a few minutes (up to three times)."
+          icon={Workflow}
+        >
+          <ul className="space-y-1.5 text-[12.5px]" id="workflow-working" style={{ color: "var(--text-dim)" }}>
+            {overview.working.map(st => (
+              <li key={st.id} className="flex flex-wrap items-center gap-2">
+                <Tag tone={st.status === "failed" ? "risk" : "accent"}>{st.status === "failed" ? `failed (try ${st.attempts})` : "working"}</Tag>
+                <span style={{ color: "var(--text)" }}>{st.label}</span>
+                <span>for {st.name ?? "someone"}, since {moment(st.startedAt)}</span>
+                {st.message && <span style={{ color: "var(--warn)" }}>{st.message}</span>}
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
+
       <SectionCard
         title="For a person to check"
         subtitle="Outputs the verifier marked because something would change a score or a decision. Nothing was changed; the person deciding should look."
@@ -423,7 +463,7 @@ export const WorkflowPage: React.FC = () => {
                     <td className="whitespace-nowrap">{moment(r.startedAt)}</td>
                     <td style={{ color: "var(--text)", fontWeight: 600 }}>{r.label}</td>
                     <td>{r.about ?? "–"}</td>
-                    <td>{r.by ?? "–"}</td>
+                    <td>{r.by ?? "the orchestrator"}</td>
                     <td><RunResult run={r} /></td>
                     <td className="text-[12px]">{r.message ?? "–"}</td>
                   </tr>

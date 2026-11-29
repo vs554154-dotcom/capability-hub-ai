@@ -54,6 +54,13 @@ DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 # Off by default, and refused from anywhere but this computer (routers/demo.py).
 DEMO_TOOLS = os.getenv("DEMO_TOOLS", "false").lower() == "true"
 
+# The orchestrator's own steps (services/orchestrator.py, "Moving cases on"): run in a
+# background thread ("thread"), or straight away in the request ("inline", for tests and
+# the sample-data builder). The sweep looks over every case every so many seconds for a
+# step that is due, after a restart say; 0 turns it off.
+ORCHESTRATOR_BACKGROUND = os.getenv("ORCHESTRATOR_BACKGROUND", "thread").lower()
+ORCHESTRATOR_SWEEP_SECONDS = int(os.getenv("ORCHESTRATOR_SWEEP_SECONDS", "120") or 0)
+
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 

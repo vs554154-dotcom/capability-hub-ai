@@ -45,6 +45,8 @@ os.environ.update({
     "DEMO_MODE": "false",
     "SEED_DEMO_DATA": "false",     # the base seed only; test_demo_data.py loads the rest
     "DEMO_TOOLS": "false",
+    "ORCHESTRATOR_BACKGROUND": "inline",   # the orchestrator's own steps, straight away
+    "ORCHESTRATOR_SWEEP_SECONDS": "0",
     "GEMINI_API_KEY": "",          # AI endpoints use their deterministic fallbacks
     "GEMINI_MODEL": "",            # the default, whatever the developer's .env says
     "GEMINI_BACKUP_MODELS": "",    # one model, unless a test says otherwise

@@ -84,6 +84,7 @@ As **David Vance (leader)**
 
 - On Readiness, show that Cleared and Resume ready have each gone up by one.
 - Open Workflow, search for Ritu Chatterjee and press Open: every step of her case, and every agent run, with who started it.
+- Press Awaiting sign-off: the orchestrator drafted these checks by itself when training finished, and told each person.
 
 > Say: “One flow, from a client's demand to a person who is ready, with proof at each step.”
 

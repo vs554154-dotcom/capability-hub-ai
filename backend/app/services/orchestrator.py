@@ -21,6 +21,11 @@ about whom and which project, who started it, how it ended (succeeded, refused o
 failed), how many model answers it asked for and got, whether it fell back to its
 answer from records, and a short summary of what went in and what came out.
 
+It also moves cases on by itself (see "Moving cases on" below): when a case reaches a
+point where the next step needs no decision - a track to draft, a post-training check to
+draft, a person to tell - the orchestrator takes it, once, in the background. Decisions
+that affect a person (giving the track, signing off, the resume) still wait for one.
+
 Before an agent's output is kept or passed on, `run` hands it to the verifier
 (services/verifier.py), which checks it against the records: it passes, or something
 unsupported is taken off (fixed), or a person must look (needs review). The verdict and
@@ -29,15 +34,19 @@ every check are recorded with the run, and sent back with the output.
 from __future__ import annotations
 
 import logging
+import queue
+import threading
+import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, TypeVar
 
-from .. import ai
+from .. import ai, config
 from ..database import transaction
 from ..errors import DomainError, Forbidden, Invalid, NeedsOverride, NotFound
 from ..repositories import (
-    agent_runs, assessments, catalog, demands, evidence, skillgap as stored, user_skills, users,
+    agent_runs, assessments, case_steps, catalog, demands, evidence, reminders, skillgap as stored,
+    user_skills, users,
 )
 from ..repositories._common import iso
 from . import copilot, journey, learning, skillgap, talent, verifier
@@ -46,9 +55,9 @@ from .verifier import Verification
 logger = logging.getLogger("cybridge.orchestrator")
 T = TypeVar("T")
 
-DEMAND, SKILLGAP, CONCIERGE, GROW, ANALYTICS = (
+DEMAND, SKILLGAP, CONCIERGE, GROW, ANALYTICS, FLOW = (
     "Demand-to-Deployment", "SkillGap-to-Growth", "Learning Concierge", "Manager GROW Coach",
-    "Capability Analytics",
+    "Capability Analytics", "Orchestrator",
 )
 
 
@@ -94,6 +103,8 @@ AGENTS: dict[str, Agent] = {a.key: a for a in (
           "Answers leadership questions from the organisation's computed figures."),
     Agent("client_resume", "Client resume", DEMAND, "ai",
           "Writes the client resume from verified facts once its three checks pass."),
+    Agent("next_step", "Next step", FLOW, "rules",
+          "Moves a case on by itself: drafts what comes next and tells the person what happens now."),
 )}
 
 # What the verifier checks on each agent's output. An agent not listed is not checked:
@@ -355,13 +366,17 @@ def finish_assessment(user: dict[str, Any], assessment_id: Any, will: Any) -> di
                 stored.save_result(a["id"], result)
         return {**a, "result": result}, verification
 
-    return run(
+    demand_id = _assessment_demand(assessment_id)
+    finished = run(
         "assessment_scorer", user, lambda: skillgap.finish(user, assessment_id, will),
-        user_id=user["id"], demand_id=_assessment_demand(assessment_id),
+        user_id=user["id"], demand_id=demand_id,
         summary=lambda a: {"overallScore": (a.get("result") or {}).get("overallScore"),
                            "gaps": len((a.get("result") or {}).get("gaps") or [])},
         verify=verify,
     )
+    if demand_id:
+        nudge(user["id"], demand_id)
+    return finished
 
 
 def _interview(demand_id: str | None) -> str | None:
@@ -451,7 +466,8 @@ def post_training_check(actor: dict[str, Any], employee_id: str, demand_id: str 
         return r, verifier.post_check(r, recomputed)
 
     return run(
-        "post_training_check", actor, lambda: copilot.post_assessment(employee_id, demand_id, actor["id"]),
+        "post_training_check", actor,
+        lambda: copilot.post_assessment(employee_id, demand_id, actor["id"] if actor else (person or {}).get("managerId")),
         user_id=employee_id, demand_id=demand_id, override=reason,
         summary=lambda r: {"readinessNow": (r.get("readiness") or {}).get("now"),
                            "readinessAtHandoff": (r.get("readiness") or {}).get("atHandoff")},
@@ -461,11 +477,14 @@ def post_training_check(actor: dict[str, Any], employee_id: str, demand_id: str 
 
 def sign_off(actor: dict[str, Any], assessment_id: str, decision: str) -> dict[str, Any]:
     existing = assessments.get_post_assessment(assessment_id) or {}
-    return run(
+    signed = run(
         "sign_off", actor, lambda: copilot.sign_off_assessment(assessment_id, actor["id"], decision),
         user_id=existing.get("employeeId"), demand_id=existing.get("demandId"),
         summary=lambda a: {"decision": a["status"]},
     )
+    if existing.get("demandId"):
+        nudge(existing["employeeId"], existing["demandId"])
+    return signed
 
 
 class NotEligible(Forbidden):
@@ -562,6 +581,13 @@ def _row(user_id: str, demand_id: str, people: dict[str, dict[str, Any]],
         return None
     progress = journey.case_progress(user_id, demand_id)
     state = stage_of(progress)
+    auto = runs.get((user_id, demand_id), {})
+    if state["stage"] == "assessed" and auto.get("autoDraftAt"):
+        state["nextAction"] = "Give a learning track: the orchestrator has drafted one"
+    elif state["stage"] == "trained" and progress["pendingEvidence"]:
+        state["nextAction"] = "Review the proof waiting; the post-training check is then drafted by itself"
+    elif state["stage"] == "awaiting_signoff" and auto.get("autoCheckAt") and auto["autoCheckAt"] >= (state["since"] or ""):
+        state["nextAction"] = "Sign off the post-training check the orchestrator drafted: cleared or not ready"
     manager = people.get(person.get("managerId") or "")
     notes = []
     if progress["pendingEvidence"] and state["stage"] in ("learning", "trained"):
@@ -616,6 +642,7 @@ def case_detail(user_id: str, demand_id: str) -> dict[str, Any]:
         row = _row(user_id, demand_id, people, {demand_id: demand}, agent_runs.counts_by_case())
         progress = journey.case_progress(user_id, demand_id)
         runs = agent_runs.for_case(user_id, demand_id)
+        steps_taken = case_steps.for_case(user_id, demand_id)
 
     def first(agent: str) -> str | None:
         times = [r["startedAt"] for r in runs if r["agent"] == agent and r["status"] == "succeeded"]
@@ -643,6 +670,7 @@ def case_detail(user_id: str, demand_id: str) -> dict[str, Any]:
             for r in runs if r.get("overrideReason")
         ],
         "runs": [_public_run(r) for r in runs],
+        "steps": [_public_step(st) for st in steps_taken],
     }
 
 
@@ -692,5 +720,226 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
         {**_public_run(r), "about": names.get(r.get("userId") or "")}
         for r in recent if r.get("verdict") == "needs_review"
     ][:25]
-    return {"days": days, "agents": listed, "problems": problems, "toReview": to_review,
-            "groups": [DEMAND, SKILLGAP, CONCIERGE, GROW, ANALYTICS]}
+    with transaction():
+        working = [_public_step(st) for st in case_steps.unfinished() if visible is None or st["userId"] in visible]
+    return {"days": days, "agents": listed, "problems": problems, "toReview": to_review, "working": working,
+            "groups": [DEMAND, SKILLGAP, CONCIERGE, GROW, ANALYTICS, FLOW]}
+
+
+# --------------------------------------------------------------------------- #
+# Moving cases on
+# --------------------------------------------------------------------------- #
+# When a case reaches a point where what comes next needs no decision, the orchestrator
+# takes that step itself:
+#     assessed        -> draft a learning track for the manager, and tell the person;
+#     trained         -> draft the post-training check for the manager to sign off, and
+#                        tell the person (only once no proof is waiting for review, so
+#                        the check sees it); drafted again if proof is approved after it;
+#     resume ready    -> tell the person they are cleared;
+#     not ready       -> tell the person.
+# Giving the track, signing off and the resume stay with a person.
+#
+# Each step is claimed in case_steps under the moment it became due, so it is taken once,
+# by one worker, even when the sweep and an action nudge the same case together; a step
+# that failed is tried again after a while, up to three times. The steps run on a
+# background thread, so nobody waits for the model; the sweep looks over every case every
+# ORCHESTRATOR_SWEEP_SECONDS for a step that is due, after a restart say.
+
+STEP_LABEL = {
+    "draft_track": "Draft a learning track for the manager",
+    "post_check": "Draft the post-training check for the manager",
+    "cleared_notice": "Tell the person they are cleared",
+    "not_ready_notice": "Tell the person they are not ready yet",
+}
+
+
+def _public_step(st: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": st["id"], "step": st["step"], "label": STEP_LABEL.get(st["step"], st["step"]),
+        "status": st["status"], "attempts": st["attempts"], "startedAt": st["startedAt"],
+        "finishedAt": st.get("finishedAt"), "message": st.get("message"), "userId": st["userId"],
+        "demandId": st["demandId"], "name": st.get("name"),
+    }
+
+
+def due_steps(progress: dict[str, Any]) -> list[tuple[str, str]]:
+    """The steps due on a case, each with the moment it became due."""
+    stage = stage_of(progress)["stage"]
+    check = progress["check"] or {}
+    if stage == "assessed":
+        return [("draft_track", progress["assessedAt"] or "")]
+    if stage == "trained" and not progress["pendingEvidence"]:
+        return [("post_check", progress["trainedAt"] or "")]
+    if (stage == "awaiting_signoff" and not progress["pendingEvidence"] and progress["lastProofAt"]
+            and progress["lastProofAt"] > (check.get("createdAt") or "")):
+        # Proof approved after the check was drafted: draft it again, so it sees the proof.
+        return [("post_check", progress["lastProofAt"])]
+    if stage == "resume_ready":
+        return [("cleared_notice", check.get("signedOffAt") or "")]
+    if stage == "not_ready":
+        return [("not_ready_notice", check.get("signedOffAt") or "")]
+    return []
+
+
+def _tell(person: dict[str, Any], demand: dict[str, Any], step: str, title: str, message: str) -> None:
+    def work() -> dict[str, Any]:
+        reminders.create_reminder(person["id"], "Employee", "workflow", title, message)
+        return {"told": person["name"], "about": STEP_LABEL[step]}
+    run("next_step", None, work, user_id=person["id"], demand_id=demand["id"], inputs={"step": step},
+        summary=lambda r: r)
+
+
+def _draft_track(person: dict[str, Any], demand: dict[str, Any]) -> None:
+    suggest_track(None, person["id"], demand["id"], "balanced")
+    _tell(person, demand, "draft_track", f"Your Level-1 result for {demand['projectName']} is in",
+          "Your manager or L&D will now give you a learning track; a draft built from your gaps is ready for them.")
+
+
+def _draft_check(person: dict[str, Any], demand: dict[str, Any]) -> None:
+    earlier = assessments.get_latest_post_assessment(person["id"], demand["id"])
+    post_training_check(None, person["id"], demand["id"], None)
+    if not earlier or earlier["status"] != "pending_signoff":       # a redraft is not news to them
+        _tell(person, demand, "post_check", f"Learning track finished for {demand['projectName']}",
+              "Your manager will now review your readiness for the project and sign it off.")
+
+
+def _cleared(person: dict[str, Any], demand: dict[str, Any]) -> None:
+    _tell(person, demand, "cleared_notice", f"Cleared for {demand['projectName']}",
+          "Your manager signed you off as cleared. They can now prepare your client resume.")
+
+
+def _not_ready(person: dict[str, Any], demand: dict[str, Any]) -> None:
+    _tell(person, demand, "not_ready_notice", f"Not ready yet for {demand['projectName']}",
+          "Your manager marked you not ready yet. They will agree with you what to learn next.")
+
+
+STEPS: dict[str, Callable[[dict[str, Any], dict[str, Any]], None]] = {
+    "draft_track": _draft_track, "post_check": _draft_check,
+    "cleared_notice": _cleared, "not_ready_notice": _not_ready,
+}
+
+
+def move_on(user_id: str, demand_id: str) -> list[str]:
+    """Take every step that is due on this case, once each. Returns the steps taken."""
+    taken: list[str] = []
+    person, demand = users.get_user_by_id(user_id), demands.get_project_demand_by_id(demand_id)
+    if not person or not demand:
+        return taken
+    for step, moment in due_steps(_case(user_id, demand_id)):
+        key = f"{step}:{user_id}:{demand_id}:{moment}"
+        if not case_steps.claim(key, user_id, demand_id, step):
+            continue
+        try:
+            STEPS[step](person, demand)
+        except Exception as error:
+            logger.exception("The %s step on %s / %s failed.", step, user_id, demand_id)
+            case_steps.finish(key, "failed", f"Unexpected error ({type(error).__name__}).")
+            continue
+        case_steps.finish(key, "done")
+        taken.append(step)
+    return taken
+
+
+def _quietly(user_id: str, demand_id: str) -> list[str]:
+    try:
+        return move_on(user_id, demand_id)
+    except Exception:
+        logger.exception("Could not move the case %s / %s on.", user_id, demand_id)
+        return []
+
+
+_work: queue.Queue[tuple[str, str]] = queue.Queue()
+_lock = threading.Lock()
+_threads: dict[str, threading.Thread] = {}
+
+
+def _worker() -> None:
+    while True:
+        user_id, demand_id = _work.get()
+        try:
+            _quietly(user_id, demand_id)
+        finally:
+            _work.task_done()
+
+
+def _start(name: str, target: Callable[[], None]) -> None:
+    with _lock:
+        if name not in _threads or not _threads[name].is_alive():
+            _threads[name] = threading.Thread(target=target, name=f"orchestrator-{name}", daemon=True)
+            _threads[name].start()
+
+
+def nudge(user_id: str, demand_id: str | None = None) -> None:
+    """Something happened on this person's case (or cases): take whatever step is now
+    due, in the background. Never raises: the action that nudged has already happened."""
+    try:
+        if demand_id:
+            pairs = [(user_id, demand_id)]
+        else:
+            pairs = [(u, d) for u, d in assessments.handed_off_pairs() if u == user_id]
+        for pair in pairs:
+            if config.ORCHESTRATOR_BACKGROUND == "inline":
+                _quietly(*pair)
+            else:
+                _start("worker", _worker)
+                _work.put(pair)
+    except Exception:
+        logger.exception("Could not nudge the cases of %s.", user_id)
+
+
+def sweep() -> int:
+    """Look over every case for a step that is due, and take it. Returns how many."""
+    return sum(len(_quietly(u, d)) for u, d in assessments.handed_off_pairs())
+
+
+def _sweeper() -> None:
+    time.sleep(min(15, config.ORCHESTRATOR_SWEEP_SECONDS))      # let the server finish starting
+    while True:
+        try:
+            taken = sweep()
+            if taken:
+                logger.info("The orchestrator took %d step(s) on its sweep.", taken)
+        except Exception:
+            logger.exception("The orchestrator's sweep failed.")
+        time.sleep(config.ORCHESTRATOR_SWEEP_SECONDS)
+
+
+def start_background() -> None:
+    """Start the sweep, when the server starts."""
+    if config.ORCHESTRATOR_SWEEP_SECONDS > 0:
+        _start("sweep", _sweeper)
+
+
+def wait_until_idle(seconds: float = 30) -> bool:
+    """For tests and scripts: wait until every nudge has been worked through."""
+    deadline = time.monotonic() + seconds
+    while _work.unfinished_tasks and time.monotonic() < deadline:
+        time.sleep(0.05)
+    return not _work.unfinished_tasks
+
+
+def pending_check(employee_id: str) -> dict[str, Any]:
+    """The post-training check waiting for sign-off on the person's project, with the
+    verifier's verdict on it and who drafted it (no one: the orchestrator)."""
+    with transaction():
+        person = users.get_user_by_id(employee_id)
+        if not person:
+            raise NotFound("Employee not found.")
+        project = journey.journey(person)["project"]
+        check = assessments.get_latest_post_assessment(employee_id, project["id"]) if project else None
+        if not check or check["status"] != "pending_signoff":
+            return {"pending": None}
+        proof = max((e.get("reviewedAt") or "" for e in evidence.get_for_user(employee_id)
+                     if e["status"] == "approved"), default="")
+        if proof > check["createdAt"]:
+            return {"pending": None, "outOfDate": True}          # proof approved since: draft it again
+        readiness = talent.project_readiness(person, project)
+        drafted = next((r for r in agent_runs.for_case(employee_id, project["id"])
+                        if r["agent"] == "post_training_check" and r["status"] == "succeeded"), None)
+    return {"pending": {
+        "assessment": check, "narrative": check["narrative"], "createdAt": check["createdAt"],
+        "project": {"id": project["id"], "projectName": project["projectName"]},
+        "readiness": {k: readiness[k] for k in ("atHandoff", "now", "closed", "open")},
+        "draftedBy": (drafted or {}).get("triggeredByName"),
+        "verification": {"verdict": drafted["verdict"], "checks": drafted["checks"]} if drafted and drafted.get("verdict") else None,
+    }}

@@ -74,6 +74,14 @@ def post_assessment(
     return {"success": True, **result}
 
 
+@router.get("/manager/post-assessment/pending/{employeeId}")
+def pending_post_assessment(employeeId: str, session_user: dict = Depends(require_manager_or_above)) -> dict[str, Any]:
+    """The post-training check waiting for sign-off on the person's project, if any -
+    the orchestrator may have drafted it already."""
+    ensure_may_access(session_user, employeeId)
+    return orchestrator.pending_check(employeeId)
+
+
 @router.post("/manager/post-assessment/{id}/signoff")
 def signoff_post_assessment(
     id: str,

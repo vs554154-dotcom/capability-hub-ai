@@ -13,6 +13,7 @@ const KIND: Record<AgentReminder["type"], { label: string; tone?: Tone }> = {
   weekly_reminder: { label: "Reminder" },
   checkpoint: { label: "Check-in" },
   manager_notice: { label: "From your manager" },
+  workflow: { label: "Next step", tone: "accent" },
 };
 
 const when = (iso: string) => {

@@ -254,7 +254,7 @@ export interface AgentReminder {
   id: string;
   userId: string;
   targetRole: string;
-  type: "weekly_reminder" | "checkpoint" | "escalation" | "ld_escalation" | "manager_notice" | "campaign";
+  type: "weekly_reminder" | "checkpoint" | "escalation" | "ld_escalation" | "manager_notice" | "campaign" | "workflow";
   title: string;
   message: string;
   status: "scheduled" | "sent" | "actioned";

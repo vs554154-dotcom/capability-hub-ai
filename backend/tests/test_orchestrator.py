@@ -168,6 +168,8 @@ def test_the_resume_comes_only_after_its_three_checks(saved_database, manager):
 # Cases
 # --------------------------------------------------------------------------- #
 
+# A journey that ends trained has its post-training check drafted by the orchestrator, unless
+# proof still waits for review.
 STAGE_OF_JOURNEY = {"handed_off": "handed_off", "assessed": "assessed", "training": "learning", "trained": "trained",
                     "awaiting_signoff": "awaiting_signoff", "not_ready": "not_ready", "cleared": "resume_ready"}
 
@@ -177,7 +179,8 @@ def test_each_journey_is_a_case_at_its_stage_and_the_pipeline_counts_the_same(co
     listed = orchestrator.cases(None)
     stages = {c["userId"]: c["stage"] for c in listed["cases"]}
     for user_id, j in seed_data.journeys().items():
-        assert stages[user_id] == STAGE_OF_JOURNEY[j["stage"]], user_id
+        drafted = j["stage"] == "trained" and j["rows"].get("post_assessments")
+        assert stages[user_id] == ("awaiting_signoff" if drafted else STAGE_OF_JOURNEY[j["stage"]]), user_id
     counts = Counter(stages.values())
     assert {s["key"]: s["count"] for s in listed["stages"]} == {k: counts.get(k, 0) for k, _ in orchestrator.STAGES}
 

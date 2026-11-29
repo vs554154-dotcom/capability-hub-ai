@@ -52,6 +52,7 @@ restart, and a fresh deployment builds itself.
 | 7 | `sign_in_codes`: one-time codes that open an account or replace a password, stored as digests. |
 | 8 | `agent_runs`: every agent run the orchestrator started, and how it ended. |
 | 9 | The verifier's verdict and checks on each agent run. |
+| 10 | `case_steps`: the steps the orchestrator takes by itself, each taken once. |
 
 To change the schema, add a migration; never edit `schema_sql.py` (a test fails if
 it changes).
@@ -72,7 +73,7 @@ python backend/scripts/verify_auth.py http://localhost:8000                 # 14
 python backend/scripts/verify_ai.py http://localhost:8000                   # AI endpoints
 ```
 
-**`pytest`** — 324 tests, in-process against an isolated database: the demo data, journeys and tools, sign-in codes, the orchestrator and the verifier, the five
+**`pytest`** — 332 tests, in-process against an isolated database: the demo data, journeys and tools, sign-in codes, the orchestrator (with the steps it takes by itself) and the verifier, the five
 agents alone and as one flow, object-level authorization, path traversal, migrations, sessions, rate limits, the readiness
 index, and Gemini through the real SDK against a local stand-in.
 

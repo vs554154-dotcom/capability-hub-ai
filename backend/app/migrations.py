@@ -213,6 +213,27 @@ def _run_verdicts(conn: sqlite3.Connection) -> None:
     conn.execute("ALTER TABLE agent_runs ADD COLUMN checks TEXT NOT NULL DEFAULT '[]'")
 
 
+def _case_steps(conn: sqlite3.Connection) -> None:
+    """The steps the orchestrator takes by itself on a case: drafting a learning track,
+    drafting the post-training check, telling the person. One row per step and moment,
+    so no step is taken twice, by any worker; with its state while it runs."""
+    conn.execute(
+        """CREATE TABLE case_steps (
+            id TEXT PRIMARY KEY,
+            userId TEXT NOT NULL,
+            demandId TEXT NOT NULL,
+            step TEXT NOT NULL,
+            status TEXT NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 1,
+            startedAt TEXT NOT NULL,
+            finishedAt TEXT,
+            message TEXT,
+            FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+        )"""
+    )
+    conn.execute("CREATE INDEX idx_case_steps_case ON case_steps(userId, demandId)")
+
+
 MIGRATIONS: list[Migration] = [
     Migration(
         1,
@@ -227,6 +248,7 @@ MIGRATIONS: list[Migration] = [
     Migration(7, "Sign-in codes: one-time codes that open an account or replace a password", _sign_in_codes),
     Migration(8, "Agent runs: what the orchestrator ran, for whom, and how it ended", _agent_runs),
     Migration(9, "Verdicts: the verifier's checks on each agent run", _run_verdicts),
+    Migration(10, "Case steps: what the orchestrator does by itself, done once", _case_steps),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

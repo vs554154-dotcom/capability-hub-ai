@@ -727,6 +727,7 @@ export default function App() {
             isCoachingLoading={isCoachingLoading}
             onGenerateCoaching={handleGenerateCoaching}
             onRefreshTeam={refreshTeam}
+            onOpenWorkflow={() => setActiveTab("workflow")}
           />
         )}
 

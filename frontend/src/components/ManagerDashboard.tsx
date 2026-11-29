@@ -8,6 +8,7 @@ import { Markdown } from "./ui/Markdown";
 import { SignInCodeDialog } from "./SignInCodes";
 import { OverrideAsk, OverrideDialog } from "./OverrideDialog";
 import { Verification, VerificationNote } from "./VerificationNote";
+import { WaitingOnYou } from "./WaitingOnYou";
 
 interface ManagerDashboardProps {
   currentUser: User;
@@ -19,6 +20,8 @@ interface ManagerDashboardProps {
   coachingGuidance: string;
   isCoachingLoading: boolean;
   onGenerateCoaching: () => void;
+  /** Opens the Workflow page. */
+  onOpenWorkflow?: () => void;
 }
 
 export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
@@ -31,6 +34,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   isCoachingLoading,
   onGenerateCoaching,
   onRefreshTeam,
+  onOpenWorkflow,
 }) => {
   const [reviewComments, setReviewComments] = useState<{ [id: string]: string }>({});
   
@@ -53,6 +57,9 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
     project: { projectName: string } | null;
     readiness: { atHandoff: number | null; now: number | null; closed: string[]; open: string[] } | null;
     verification?: Verification | null;
+    /** Set when the orchestrator drafted it (null) or a person did (their name). */
+    draftedBy?: string | null;
+    createdAt?: string;
   } | null>(null);
   const [loadingPostAssessment, setLoadingPostAssessment] = useState<{ [userId: string]: boolean }>({});
   const [isSigningOffAssessment, setIsSigningOffAssessment] = useState(false);
@@ -66,6 +73,23 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
     setPostAssessmentError(prev => ({ ...prev, [member.userId]: "" }));
     try {
       setLoadingPostAssessment(prev => ({ ...prev, [member.userId]: true }));
+      // A check the orchestrator (or someone) already drafted, still current, is opened
+      // rather than drafted again.
+      if (!overrideReason) {
+        const found = await fetch(`/api/manager/post-assessment/pending/${encodeURIComponent(member.userId)}`)
+          .then(r => (r.ok ? r.json() : { pending: null })).catch(() => ({ pending: null }));
+        if (found.pending) {
+          const p = found.pending;
+          setPostAssessmentData({
+            memberName: member.userName,
+            targetRole: member.targetRoleTitle || "No target role chosen",
+            report: p.narrative, assessmentId: p.assessment?.id || null, status: p.assessment?.status || null,
+            project: p.project, readiness: p.readiness, verification: p.verification ?? null,
+            draftedBy: p.draftedBy ?? null, createdAt: p.createdAt,
+          });
+          return null;
+        }
+      }
       const res = await fetch("/api/manager/post-assessment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -280,6 +304,8 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
           </span>
         ) : undefined}
       />
+
+      <WaitingOnYou onOpenWorkflow={onOpenWorkflow} />
 
       {/* Cohort Statistics Cards Header */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 stagger-children">
@@ -787,6 +813,12 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                 </p>
               )}
 
+              {postAssessmentData.createdAt && (
+                <p id="check-drafted-by" className="text-[11px] font-mono text-[#94A3B8]">
+                  Drafted by {postAssessmentData.draftedBy ?? "the orchestrator, when the training finished,"} on{" "}
+                  {new Date(postAssessmentData.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}.
+                </p>
+              )}
               <VerificationNote verification={postAssessmentData.verification} what="This brief" id="check-verification" />
               <div className="text-xs text-[#F0F4FF] font-sans leading-relaxed font-normal">
                 <Markdown>{postAssessmentData.report}</Markdown>

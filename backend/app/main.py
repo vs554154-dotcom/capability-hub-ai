@@ -74,6 +74,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             "DEMO_TOOLS is enabled: someone signed in on this computer can switch between the "
             "sample people and reset the demo. Keep it off on a shared host."
         )
+    from .services import orchestrator
+    orchestrator.start_background()
     logger.info("CyBridge Python API ready.")
     yield
 

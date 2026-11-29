@@ -100,6 +100,8 @@ def review_evidence(
     reviewed = capability.review_evidence(
         body["evidenceId"], session_user["id"], body["status"], body["comment"]
     )
+    # With the proof reviewed, a finished track's post-training check may now be due.
+    orchestrator.nudge(submission["userId"])
     return {"success": True, "evidence": reviewed}
 
 
@@ -153,7 +155,11 @@ def update_step(
 ) -> list[dict[str, Any]]:
     if not body.get("stepId") or not body.get("status"):
         raise HTTPException(status_code=400, detail="stepId and status are required")
-    return learning.update_step(body["stepId"], body["status"], body.get("timeSpentMins"))
+    owner = learning_plans.get_step_owner_id(body["stepId"])
+    plan = learning.update_step(body["stepId"], body["status"], body.get("timeSpentMins"))
+    if owner:
+        orchestrator.nudge(owner)                 # the last step done: the check is due
+    return plan
 
 
 @router.get("/learning-plan/step/{stepId}/quiz")
@@ -172,7 +178,9 @@ def submit_quiz(
     owner = learning_plans.get_step_owner_id(stepId)
     if owner and owner != session_user["id"]:
         raise HTTPException(status_code=403, detail="Only the learner can take this knowledge check.")
-    return learning.submit_quiz(stepId, body.get("answers"), body.get("timeSpentMins"))
+    result = learning.submit_quiz(stepId, body.get("answers"), body.get("timeSpentMins"))
+    orchestrator.nudge(session_user["id"])
+    return result
 
 
 @router.post("/learning-plan/deadline")
@@ -233,7 +241,7 @@ def list_reminders(userId: str | None = None, session_user: dict = Depends(requi
 # Written only by the server, from records: a project handoff, an L&D campaign, a
 # manager's escalation. Accepting them here would let any caller who may post a
 # reminder for themselves forge one.
-SYSTEM_REMINDER_TYPES = {"escalation", "campaign", "ld_escalation"}
+SYSTEM_REMINDER_TYPES = {"escalation", "campaign", "ld_escalation", "workflow"}
 
 
 @router.post("/manager/escalate", status_code=201)

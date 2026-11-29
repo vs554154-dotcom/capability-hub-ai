@@ -124,6 +124,9 @@ def case_progress(user_id: str, demand_id: str) -> dict[str, Any]:
         "eligible": eligibility["eligible"],
         "reasons": eligibility["reasons"],
         "pendingEvidence": sum(1 for e in evidence.get_for_user(user_id) if e["status"] == "pending"),
+        # When proof was last approved: a post-training check older than that is out of date.
+        "lastProofAt": max((e.get("reviewedAt") or "" for e in evidence.get_for_user(user_id)
+                            if e["status"] == "approved"), default="") or None,
     }
 
 

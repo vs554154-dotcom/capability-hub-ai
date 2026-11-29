@@ -56,7 +56,9 @@ def counts_by_case() -> dict[tuple[str, str], dict[str, Any]]:
     rows = query_all(
         "SELECT userId, demandId, COUNT(*) AS runs, "
         "SUM(CASE WHEN status != 'succeeded' THEN 1 ELSE 0 END) AS problems, "
-        "SUM(CASE WHEN verdict = 'needs_review' THEN 1 ELSE 0 END) AS toReview, MAX(startedAt) AS lastRunAt "
+        "SUM(CASE WHEN verdict = 'needs_review' THEN 1 ELSE 0 END) AS toReview, MAX(startedAt) AS lastRunAt, "
+        "MAX(CASE WHEN agent = 'track_builder' AND triggeredBy IS NULL AND status = 'succeeded' THEN startedAt END) AS autoDraftAt, "
+        "MAX(CASE WHEN agent = 'post_training_check' AND triggeredBy IS NULL AND status = 'succeeded' THEN finishedAt END) AS autoCheckAt "
         "FROM agent_runs WHERE demandId IS NOT NULL GROUP BY userId, demandId"
     )
     return {(r["userId"], r["demandId"]): dict(r) for r in rows}
