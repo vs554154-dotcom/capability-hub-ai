@@ -177,6 +177,35 @@ def _sign_in_codes(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX idx_sign_in_codes_user ON sign_in_codes(userId)")
 
 
+def _agent_runs(conn: sqlite3.Connection) -> None:
+    """Every agent run the orchestrator started: about whom and which project, who asked,
+    how it ended, whether the model answered or the agent fell back, and a short summary
+    of what went in and came out (services/orchestrator.py)."""
+    conn.execute(
+        """CREATE TABLE agent_runs (
+            id TEXT PRIMARY KEY,
+            agent TEXT NOT NULL,
+            userId TEXT,
+            demandId TEXT,
+            triggeredBy TEXT,
+            status TEXT NOT NULL,
+            startedAt TEXT NOT NULL,
+            finishedAt TEXT NOT NULL,
+            aiCalls INTEGER NOT NULL DEFAULT 0,
+            aiAnswered INTEGER NOT NULL DEFAULT 0,
+            usedFallback INTEGER NOT NULL DEFAULT 0,
+            overrideReason TEXT,
+            input TEXT NOT NULL DEFAULT '{}',
+            output TEXT NOT NULL DEFAULT '{}',
+            message TEXT,
+            FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (triggeredBy) REFERENCES users(id) ON DELETE SET NULL
+        )"""
+    )
+    conn.execute("CREATE INDEX idx_agent_runs_case ON agent_runs(userId, demandId, startedAt)")
+    conn.execute("CREATE INDEX idx_agent_runs_started ON agent_runs(startedAt)")
+
+
 MIGRATIONS: list[Migration] = [
     Migration(
         1,
@@ -189,6 +218,7 @@ MIGRATIONS: list[Migration] = [
     Migration(5, "Data: correct a duplicated word in one seeded job title", _fix_seeded_title),
     Migration(6, "SkillGap assessments: server-scored results the later agents read", _skillgap_assessments),
     Migration(7, "Sign-in codes: one-time codes that open an account or replace a password", _sign_in_codes),
+    Migration(8, "Agent runs: what the orchestrator ran, for whom, and how it ended", _agent_runs),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

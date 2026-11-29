@@ -166,7 +166,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2095_1_ny0w3",
+      "id": "plan_E2095_1_sgeku",
       "userId": "E2095",
       "weekNumber": 1,
       "title": "Study: Prompt Engineering",
@@ -190,7 +190,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_2_6hacy",
+      "id": "plan_E2095_2_lyj2k",
       "userId": "E2095",
       "weekNumber": 2,
       "title": "Use Prompt Engineering in real work",
@@ -214,7 +214,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_3_qq00f",
+      "id": "plan_E2095_3_e5e4x",
       "userId": "E2095",
       "weekNumber": 3,
       "title": "Study: Retrieval-Augmented Generation",
@@ -238,7 +238,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_4_20pzt",
+      "id": "plan_E2095_4_2o55b",
       "userId": "E2095",
       "weekNumber": 4,
       "title": "Use Retrieval-Augmented Generation in real work",
@@ -262,7 +262,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_5_1bzi7",
+      "id": "plan_E2095_5_kwv1d",
       "userId": "E2095",
       "weekNumber": 5,
       "title": "Study: LangChain",
@@ -286,7 +286,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_6_l6l42",
+      "id": "plan_E2095_6_43t1y",
       "userId": "E2095",
       "weekNumber": 6,
       "title": "Use LangChain in real work",
@@ -310,7 +310,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_7_mna6g",
+      "id": "plan_E2095_7_hvthu",
       "userId": "E2095",
       "weekNumber": 7,
       "title": "Study: Vector Databases",
@@ -334,7 +334,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_8_qzfob",
+      "id": "plan_E2095_8_xdx5k",
       "userId": "E2095",
       "weekNumber": 8,
       "title": "Use Vector Databases in real work",
@@ -358,7 +358,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_9_c8ibe",
+      "id": "plan_E2095_9_diwue",
       "userId": "E2095",
       "weekNumber": 9,
       "title": "Study: FastAPI",
@@ -382,7 +382,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_10_fibvp",
+      "id": "plan_E2095_10_rd4bn",
       "userId": "E2095",
       "weekNumber": 10,
       "title": "Use FastAPI in real work",
@@ -517,6 +517,127 @@
       "reviewComment": "The review points are closed. Approved.",
       "reviewedAt": "@-9dT15:14:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j001",
+      "agent": "handoff",
+      "userId": "E2095",
+      "demandId": "OPP-2003",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-26dT09:20:00.000Z",
+      "finishedAt": "@-26dT09:20:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j002",
+      "agent": "assessment_builder",
+      "userId": "E2095",
+      "demandId": "OPP-2003",
+      "triggeredBy": "E2095",
+      "status": "succeeded",
+      "startedAt": "@-24dT14:28:00.000Z",
+      "finishedAt": "@-24dT14:28:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j003",
+      "agent": "assessment_scorer",
+      "userId": "E2095",
+      "demandId": "OPP-2003",
+      "triggeredBy": "E2095",
+      "status": "succeeded",
+      "startedAt": "@-24dT14:28:00.000Z",
+      "finishedAt": "@-24dT14:28:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 38, \"gaps\": 5}",
+      "message": null
+     },
+     {
+      "id": "run_j004",
+      "agent": "track_builder",
+      "userId": "E2095",
+      "demandId": "OPP-2003",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-23dT10:48:00.000Z",
+      "finishedAt": "@-23dT10:48:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 10, \"gaps\": 5, \"deadline\": \"{{+14d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j005",
+      "agent": "track_assigner",
+      "userId": "E2095",
+      "demandId": "OPP-2003",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-23dT10:48:00.000Z",
+      "finishedAt": "@-23dT10:48:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 10, \"deadline\": \"{{+14d}}\"}",
+      "output": "{\"steps\": 10}",
+      "message": null
+     },
+     {
+      "id": "run_j006",
+      "agent": "post_training_check",
+      "userId": "E2095",
+      "demandId": "OPP-2003",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-7dT10:28:00.000Z",
+      "finishedAt": "@-7dT10:28:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 88}",
+      "message": null
+     },
+     {
+      "id": "run_j007",
+      "agent": "sign_off",
+      "userId": "E2095",
+      "demandId": "OPP-2003",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-5dT16:12:00.000Z",
+      "finishedAt": "@-5dT16:12:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"decision\": \"cleared\"}",
+      "message": null
+     }
     ]
    }
   },
@@ -623,7 +744,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2099_1_aqjw2",
+      "id": "plan_E2099_1_qwetz",
       "userId": "E2099",
       "weekNumber": 1,
       "title": "Study: Machine Learning",
@@ -647,7 +768,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2099_2_t6ax6",
+      "id": "plan_E2099_2_vrygt",
       "userId": "E2099",
       "weekNumber": 2,
       "title": "Use Machine Learning in real work",
@@ -671,7 +792,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2099_3_hmy2a",
+      "id": "plan_E2099_3_1pstc",
       "userId": "E2099",
       "weekNumber": 3,
       "title": "Study: Docker",
@@ -695,7 +816,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2099_4_20lmt",
+      "id": "plan_E2099_4_mf0fq",
       "userId": "E2099",
       "weekNumber": 4,
       "title": "Use Docker in real work",
@@ -719,7 +840,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2099_5_cb2mv",
+      "id": "plan_E2099_5_7rcgf",
       "userId": "E2099",
       "weekNumber": 5,
       "title": "Study: TensorFlow",
@@ -743,7 +864,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2099_6_0ai4p",
+      "id": "plan_E2099_6_tmc3h",
       "userId": "E2099",
       "weekNumber": 6,
       "title": "Use TensorFlow in real work",
@@ -862,6 +983,93 @@
       "reviewComment": "The review points are closed. Approved.",
       "reviewedAt": "@-5dT15:51:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j008",
+      "agent": "handoff",
+      "userId": "E2099",
+      "demandId": "OPP-2023",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-22dT09:28:00.000Z",
+      "finishedAt": "@-22dT09:28:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 2, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j009",
+      "agent": "assessment_builder",
+      "userId": "E2099",
+      "demandId": "OPP-2023",
+      "triggeredBy": "E2099",
+      "status": "succeeded",
+      "startedAt": "@-20dT14:03:00.000Z",
+      "finishedAt": "@-20dT14:03:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j010",
+      "agent": "assessment_scorer",
+      "userId": "E2099",
+      "demandId": "OPP-2023",
+      "triggeredBy": "E2099",
+      "status": "succeeded",
+      "startedAt": "@-20dT14:03:00.000Z",
+      "finishedAt": "@-20dT14:03:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 3}",
+      "message": null
+     },
+     {
+      "id": "run_j011",
+      "agent": "track_builder",
+      "userId": "E2099",
+      "demandId": "OPP-2023",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-19dT10:51:00.000Z",
+      "finishedAt": "@-19dT10:51:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 6, \"gaps\": 3, \"deadline\": \"{{+34d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j012",
+      "agent": "track_assigner",
+      "userId": "E2099",
+      "demandId": "OPP-2023",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-19dT10:51:00.000Z",
+      "finishedAt": "@-19dT10:51:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 6, \"deadline\": \"{{+34d}}\"}",
+      "output": "{\"steps\": 6}",
+      "message": null
+     }
     ]
    }
   },
@@ -975,7 +1183,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2096_1_2a4nq",
+      "id": "plan_E2096_1_9ykkt",
       "userId": "E2096",
       "weekNumber": 1,
       "title": "Study: LangChain",
@@ -999,7 +1207,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_2_a1t6j",
+      "id": "plan_E2096_2_e2ovg",
       "userId": "E2096",
       "weekNumber": 2,
       "title": "Use LangChain in real work",
@@ -1023,7 +1231,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_3_bzhcg",
+      "id": "plan_E2096_3_l45yu",
       "userId": "E2096",
       "weekNumber": 3,
       "title": "Study: Prompt Engineering",
@@ -1047,7 +1255,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_4_04xp1",
+      "id": "plan_E2096_4_gti5g",
       "userId": "E2096",
       "weekNumber": 4,
       "title": "Use Prompt Engineering in real work",
@@ -1071,7 +1279,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_5_dpfcn",
+      "id": "plan_E2096_5_5jwom",
       "userId": "E2096",
       "weekNumber": 5,
       "title": "Study: FastAPI",
@@ -1095,7 +1303,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_6_h90c3",
+      "id": "plan_E2096_6_m8n3q",
       "userId": "E2096",
       "weekNumber": 6,
       "title": "Use FastAPI in real work",
@@ -1119,7 +1327,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_7_nqbk7",
+      "id": "plan_E2096_7_3v9hg",
       "userId": "E2096",
       "weekNumber": 7,
       "title": "Study: Retrieval-Augmented Generation",
@@ -1143,7 +1351,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_8_tj4r4",
+      "id": "plan_E2096_8_cg6ak",
       "userId": "E2096",
       "weekNumber": 8,
       "title": "Use Retrieval-Augmented Generation in real work",
@@ -1167,7 +1375,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_9_9owv7",
+      "id": "plan_E2096_9_b9m4d",
       "userId": "E2096",
       "weekNumber": 9,
       "title": "Study: Vector Databases",
@@ -1191,7 +1399,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_10_0uw1c",
+      "id": "plan_E2096_10_28nl6",
       "userId": "E2096",
       "weekNumber": 10,
       "title": "Use Vector Databases in real work",
@@ -1303,6 +1511,93 @@
       "reviewedBy": null,
       "reviewComment": null,
       "reviewedAt": null
+     }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j013",
+      "agent": "handoff",
+      "userId": "E2096",
+      "demandId": "OPP-2003",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-16dT09:49:00.000Z",
+      "finishedAt": "@-16dT09:49:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 3, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j014",
+      "agent": "assessment_builder",
+      "userId": "E2096",
+      "demandId": "OPP-2003",
+      "triggeredBy": "E2096",
+      "status": "succeeded",
+      "startedAt": "@-14dT14:04:00.000Z",
+      "finishedAt": "@-14dT14:04:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j015",
+      "agent": "assessment_scorer",
+      "userId": "E2096",
+      "demandId": "OPP-2003",
+      "triggeredBy": "E2096",
+      "status": "succeeded",
+      "startedAt": "@-14dT14:04:00.000Z",
+      "finishedAt": "@-14dT14:04:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 3}",
+      "message": null
+     },
+     {
+      "id": "run_j016",
+      "agent": "track_builder",
+      "userId": "E2096",
+      "demandId": "OPP-2003",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-13dT10:40:00.000Z",
+      "finishedAt": "@-13dT10:40:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 10, \"gaps\": 5, \"deadline\": \"{{+14d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j017",
+      "agent": "track_assigner",
+      "userId": "E2096",
+      "demandId": "OPP-2003",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-13dT10:40:00.000Z",
+      "finishedAt": "@-13dT10:40:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 10, \"deadline\": \"{{+14d}}\"}",
+      "output": "{\"steps\": 10}",
+      "message": null
      }
     ]
    }
@@ -1535,7 +1830,26 @@
       "lastUpdated": "@-66d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j018",
+      "agent": "handoff",
+      "userId": "E2102",
+      "demandId": "OPP-2003",
+      "triggeredBy": "mgr_108",
+      "status": "succeeded",
+      "startedAt": "@-1dT09:50:00.000Z",
+      "finishedAt": "@-1dT09:50:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 3, \"interviewPassed\": false}",
+      "message": null
+     }
+    ]
    }
   },
   "E2132": {
@@ -1646,7 +1960,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2132_1_aglmq",
+      "id": "plan_E2132_1_3qyh7",
       "userId": "E2132",
       "weekNumber": 1,
       "title": "Study: REST APIs",
@@ -1670,7 +1984,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2132_2_3ki41",
+      "id": "plan_E2132_2_y3krq",
       "userId": "E2132",
       "weekNumber": 2,
       "title": "Use REST APIs in real work",
@@ -1766,6 +2080,127 @@
       "reviewedBy": "mgr_111",
       "reviewComment": "Good, specific work. Approved.",
       "reviewedAt": "@-9dT15:53:00.000Z"
+     }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j019",
+      "agent": "handoff",
+      "userId": "E2132",
+      "demandId": "OPP-2024",
+      "triggeredBy": "mgr_111",
+      "status": "succeeded",
+      "startedAt": "@-36dT09:49:00.000Z",
+      "finishedAt": "@-36dT09:49:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j020",
+      "agent": "assessment_builder",
+      "userId": "E2132",
+      "demandId": "OPP-2024",
+      "triggeredBy": "E2132",
+      "status": "succeeded",
+      "startedAt": "@-34dT14:58:00.000Z",
+      "finishedAt": "@-34dT14:58:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j021",
+      "agent": "assessment_scorer",
+      "userId": "E2132",
+      "demandId": "OPP-2024",
+      "triggeredBy": "E2132",
+      "status": "succeeded",
+      "startedAt": "@-34dT14:58:00.000Z",
+      "finishedAt": "@-34dT14:58:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 100, \"gaps\": 0}",
+      "message": null
+     },
+     {
+      "id": "run_j022",
+      "agent": "track_builder",
+      "userId": "E2132",
+      "demandId": "OPP-2024",
+      "triggeredBy": "mgr_111",
+      "status": "succeeded",
+      "startedAt": "@-33dT10:44:00.000Z",
+      "finishedAt": "@-33dT10:44:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 2, \"gaps\": 1, \"deadline\": \"{{+40d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j023",
+      "agent": "track_assigner",
+      "userId": "E2132",
+      "demandId": "OPP-2024",
+      "triggeredBy": "mgr_111",
+      "status": "succeeded",
+      "startedAt": "@-33dT10:44:00.000Z",
+      "finishedAt": "@-33dT10:44:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 2, \"deadline\": \"{{+40d}}\"}",
+      "output": "{\"steps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j024",
+      "agent": "post_training_check",
+      "userId": "E2132",
+      "demandId": "OPP-2024",
+      "triggeredBy": "mgr_111",
+      "status": "succeeded",
+      "startedAt": "@-7dT10:46:00.000Z",
+      "finishedAt": "@-7dT10:46:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 80}",
+      "message": null
+     },
+     {
+      "id": "run_j025",
+      "agent": "sign_off",
+      "userId": "E2132",
+      "demandId": "OPP-2024",
+      "triggeredBy": "mgr_111",
+      "status": "succeeded",
+      "startedAt": "@-5dT16:26:00.000Z",
+      "finishedAt": "@-5dT16:26:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"decision\": \"cleared\"}",
+      "message": null
      }
     ]
    }
@@ -1892,7 +2327,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2005_1_rf1w2",
+      "id": "plan_E2005_1_77sic",
       "userId": "E2005",
       "weekNumber": 1,
       "title": "Study: HTML & CSS",
@@ -1916,7 +2351,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2005_2_8oqxk",
+      "id": "plan_E2005_2_f7wmi",
       "userId": "E2005",
       "weekNumber": 2,
       "title": "Use HTML & CSS in real work",
@@ -1940,7 +2375,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2005_3_f7gyb",
+      "id": "plan_E2005_3_bsn4p",
       "userId": "E2005",
       "weekNumber": 3,
       "title": "Study: MongoDB",
@@ -1964,7 +2399,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2005_4_u2tvi",
+      "id": "plan_E2005_4_y6qfi",
       "userId": "E2005",
       "weekNumber": 4,
       "title": "Use MongoDB in real work",
@@ -2091,6 +2526,127 @@
       "reviewComment": "The review points are closed. Approved.",
       "reviewedAt": "@-9dT15:50:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j026",
+      "agent": "handoff",
+      "userId": "E2005",
+      "demandId": "OPP-2026",
+      "triggeredBy": "mgr_102",
+      "status": "succeeded",
+      "startedAt": "@-34dT09:52:00.000Z",
+      "finishedAt": "@-34dT09:52:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j027",
+      "agent": "assessment_builder",
+      "userId": "E2005",
+      "demandId": "OPP-2026",
+      "triggeredBy": "E2005",
+      "status": "succeeded",
+      "startedAt": "@-32dT14:54:00.000Z",
+      "finishedAt": "@-32dT14:54:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j028",
+      "agent": "assessment_scorer",
+      "userId": "E2005",
+      "demandId": "OPP-2026",
+      "triggeredBy": "E2005",
+      "status": "succeeded",
+      "startedAt": "@-32dT14:54:00.000Z",
+      "finishedAt": "@-32dT14:54:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 75, \"gaps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j029",
+      "agent": "track_builder",
+      "userId": "E2005",
+      "demandId": "OPP-2026",
+      "triggeredBy": "mgr_102",
+      "status": "succeeded",
+      "startedAt": "@-31dT10:53:00.000Z",
+      "finishedAt": "@-31dT10:53:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+18d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j030",
+      "agent": "track_assigner",
+      "userId": "E2005",
+      "demandId": "OPP-2026",
+      "triggeredBy": "mgr_102",
+      "status": "succeeded",
+      "startedAt": "@-31dT10:53:00.000Z",
+      "finishedAt": "@-31dT10:53:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+18d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     },
+     {
+      "id": "run_j031",
+      "agent": "post_training_check",
+      "userId": "E2005",
+      "demandId": "OPP-2026",
+      "triggeredBy": "mgr_102",
+      "status": "succeeded",
+      "startedAt": "@-7dT10:57:00.000Z",
+      "finishedAt": "@-7dT10:57:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 86}",
+      "message": null
+     },
+     {
+      "id": "run_j032",
+      "agent": "sign_off",
+      "userId": "E2005",
+      "demandId": "OPP-2026",
+      "triggeredBy": "mgr_102",
+      "status": "succeeded",
+      "startedAt": "@-5dT16:35:00.000Z",
+      "finishedAt": "@-5dT16:35:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"decision\": \"cleared\"}",
+      "message": null
+     }
     ]
    }
   },
@@ -2209,7 +2765,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2104_1_0in9o",
+      "id": "plan_E2104_1_ryuny",
       "userId": "E2104",
       "weekNumber": 1,
       "title": "Study: REST APIs",
@@ -2233,7 +2789,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2104_2_3cxge",
+      "id": "plan_E2104_2_rru0y",
       "userId": "E2104",
       "weekNumber": 2,
       "title": "Use REST APIs in real work",
@@ -2351,6 +2907,127 @@
       "reviewedBy": "mgr_109",
       "reviewComment": "The review points are closed. Approved.",
       "reviewedAt": "@-9dT15:50:00.000Z"
+     }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j033",
+      "agent": "handoff",
+      "userId": "E2104",
+      "demandId": "OPP-2008",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-28dT09:26:00.000Z",
+      "finishedAt": "@-28dT09:26:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j034",
+      "agent": "assessment_builder",
+      "userId": "E2104",
+      "demandId": "OPP-2008",
+      "triggeredBy": "E2104",
+      "status": "succeeded",
+      "startedAt": "@-26dT14:10:00.000Z",
+      "finishedAt": "@-26dT14:10:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j035",
+      "agent": "assessment_scorer",
+      "userId": "E2104",
+      "demandId": "OPP-2008",
+      "triggeredBy": "E2104",
+      "status": "succeeded",
+      "startedAt": "@-26dT14:10:00.000Z",
+      "finishedAt": "@-26dT14:10:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 88, \"gaps\": 1}",
+      "message": null
+     },
+     {
+      "id": "run_j036",
+      "agent": "track_builder",
+      "userId": "E2104",
+      "demandId": "OPP-2008",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-25dT10:03:00.000Z",
+      "finishedAt": "@-25dT10:03:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 2, \"gaps\": 1, \"deadline\": \"{{+13d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j037",
+      "agent": "track_assigner",
+      "userId": "E2104",
+      "demandId": "OPP-2008",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-25dT10:03:00.000Z",
+      "finishedAt": "@-25dT10:03:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 2, \"deadline\": \"{{+13d}}\"}",
+      "output": "{\"steps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j038",
+      "agent": "post_training_check",
+      "userId": "E2104",
+      "demandId": "OPP-2008",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-7dT10:59:00.000Z",
+      "finishedAt": "@-7dT10:59:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 83}",
+      "message": null
+     },
+     {
+      "id": "run_j039",
+      "agent": "sign_off",
+      "userId": "E2104",
+      "demandId": "OPP-2008",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-5dT16:53:00.000Z",
+      "finishedAt": "@-5dT16:53:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"decision\": \"cleared\"}",
+      "message": null
      }
     ]
    }
@@ -2477,7 +3154,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2001_1_yo45b",
+      "id": "plan_E2001_1_bxaun",
       "userId": "E2001",
       "weekNumber": 1,
       "title": "Study: Azure",
@@ -2501,7 +3178,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2001_2_gde9x",
+      "id": "plan_E2001_2_wvle8",
       "userId": "E2001",
       "weekNumber": 2,
       "title": "Use Azure in real work",
@@ -2525,7 +3202,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2001_3_hu2fs",
+      "id": "plan_E2001_3_6pbik",
       "userId": "E2001",
       "weekNumber": 3,
       "title": "Study: Angular",
@@ -2549,7 +3226,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2001_4_z0la9",
+      "id": "plan_E2001_4_ex9w7",
       "userId": "E2001",
       "weekNumber": 4,
       "title": "Use Angular in real work",
@@ -2676,6 +3353,127 @@
       "reviewComment": "Checked the work and the notes. Meets the standard.",
       "reviewedAt": "@-9dT15:38:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j040",
+      "agent": "handoff",
+      "userId": "E2001",
+      "demandId": "OPP-2017",
+      "triggeredBy": "mgr_101",
+      "status": "succeeded",
+      "startedAt": "@-31dT09:28:00.000Z",
+      "finishedAt": "@-31dT09:28:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j041",
+      "agent": "assessment_builder",
+      "userId": "E2001",
+      "demandId": "OPP-2017",
+      "triggeredBy": "E2001",
+      "status": "succeeded",
+      "startedAt": "@-29dT14:41:00.000Z",
+      "finishedAt": "@-29dT14:41:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j042",
+      "agent": "assessment_scorer",
+      "userId": "E2001",
+      "demandId": "OPP-2017",
+      "triggeredBy": "E2001",
+      "status": "succeeded",
+      "startedAt": "@-29dT14:41:00.000Z",
+      "finishedAt": "@-29dT14:41:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 75, \"gaps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j043",
+      "agent": "track_builder",
+      "userId": "E2001",
+      "demandId": "OPP-2017",
+      "triggeredBy": "mgr_101",
+      "status": "succeeded",
+      "startedAt": "@-28dT10:47:00.000Z",
+      "finishedAt": "@-28dT10:47:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+24d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j044",
+      "agent": "track_assigner",
+      "userId": "E2001",
+      "demandId": "OPP-2017",
+      "triggeredBy": "mgr_101",
+      "status": "succeeded",
+      "startedAt": "@-28dT10:47:00.000Z",
+      "finishedAt": "@-28dT10:47:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+24d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     },
+     {
+      "id": "run_j045",
+      "agent": "post_training_check",
+      "userId": "E2001",
+      "demandId": "OPP-2017",
+      "triggeredBy": "mgr_101",
+      "status": "succeeded",
+      "startedAt": "@-7dT10:23:00.000Z",
+      "finishedAt": "@-7dT10:23:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 86}",
+      "message": null
+     },
+     {
+      "id": "run_j046",
+      "agent": "sign_off",
+      "userId": "E2001",
+      "demandId": "OPP-2017",
+      "triggeredBy": "mgr_101",
+      "status": "succeeded",
+      "startedAt": "@-5dT16:38:00.000Z",
+      "finishedAt": "@-5dT16:38:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"decision\": \"cleared\"}",
+      "message": null
+     }
     ]
    }
   },
@@ -2801,7 +3599,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2047_1_lkg8z",
+      "id": "plan_E2047_1_yaave",
       "userId": "E2047",
       "weekNumber": 1,
       "title": "Study: Identity & Access Management",
@@ -2825,7 +3623,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2047_2_0q2xw",
+      "id": "plan_E2047_2_piz6z",
       "userId": "E2047",
       "weekNumber": 2,
       "title": "Use Identity & Access Management in real work",
@@ -2849,7 +3647,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2047_3_1rdtl",
+      "id": "plan_E2047_3_kroa5",
       "userId": "E2047",
       "weekNumber": 3,
       "title": "Study: Observability",
@@ -2873,7 +3671,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2047_4_7f7do",
+      "id": "plan_E2047_4_zksdk",
       "userId": "E2047",
       "weekNumber": 4,
       "title": "Use Observability in real work",
@@ -2999,6 +3797,127 @@
       "reviewedBy": "mgr_105",
       "reviewComment": "Good, specific work. Approved.",
       "reviewedAt": "@-9dT15:13:00.000Z"
+     }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j047",
+      "agent": "handoff",
+      "userId": "E2047",
+      "demandId": "OPP-2021",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-31dT09:44:00.000Z",
+      "finishedAt": "@-31dT09:44:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j048",
+      "agent": "assessment_builder",
+      "userId": "E2047",
+      "demandId": "OPP-2021",
+      "triggeredBy": "E2047",
+      "status": "succeeded",
+      "startedAt": "@-29dT14:40:00.000Z",
+      "finishedAt": "@-29dT14:40:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j049",
+      "agent": "assessment_scorer",
+      "userId": "E2047",
+      "demandId": "OPP-2021",
+      "triggeredBy": "E2047",
+      "status": "succeeded",
+      "startedAt": "@-29dT14:40:00.000Z",
+      "finishedAt": "@-29dT14:40:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 88, \"gaps\": 1}",
+      "message": null
+     },
+     {
+      "id": "run_j050",
+      "agent": "track_builder",
+      "userId": "E2047",
+      "demandId": "OPP-2021",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-28dT10:44:00.000Z",
+      "finishedAt": "@-28dT10:44:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+30d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j051",
+      "agent": "track_assigner",
+      "userId": "E2047",
+      "demandId": "OPP-2021",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-28dT10:44:00.000Z",
+      "finishedAt": "@-28dT10:44:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+30d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     },
+     {
+      "id": "run_j052",
+      "agent": "post_training_check",
+      "userId": "E2047",
+      "demandId": "OPP-2021",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-7dT10:30:00.000Z",
+      "finishedAt": "@-7dT10:30:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 86}",
+      "message": null
+     },
+     {
+      "id": "run_j053",
+      "agent": "sign_off",
+      "userId": "E2047",
+      "demandId": "OPP-2021",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-5dT16:52:00.000Z",
+      "finishedAt": "@-5dT16:52:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"decision\": \"cleared\"}",
+      "message": null
      }
     ]
    }
@@ -3132,7 +4051,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2052_1_okdup",
+      "id": "plan_E2052_1_5mvq9",
       "userId": "E2052",
       "weekNumber": 1,
       "title": "Study: Git & Version Control",
@@ -3156,7 +4075,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2052_2_0ckmv",
+      "id": "plan_E2052_2_kxc39",
       "userId": "E2052",
       "weekNumber": 2,
       "title": "Use Git & Version Control in real work",
@@ -3291,6 +4210,127 @@
       "reviewComment": "Checked the work and the notes. Meets the standard.",
       "reviewedAt": "@-9dT15:05:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j054",
+      "agent": "handoff",
+      "userId": "E2052",
+      "demandId": "OPP-2010",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-30dT09:32:00.000Z",
+      "finishedAt": "@-30dT09:32:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j055",
+      "agent": "assessment_builder",
+      "userId": "E2052",
+      "demandId": "OPP-2010",
+      "triggeredBy": "E2052",
+      "status": "succeeded",
+      "startedAt": "@-28dT14:43:00.000Z",
+      "finishedAt": "@-28dT14:43:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j056",
+      "agent": "assessment_scorer",
+      "userId": "E2052",
+      "demandId": "OPP-2010",
+      "triggeredBy": "E2052",
+      "status": "succeeded",
+      "startedAt": "@-28dT14:43:00.000Z",
+      "finishedAt": "@-28dT14:43:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 88, \"gaps\": 1}",
+      "message": null
+     },
+     {
+      "id": "run_j057",
+      "agent": "track_builder",
+      "userId": "E2052",
+      "demandId": "OPP-2010",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-27dT10:12:00.000Z",
+      "finishedAt": "@-27dT10:12:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 2, \"gaps\": 1, \"deadline\": \"{{+17d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j058",
+      "agent": "track_assigner",
+      "userId": "E2052",
+      "demandId": "OPP-2010",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-27dT10:12:00.000Z",
+      "finishedAt": "@-27dT10:12:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 2, \"deadline\": \"{{+17d}}\"}",
+      "output": "{\"steps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j059",
+      "agent": "post_training_check",
+      "userId": "E2052",
+      "demandId": "OPP-2010",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-7dT10:21:00.000Z",
+      "finishedAt": "@-7dT10:21:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 88}",
+      "message": null
+     },
+     {
+      "id": "run_j060",
+      "agent": "sign_off",
+      "userId": "E2052",
+      "demandId": "OPP-2010",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-5dT16:32:00.000Z",
+      "finishedAt": "@-5dT16:32:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"decision\": \"cleared\"}",
+      "message": null
+     }
     ]
    }
   },
@@ -3409,7 +4449,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2113_1_x58sj",
+      "id": "plan_E2113_1_5zzby",
       "userId": "E2113",
       "weekNumber": 1,
       "title": "Study: AWS",
@@ -3433,7 +4473,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2113_2_ttcwe",
+      "id": "plan_E2113_2_bnrrd",
       "userId": "E2113",
       "weekNumber": 2,
       "title": "Use AWS in real work",
@@ -3457,7 +4497,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2113_3_xz1py",
+      "id": "plan_E2113_3_ro65o",
       "userId": "E2113",
       "weekNumber": 3,
       "title": "Study: Node.js",
@@ -3481,7 +4521,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2113_4_21rpe",
+      "id": "plan_E2113_4_etosw",
       "userId": "E2113",
       "weekNumber": 4,
       "title": "Use Node.js in real work",
@@ -3505,7 +4545,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2113_5_dzjx9",
+      "id": "plan_E2113_5_5k696",
       "userId": "E2113",
       "weekNumber": 5,
       "title": "Study: Enterprise TypeScript Development",
@@ -3529,7 +4569,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2113_6_51rad",
+      "id": "plan_E2113_6_6gd1g",
       "userId": "E2113",
       "weekNumber": 6,
       "title": "Use Enterprise TypeScript Development in real work",
@@ -3553,7 +4593,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2113_7_nvpdg",
+      "id": "plan_E2113_7_dpuzr",
       "userId": "E2113",
       "weekNumber": 7,
       "title": "Study: SaaS Architecture",
@@ -3577,7 +4617,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2113_8_bxtgi",
+      "id": "plan_E2113_8_f7ghq",
       "userId": "E2113",
       "weekNumber": 8,
       "title": "Use SaaS Architecture in real work",
@@ -3695,6 +4735,127 @@
       "reviewedBy": "mgr_109",
       "reviewComment": "Good, specific work. Approved.",
       "reviewedAt": "@-9dT15:47:00.000Z"
+     }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j061",
+      "agent": "handoff",
+      "userId": "E2113",
+      "demandId": "OPP-2034",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-34dT09:13:00.000Z",
+      "finishedAt": "@-34dT09:13:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j062",
+      "agent": "assessment_builder",
+      "userId": "E2113",
+      "demandId": "OPP-2034",
+      "triggeredBy": "E2113",
+      "status": "succeeded",
+      "startedAt": "@-32dT14:00:00.000Z",
+      "finishedAt": "@-32dT14:00:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j063",
+      "agent": "assessment_scorer",
+      "userId": "E2113",
+      "demandId": "OPP-2034",
+      "triggeredBy": "E2113",
+      "status": "succeeded",
+      "startedAt": "@-32dT14:00:00.000Z",
+      "finishedAt": "@-32dT14:00:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 38, \"gaps\": 4}",
+      "message": null
+     },
+     {
+      "id": "run_j064",
+      "agent": "track_builder",
+      "userId": "E2113",
+      "demandId": "OPP-2034",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-31dT10:51:00.000Z",
+      "finishedAt": "@-31dT10:51:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 8, \"gaps\": 4, \"deadline\": \"{{+38d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j065",
+      "agent": "track_assigner",
+      "userId": "E2113",
+      "demandId": "OPP-2034",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-31dT10:51:00.000Z",
+      "finishedAt": "@-31dT10:51:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 8, \"deadline\": \"{{+38d}}\"}",
+      "output": "{\"steps\": 8}",
+      "message": null
+     },
+     {
+      "id": "run_j066",
+      "agent": "post_training_check",
+      "userId": "E2113",
+      "demandId": "OPP-2034",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-7dT10:23:00.000Z",
+      "finishedAt": "@-7dT10:23:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 83}",
+      "message": null
+     },
+     {
+      "id": "run_j067",
+      "agent": "sign_off",
+      "userId": "E2113",
+      "demandId": "OPP-2034",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-5dT16:56:00.000Z",
+      "finishedAt": "@-5dT16:56:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"decision\": \"cleared\"}",
+      "message": null
      }
     ]
    }
@@ -3814,7 +4975,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2080_1_leiix",
+      "id": "plan_E2080_1_sjrab",
       "userId": "E2080",
       "weekNumber": 1,
       "title": "Study: Stakeholder Management",
@@ -3838,7 +4999,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2080_2_j26cj",
+      "id": "plan_E2080_2_7scem",
       "userId": "E2080",
       "weekNumber": 2,
       "title": "Use Stakeholder Management in real work",
@@ -3956,6 +5117,127 @@
       "reviewedBy": "mgr_107",
       "reviewComment": "The review points are closed. Approved.",
       "reviewedAt": "@-8dT15:50:00.000Z"
+     }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j068",
+      "agent": "handoff",
+      "userId": "E2080",
+      "demandId": "OPP-2029",
+      "triggeredBy": "mgr_107",
+      "status": "succeeded",
+      "startedAt": "@-23dT09:03:00.000Z",
+      "finishedAt": "@-23dT09:03:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j069",
+      "agent": "assessment_builder",
+      "userId": "E2080",
+      "demandId": "OPP-2029",
+      "triggeredBy": "E2080",
+      "status": "succeeded",
+      "startedAt": "@-21dT14:27:00.000Z",
+      "finishedAt": "@-21dT14:27:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j070",
+      "agent": "assessment_scorer",
+      "userId": "E2080",
+      "demandId": "OPP-2029",
+      "triggeredBy": "E2080",
+      "status": "succeeded",
+      "startedAt": "@-21dT14:27:00.000Z",
+      "finishedAt": "@-21dT14:27:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 75, \"gaps\": 1}",
+      "message": null
+     },
+     {
+      "id": "run_j071",
+      "agent": "track_builder",
+      "userId": "E2080",
+      "demandId": "OPP-2029",
+      "triggeredBy": "mgr_107",
+      "status": "succeeded",
+      "startedAt": "@-20dT10:38:00.000Z",
+      "finishedAt": "@-20dT10:38:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 2, \"gaps\": 1, \"deadline\": \"{{+27d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j072",
+      "agent": "track_assigner",
+      "userId": "E2080",
+      "demandId": "OPP-2029",
+      "triggeredBy": "mgr_107",
+      "status": "succeeded",
+      "startedAt": "@-20dT10:38:00.000Z",
+      "finishedAt": "@-20dT10:38:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 2, \"deadline\": \"{{+27d}}\"}",
+      "output": "{\"steps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j073",
+      "agent": "post_training_check",
+      "userId": "E2080",
+      "demandId": "OPP-2029",
+      "triggeredBy": "mgr_107",
+      "status": "succeeded",
+      "startedAt": "@-6dT10:18:00.000Z",
+      "finishedAt": "@-6dT10:18:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 83}",
+      "message": null
+     },
+     {
+      "id": "run_j074",
+      "agent": "sign_off",
+      "userId": "E2080",
+      "demandId": "OPP-2029",
+      "triggeredBy": "mgr_107",
+      "status": "succeeded",
+      "startedAt": "@-4dT16:15:00.000Z",
+      "finishedAt": "@-4dT16:15:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"decision\": \"not_ready\"}",
+      "message": null
      }
     ]
    }
@@ -4075,7 +5357,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2062_1_tg9wc",
+      "id": "plan_E2062_1_l233g",
       "userId": "E2062",
       "weekNumber": 1,
       "title": "Study: Endpoint Security",
@@ -4099,7 +5381,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2062_2_zd8rs",
+      "id": "plan_E2062_2_7wcg7",
       "userId": "E2062",
       "weekNumber": 2,
       "title": "Use Endpoint Security in real work",
@@ -4123,7 +5405,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2062_3_yog0l",
+      "id": "plan_E2062_3_tqryf",
       "userId": "E2062",
       "weekNumber": 3,
       "title": "Study: Network Security",
@@ -4147,7 +5429,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2062_4_zy2zh",
+      "id": "plan_E2062_4_kc7so",
       "userId": "E2062",
       "weekNumber": 4,
       "title": "Use Network Security in real work",
@@ -4266,6 +5548,127 @@
       "reviewComment": "Checked the work and the notes. Meets the standard.",
       "reviewedAt": "@-8dT15:21:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j075",
+      "agent": "handoff",
+      "userId": "E2062",
+      "demandId": "OPP-2001",
+      "triggeredBy": "mgr_106",
+      "status": "succeeded",
+      "startedAt": "@-25dT09:22:00.000Z",
+      "finishedAt": "@-25dT09:22:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j076",
+      "agent": "assessment_builder",
+      "userId": "E2062",
+      "demandId": "OPP-2001",
+      "triggeredBy": "E2062",
+      "status": "succeeded",
+      "startedAt": "@-23dT14:54:00.000Z",
+      "finishedAt": "@-23dT14:54:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j077",
+      "agent": "assessment_scorer",
+      "userId": "E2062",
+      "demandId": "OPP-2001",
+      "triggeredBy": "E2062",
+      "status": "succeeded",
+      "startedAt": "@-23dT14:54:00.000Z",
+      "finishedAt": "@-23dT14:54:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j078",
+      "agent": "track_builder",
+      "userId": "E2062",
+      "demandId": "OPP-2001",
+      "triggeredBy": "mgr_106",
+      "status": "succeeded",
+      "startedAt": "@-22dT10:50:00.000Z",
+      "finishedAt": "@-22dT10:50:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+10d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j079",
+      "agent": "track_assigner",
+      "userId": "E2062",
+      "demandId": "OPP-2001",
+      "triggeredBy": "mgr_106",
+      "status": "succeeded",
+      "startedAt": "@-22dT10:50:00.000Z",
+      "finishedAt": "@-22dT10:50:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+10d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     },
+     {
+      "id": "run_j080",
+      "agent": "post_training_check",
+      "userId": "E2062",
+      "demandId": "OPP-2001",
+      "triggeredBy": "mgr_106",
+      "status": "succeeded",
+      "startedAt": "@-6dT10:22:00.000Z",
+      "finishedAt": "@-6dT10:22:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 83}",
+      "message": null
+     },
+     {
+      "id": "run_j081",
+      "agent": "sign_off",
+      "userId": "E2062",
+      "demandId": "OPP-2001",
+      "triggeredBy": "mgr_106",
+      "status": "succeeded",
+      "startedAt": "@-4dT16:24:00.000Z",
+      "finishedAt": "@-4dT16:24:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"decision\": \"not_ready\"}",
+      "message": null
+     }
     ]
    }
   },
@@ -4377,7 +5780,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2118_1_alqi1",
+      "id": "plan_E2118_1_gnyqr",
       "userId": "E2118",
       "weekNumber": 1,
       "title": "Study: SQL",
@@ -4401,7 +5804,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2118_2_n5uo4",
+      "id": "plan_E2118_2_2nytw",
       "userId": "E2118",
       "weekNumber": 2,
       "title": "Use SQL in real work",
@@ -4425,7 +5828,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2118_3_73l0l",
+      "id": "plan_E2118_3_x447n",
       "userId": "E2118",
       "weekNumber": 3,
       "title": "Study: SAP S/4HANA",
@@ -4449,7 +5852,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2118_4_4zpbh",
+      "id": "plan_E2118_4_dln8y",
       "userId": "E2118",
       "weekNumber": 4,
       "title": "Use SAP S/4HANA in real work",
@@ -4545,6 +5948,110 @@
       "reviewedBy": "mgr_110",
       "reviewComment": "Good, specific work. Approved.",
       "reviewedAt": "@-7dT15:02:00.000Z"
+     }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j082",
+      "agent": "handoff",
+      "userId": "E2118",
+      "demandId": "OPP-2007",
+      "triggeredBy": "mgr_110",
+      "status": "succeeded",
+      "startedAt": "@-21dT09:22:00.000Z",
+      "finishedAt": "@-21dT09:22:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j083",
+      "agent": "assessment_builder",
+      "userId": "E2118",
+      "demandId": "OPP-2007",
+      "triggeredBy": "E2118",
+      "status": "succeeded",
+      "startedAt": "@-19dT14:44:00.000Z",
+      "finishedAt": "@-19dT14:44:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j084",
+      "agent": "assessment_scorer",
+      "userId": "E2118",
+      "demandId": "OPP-2007",
+      "triggeredBy": "E2118",
+      "status": "succeeded",
+      "startedAt": "@-19dT14:44:00.000Z",
+      "finishedAt": "@-19dT14:44:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 75, \"gaps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j085",
+      "agent": "track_builder",
+      "userId": "E2118",
+      "demandId": "OPP-2007",
+      "triggeredBy": "mgr_110",
+      "status": "succeeded",
+      "startedAt": "@-18dT10:30:00.000Z",
+      "finishedAt": "@-18dT10:30:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+32d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j086",
+      "agent": "track_assigner",
+      "userId": "E2118",
+      "demandId": "OPP-2007",
+      "triggeredBy": "mgr_110",
+      "status": "succeeded",
+      "startedAt": "@-18dT10:30:00.000Z",
+      "finishedAt": "@-18dT10:30:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+32d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     },
+     {
+      "id": "run_j087",
+      "agent": "post_training_check",
+      "userId": "E2118",
+      "demandId": "OPP-2007",
+      "triggeredBy": "mgr_110",
+      "status": "succeeded",
+      "startedAt": "@-5dT10:43:00.000Z",
+      "finishedAt": "@-5dT10:43:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 83}",
+      "message": null
      }
     ]
    }
@@ -4664,7 +6171,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2159_1_jprwo",
+      "id": "plan_E2159_1_aio1z",
       "userId": "E2159",
       "weekNumber": 1,
       "title": "Study: Linux Administration",
@@ -4688,7 +6195,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2159_2_lpksq",
+      "id": "plan_E2159_2_vdgxr",
       "userId": "E2159",
       "weekNumber": 2,
       "title": "Use Linux Administration in real work",
@@ -4807,6 +6314,110 @@
       "reviewComment": "Checked the work and the notes. Meets the standard.",
       "reviewedAt": "@-7dT15:32:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j088",
+      "agent": "handoff",
+      "userId": "E2159",
+      "demandId": "OPP-2025",
+      "triggeredBy": "mgr_114",
+      "status": "succeeded",
+      "startedAt": "@-24dT09:15:00.000Z",
+      "finishedAt": "@-24dT09:15:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j089",
+      "agent": "assessment_builder",
+      "userId": "E2159",
+      "demandId": "OPP-2025",
+      "triggeredBy": "E2159",
+      "status": "succeeded",
+      "startedAt": "@-22dT14:50:00.000Z",
+      "finishedAt": "@-22dT14:50:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j090",
+      "agent": "assessment_scorer",
+      "userId": "E2159",
+      "demandId": "OPP-2025",
+      "triggeredBy": "E2159",
+      "status": "succeeded",
+      "startedAt": "@-22dT14:50:00.000Z",
+      "finishedAt": "@-22dT14:50:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 100, \"gaps\": 0}",
+      "message": null
+     },
+     {
+      "id": "run_j091",
+      "agent": "track_builder",
+      "userId": "E2159",
+      "demandId": "OPP-2025",
+      "triggeredBy": "mgr_114",
+      "status": "succeeded",
+      "startedAt": "@-21dT10:15:00.000Z",
+      "finishedAt": "@-21dT10:15:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 2, \"gaps\": 1, \"deadline\": \"{{+15d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j092",
+      "agent": "track_assigner",
+      "userId": "E2159",
+      "demandId": "OPP-2025",
+      "triggeredBy": "mgr_114",
+      "status": "succeeded",
+      "startedAt": "@-21dT10:15:00.000Z",
+      "finishedAt": "@-21dT10:15:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 2, \"deadline\": \"{{+15d}}\"}",
+      "output": "{\"steps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j093",
+      "agent": "post_training_check",
+      "userId": "E2159",
+      "demandId": "OPP-2025",
+      "triggeredBy": "mgr_114",
+      "status": "succeeded",
+      "startedAt": "@-5dT10:18:00.000Z",
+      "finishedAt": "@-5dT10:18:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 83}",
+      "message": null
+     }
     ]
    }
   },
@@ -4918,7 +6529,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2035_1_nl3qt",
+      "id": "plan_E2035_1_0rl9t",
       "userId": "E2035",
       "weekNumber": 1,
       "title": "Study: IoT Development",
@@ -4942,7 +6553,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2035_2_m5utk",
+      "id": "plan_E2035_2_x3fax",
       "userId": "E2035",
       "weekNumber": 2,
       "title": "Use IoT Development in real work",
@@ -4966,7 +6577,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2035_3_ym1ay",
+      "id": "plan_E2035_3_xwog4",
       "userId": "E2035",
       "weekNumber": 3,
       "title": "Study: C++",
@@ -4990,7 +6601,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2035_4_qvbdd",
+      "id": "plan_E2035_4_lb5gh",
       "userId": "E2035",
       "weekNumber": 4,
       "title": "Use C++ in real work",
@@ -5101,6 +6712,110 @@
       "reviewComment": "Checked the work and the notes. Meets the standard.",
       "reviewedAt": "@-7dT15:08:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j094",
+      "agent": "handoff",
+      "userId": "E2035",
+      "demandId": "OPP-2004",
+      "triggeredBy": "mgr_103",
+      "status": "succeeded",
+      "startedAt": "@-22dT09:09:00.000Z",
+      "finishedAt": "@-22dT09:09:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j095",
+      "agent": "assessment_builder",
+      "userId": "E2035",
+      "demandId": "OPP-2004",
+      "triggeredBy": "E2035",
+      "status": "succeeded",
+      "startedAt": "@-20dT14:34:00.000Z",
+      "finishedAt": "@-20dT14:34:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j096",
+      "agent": "assessment_scorer",
+      "userId": "E2035",
+      "demandId": "OPP-2004",
+      "triggeredBy": "E2035",
+      "status": "succeeded",
+      "startedAt": "@-20dT14:34:00.000Z",
+      "finishedAt": "@-20dT14:34:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j097",
+      "agent": "track_builder",
+      "userId": "E2035",
+      "demandId": "OPP-2004",
+      "triggeredBy": "mgr_103",
+      "status": "succeeded",
+      "startedAt": "@-19dT10:58:00.000Z",
+      "finishedAt": "@-19dT10:58:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+15d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j098",
+      "agent": "track_assigner",
+      "userId": "E2035",
+      "demandId": "OPP-2004",
+      "triggeredBy": "mgr_103",
+      "status": "succeeded",
+      "startedAt": "@-19dT10:58:00.000Z",
+      "finishedAt": "@-19dT10:58:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+15d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     },
+     {
+      "id": "run_j099",
+      "agent": "post_training_check",
+      "userId": "E2035",
+      "demandId": "OPP-2004",
+      "triggeredBy": "mgr_103",
+      "status": "succeeded",
+      "startedAt": "@-5dT10:08:00.000Z",
+      "finishedAt": "@-5dT10:08:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"readinessNow\": 100, \"readinessAtHandoff\": 83}",
+      "message": null
+     }
     ]
    }
   },
@@ -5207,7 +6922,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2299_1_gr8qb",
+      "id": "plan_E2299_1_ds53k",
       "userId": "E2299",
       "weekNumber": 1,
       "title": "Study: Informatica",
@@ -5231,7 +6946,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2299_2_sc33b",
+      "id": "plan_E2299_2_2se4o",
       "userId": "E2299",
       "weekNumber": 2,
       "title": "Use Informatica in real work",
@@ -5255,7 +6970,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2299_3_ateyt",
+      "id": "plan_E2299_3_ebv36",
       "userId": "E2299",
       "weekNumber": 3,
       "title": "Study: ETL Development",
@@ -5279,7 +6994,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2299_4_cve9g",
+      "id": "plan_E2299_4_optrr",
       "userId": "E2299",
       "weekNumber": 4,
       "title": "Use ETL Development in real work",
@@ -5383,6 +7098,93 @@
       "reviewedBy": "mgr_125",
       "reviewComment": "Checked the work and the notes. Meets the standard.",
       "reviewedAt": "@-5dT15:48:00.000Z"
+     }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j100",
+      "agent": "handoff",
+      "userId": "E2299",
+      "demandId": "OPP-2009",
+      "triggeredBy": "mgr_125",
+      "status": "succeeded",
+      "startedAt": "@-19dT09:26:00.000Z",
+      "finishedAt": "@-19dT09:26:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j101",
+      "agent": "assessment_builder",
+      "userId": "E2299",
+      "demandId": "OPP-2009",
+      "triggeredBy": "E2299",
+      "status": "succeeded",
+      "startedAt": "@-17dT14:03:00.000Z",
+      "finishedAt": "@-17dT14:03:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j102",
+      "agent": "assessment_scorer",
+      "userId": "E2299",
+      "demandId": "OPP-2009",
+      "triggeredBy": "E2299",
+      "status": "succeeded",
+      "startedAt": "@-17dT14:03:00.000Z",
+      "finishedAt": "@-17dT14:03:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 88, \"gaps\": 1}",
+      "message": null
+     },
+     {
+      "id": "run_j103",
+      "agent": "track_builder",
+      "userId": "E2299",
+      "demandId": "OPP-2009",
+      "triggeredBy": "mgr_125",
+      "status": "succeeded",
+      "startedAt": "@-16dT10:53:00.000Z",
+      "finishedAt": "@-16dT10:53:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+16d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j104",
+      "agent": "track_assigner",
+      "userId": "E2299",
+      "demandId": "OPP-2009",
+      "triggeredBy": "mgr_125",
+      "status": "succeeded",
+      "startedAt": "@-16dT10:53:00.000Z",
+      "finishedAt": "@-16dT10:53:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+16d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
      }
     ]
    }
@@ -5504,7 +7306,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2124_1_1hc2f",
+      "id": "plan_E2124_1_6i1dt",
       "userId": "E2124",
       "weekNumber": 1,
       "title": "Study: Agile",
@@ -5528,7 +7330,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2124_2_qdcrw",
+      "id": "plan_E2124_2_gyrt3",
       "userId": "E2124",
       "weekNumber": 2,
       "title": "Use Agile in real work",
@@ -5552,7 +7354,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2124_3_e73rp",
+      "id": "plan_E2124_3_73pd5",
       "userId": "E2124",
       "weekNumber": 3,
       "title": "Study: Jira",
@@ -5576,7 +7378,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2124_4_cxlkh",
+      "id": "plan_E2124_4_1sorr",
       "userId": "E2124",
       "weekNumber": 4,
       "title": "Use Jira in real work",
@@ -5739,6 +7541,93 @@
       "reviewComment": "Good, specific work. Approved.",
       "reviewedAt": "@-5dT15:16:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j105",
+      "agent": "handoff",
+      "userId": "E2124",
+      "demandId": "OPP-2014",
+      "triggeredBy": "mgr_111",
+      "status": "succeeded",
+      "startedAt": "@-22dT09:33:00.000Z",
+      "finishedAt": "@-22dT09:33:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 2, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j106",
+      "agent": "assessment_builder",
+      "userId": "E2124",
+      "demandId": "OPP-2014",
+      "triggeredBy": "E2124",
+      "status": "succeeded",
+      "startedAt": "@-20dT14:17:00.000Z",
+      "finishedAt": "@-20dT14:17:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j107",
+      "agent": "assessment_scorer",
+      "userId": "E2124",
+      "demandId": "OPP-2014",
+      "triggeredBy": "E2124",
+      "status": "succeeded",
+      "startedAt": "@-20dT14:17:00.000Z",
+      "finishedAt": "@-20dT14:17:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j108",
+      "agent": "track_builder",
+      "userId": "E2124",
+      "demandId": "OPP-2014",
+      "triggeredBy": "mgr_111",
+      "status": "succeeded",
+      "startedAt": "@-19dT10:08:00.000Z",
+      "finishedAt": "@-19dT10:08:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+21d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j109",
+      "agent": "track_assigner",
+      "userId": "E2124",
+      "demandId": "OPP-2014",
+      "triggeredBy": "mgr_111",
+      "status": "succeeded",
+      "startedAt": "@-19dT10:08:00.000Z",
+      "finishedAt": "@-19dT10:08:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+21d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     }
     ]
    }
   },
@@ -5845,7 +7734,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2295_1_1n0cj",
+      "id": "plan_E2295_1_b1tl5",
       "userId": "E2295",
       "weekNumber": 1,
       "title": "Study: Apache Airflow",
@@ -5869,7 +7758,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2295_2_uj73q",
+      "id": "plan_E2295_2_q8o2i",
       "userId": "E2295",
       "weekNumber": 2,
       "title": "Use Apache Airflow in real work",
@@ -5893,7 +7782,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2295_3_nkhhr",
+      "id": "plan_E2295_3_i7777",
       "userId": "E2295",
       "weekNumber": 3,
       "title": "Study: SQL",
@@ -5917,7 +7806,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2295_4_059cw",
+      "id": "plan_E2295_4_357j5",
       "userId": "E2295",
       "weekNumber": 4,
       "title": "Use SQL in real work",
@@ -5941,7 +7830,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2295_5_6rg2o",
+      "id": "plan_E2295_5_0rxz6",
       "userId": "E2295",
       "weekNumber": 5,
       "title": "Study: Snowflake",
@@ -5965,7 +7854,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2295_6_vybfy",
+      "id": "plan_E2295_6_6q0yo",
       "userId": "E2295",
       "weekNumber": 6,
       "title": "Use Snowflake in real work",
@@ -6084,6 +7973,93 @@
       "reviewComment": "Checked the work and the notes. Meets the standard.",
       "reviewedAt": "@-5dT15:55:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j110",
+      "agent": "handoff",
+      "userId": "E2295",
+      "demandId": "OPP-2018",
+      "triggeredBy": "mgr_124",
+      "status": "succeeded",
+      "startedAt": "@-21dT09:01:00.000Z",
+      "finishedAt": "@-21dT09:01:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j111",
+      "agent": "assessment_builder",
+      "userId": "E2295",
+      "demandId": "OPP-2018",
+      "triggeredBy": "E2295",
+      "status": "succeeded",
+      "startedAt": "@-19dT14:08:00.000Z",
+      "finishedAt": "@-19dT14:08:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j112",
+      "agent": "assessment_scorer",
+      "userId": "E2295",
+      "demandId": "OPP-2018",
+      "triggeredBy": "E2295",
+      "status": "succeeded",
+      "startedAt": "@-19dT14:08:00.000Z",
+      "finishedAt": "@-19dT14:08:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 3}",
+      "message": null
+     },
+     {
+      "id": "run_j113",
+      "agent": "track_builder",
+      "userId": "E2295",
+      "demandId": "OPP-2018",
+      "triggeredBy": "mgr_124",
+      "status": "succeeded",
+      "startedAt": "@-18dT10:32:00.000Z",
+      "finishedAt": "@-18dT10:32:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 6, \"gaps\": 3, \"deadline\": \"{{+25d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j114",
+      "agent": "track_assigner",
+      "userId": "E2295",
+      "demandId": "OPP-2018",
+      "triggeredBy": "mgr_124",
+      "status": "succeeded",
+      "startedAt": "@-18dT10:32:00.000Z",
+      "finishedAt": "@-18dT10:32:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 6, \"deadline\": \"{{+25d}}\"}",
+      "output": "{\"steps\": 6}",
+      "message": null
+     }
     ]
    }
   },
@@ -6197,7 +8173,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2007_1_vl781",
+      "id": "plan_E2007_1_lt2i6",
       "userId": "E2007",
       "weekNumber": 1,
       "title": "Study: Docker",
@@ -6221,7 +8197,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2007_2_8dasw",
+      "id": "plan_E2007_2_canc8",
       "userId": "E2007",
       "weekNumber": 2,
       "title": "Use Docker in real work",
@@ -6245,7 +8221,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2007_3_27m9b",
+      "id": "plan_E2007_3_t5jkx",
       "userId": "E2007",
       "weekNumber": 3,
       "title": "Study: Django",
@@ -6269,7 +8245,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2007_4_95xae",
+      "id": "plan_E2007_4_zc12b",
       "userId": "E2007",
       "weekNumber": 4,
       "title": "Use Django in real work",
@@ -6293,7 +8269,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2007_5_8llvy",
+      "id": "plan_E2007_5_nk8iw",
       "userId": "E2007",
       "weekNumber": 5,
       "title": "Study: REST APIs",
@@ -6317,7 +8293,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2007_6_vc8n5",
+      "id": "plan_E2007_6_jxyif",
       "userId": "E2007",
       "weekNumber": 6,
       "title": "Use REST APIs in real work",
@@ -6341,7 +8317,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2007_7_qqh5p",
+      "id": "plan_E2007_7_6g9de",
       "userId": "E2007",
       "weekNumber": 7,
       "title": "Study: Redis",
@@ -6365,7 +8341,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2007_8_suryb",
+      "id": "plan_E2007_8_0dfuc",
       "userId": "E2007",
       "weekNumber": 8,
       "title": "Use Redis in real work",
@@ -6492,6 +8468,93 @@
       "reviewComment": "Good, specific work. Approved.",
       "reviewedAt": "@-5dT15:47:00.000Z"
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j115",
+      "agent": "handoff",
+      "userId": "E2007",
+      "demandId": "OPP-2020",
+      "triggeredBy": "mgr_101",
+      "status": "succeeded",
+      "startedAt": "@-20dT09:30:00.000Z",
+      "finishedAt": "@-20dT09:30:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j116",
+      "agent": "assessment_builder",
+      "userId": "E2007",
+      "demandId": "OPP-2020",
+      "triggeredBy": "E2007",
+      "status": "succeeded",
+      "startedAt": "@-18dT14:20:00.000Z",
+      "finishedAt": "@-18dT14:20:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j117",
+      "agent": "assessment_scorer",
+      "userId": "E2007",
+      "demandId": "OPP-2020",
+      "triggeredBy": "E2007",
+      "status": "succeeded",
+      "startedAt": "@-18dT14:20:00.000Z",
+      "finishedAt": "@-18dT14:20:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 38, \"gaps\": 4}",
+      "message": null
+     },
+     {
+      "id": "run_j118",
+      "agent": "track_builder",
+      "userId": "E2007",
+      "demandId": "OPP-2020",
+      "triggeredBy": "mgr_101",
+      "status": "succeeded",
+      "startedAt": "@-17dT10:52:00.000Z",
+      "finishedAt": "@-17dT10:52:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 8, \"gaps\": 4, \"deadline\": \"{{+28d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j119",
+      "agent": "track_assigner",
+      "userId": "E2007",
+      "demandId": "OPP-2020",
+      "triggeredBy": "mgr_101",
+      "status": "succeeded",
+      "startedAt": "@-17dT10:52:00.000Z",
+      "finishedAt": "@-17dT10:52:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 8, \"deadline\": \"{{+28d}}\"}",
+      "output": "{\"steps\": 8}",
+      "message": null
+     }
     ]
    }
   },
@@ -6605,7 +8668,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2137_1_50c0k",
+      "id": "plan_E2137_1_6zurv",
       "userId": "E2137",
       "weekNumber": 1,
       "title": "Study: Cucumber & BDD",
@@ -6629,7 +8692,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2137_2_pl21w",
+      "id": "plan_E2137_2_r73ax",
       "userId": "E2137",
       "weekNumber": 2,
       "title": "Use Cucumber & BDD in real work",
@@ -6653,7 +8716,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2137_3_rj335",
+      "id": "plan_E2137_3_re35p",
       "userId": "E2137",
       "weekNumber": 3,
       "title": "Study: Java",
@@ -6677,7 +8740,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2137_4_yq8v0",
+      "id": "plan_E2137_4_28zk2",
       "userId": "E2137",
       "weekNumber": 4,
       "title": "Use Java in real work",
@@ -6775,7 +8838,94 @@
       "lastUpdated": "@-71d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j120",
+      "agent": "handoff",
+      "userId": "E2137",
+      "demandId": "OPP-2027",
+      "triggeredBy": "mgr_112",
+      "status": "succeeded",
+      "startedAt": "@-14dT09:06:00.000Z",
+      "finishedAt": "@-14dT09:06:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j121",
+      "agent": "assessment_builder",
+      "userId": "E2137",
+      "demandId": "OPP-2027",
+      "triggeredBy": "E2137",
+      "status": "succeeded",
+      "startedAt": "@-12dT14:50:00.000Z",
+      "finishedAt": "@-12dT14:50:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j122",
+      "agent": "assessment_scorer",
+      "userId": "E2137",
+      "demandId": "OPP-2027",
+      "triggeredBy": "E2137",
+      "status": "succeeded",
+      "startedAt": "@-12dT14:50:00.000Z",
+      "finishedAt": "@-12dT14:50:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j123",
+      "agent": "track_builder",
+      "userId": "E2137",
+      "demandId": "OPP-2027",
+      "triggeredBy": "mgr_112",
+      "status": "succeeded",
+      "startedAt": "@-11dT10:09:00.000Z",
+      "finishedAt": "@-11dT10:09:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+23d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j124",
+      "agent": "track_assigner",
+      "userId": "E2137",
+      "demandId": "OPP-2027",
+      "triggeredBy": "mgr_112",
+      "status": "succeeded",
+      "startedAt": "@-11dT10:09:00.000Z",
+      "finishedAt": "@-11dT10:09:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+23d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     }
+    ]
    }
   },
   "E2319": {
@@ -6895,7 +9045,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2319_1_nwc20",
+      "id": "plan_E2319_1_972hs",
       "userId": "E2319",
       "weekNumber": 1,
       "title": "Study: Stakeholder Management",
@@ -6919,7 +9069,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2319_2_3v55e",
+      "id": "plan_E2319_2_eut9b",
       "userId": "E2319",
       "weekNumber": 2,
       "title": "Use Stakeholder Management in real work",
@@ -6943,7 +9093,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2319_3_gpfy9",
+      "id": "plan_E2319_3_86tlf",
       "userId": "E2319",
       "weekNumber": 3,
       "title": "Study: Product Management",
@@ -6967,7 +9117,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2319_4_6v2ij",
+      "id": "plan_E2319_4_1m31i",
       "userId": "E2319",
       "weekNumber": 4,
       "title": "Use Product Management in real work",
@@ -7088,6 +9238,93 @@
       "reviewComment": null,
       "reviewedAt": null
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j125",
+      "agent": "handoff",
+      "userId": "E2319",
+      "demandId": "OPP-2032",
+      "triggeredBy": "mgr_133",
+      "status": "succeeded",
+      "startedAt": "@-13dT09:17:00.000Z",
+      "finishedAt": "@-13dT09:17:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j126",
+      "agent": "assessment_builder",
+      "userId": "E2319",
+      "demandId": "OPP-2032",
+      "triggeredBy": "E2319",
+      "status": "succeeded",
+      "startedAt": "@-11dT14:21:00.000Z",
+      "finishedAt": "@-11dT14:21:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j127",
+      "agent": "assessment_scorer",
+      "userId": "E2319",
+      "demandId": "OPP-2032",
+      "triggeredBy": "E2319",
+      "status": "succeeded",
+      "startedAt": "@-11dT14:21:00.000Z",
+      "finishedAt": "@-11dT14:21:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 75, \"gaps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j128",
+      "agent": "track_builder",
+      "userId": "E2319",
+      "demandId": "OPP-2032",
+      "triggeredBy": "mgr_133",
+      "status": "succeeded",
+      "startedAt": "@-10dT10:49:00.000Z",
+      "finishedAt": "@-10dT10:49:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+35d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j129",
+      "agent": "track_assigner",
+      "userId": "E2319",
+      "demandId": "OPP-2032",
+      "triggeredBy": "mgr_133",
+      "status": "succeeded",
+      "startedAt": "@-10dT10:49:00.000Z",
+      "finishedAt": "@-10dT10:49:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+35d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     }
     ]
    }
   },
@@ -7194,7 +9431,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2151_1_i6oli",
+      "id": "plan_E2151_1_ndcaq",
       "userId": "E2151",
       "weekNumber": 1,
       "title": "Study: API Management",
@@ -7218,7 +9455,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2151_2_inqjo",
+      "id": "plan_E2151_2_6yj1j",
       "userId": "E2151",
       "weekNumber": 2,
       "title": "Use API Management in real work",
@@ -7308,7 +9545,94 @@
       "lastUpdated": "@-80d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j130",
+      "agent": "handoff",
+      "userId": "E2151",
+      "demandId": "OPP-2005",
+      "triggeredBy": "mgr_113",
+      "status": "succeeded",
+      "startedAt": "@-12dT09:01:00.000Z",
+      "finishedAt": "@-12dT09:01:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j131",
+      "agent": "assessment_builder",
+      "userId": "E2151",
+      "demandId": "OPP-2005",
+      "triggeredBy": "E2151",
+      "status": "succeeded",
+      "startedAt": "@-10dT14:59:00.000Z",
+      "finishedAt": "@-10dT14:59:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j132",
+      "agent": "assessment_scorer",
+      "userId": "E2151",
+      "demandId": "OPP-2005",
+      "triggeredBy": "E2151",
+      "status": "succeeded",
+      "startedAt": "@-10dT14:59:00.000Z",
+      "finishedAt": "@-10dT14:59:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 88, \"gaps\": 1}",
+      "message": null
+     },
+     {
+      "id": "run_j133",
+      "agent": "track_builder",
+      "userId": "E2151",
+      "demandId": "OPP-2005",
+      "triggeredBy": "mgr_113",
+      "status": "succeeded",
+      "startedAt": "@-9dT10:17:00.000Z",
+      "finishedAt": "@-9dT10:17:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 2, \"gaps\": 1, \"deadline\": \"{{+18d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j134",
+      "agent": "track_assigner",
+      "userId": "E2151",
+      "demandId": "OPP-2005",
+      "triggeredBy": "mgr_113",
+      "status": "succeeded",
+      "startedAt": "@-9dT10:17:00.000Z",
+      "finishedAt": "@-9dT10:17:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 2, \"deadline\": \"{{+18d}}\"}",
+      "output": "{\"steps\": 2}",
+      "message": null
+     }
+    ]
    }
   },
   "E2174": {
@@ -7435,7 +9759,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2174_1_9r9od",
+      "id": "plan_E2174_1_4ts8m",
       "userId": "E2174",
       "weekNumber": 1,
       "title": "Study: JavaScript",
@@ -7459,7 +9783,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2174_2_5hf4w",
+      "id": "plan_E2174_2_5nbdl",
       "userId": "E2174",
       "weekNumber": 2,
       "title": "Use JavaScript in real work",
@@ -7483,7 +9807,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2174_3_x3drp",
+      "id": "plan_E2174_3_hr786",
       "userId": "E2174",
       "weekNumber": 3,
       "title": "Study: Redux",
@@ -7507,7 +9831,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2174_4_olu86",
+      "id": "plan_E2174_4_tqhn7",
       "userId": "E2174",
       "weekNumber": 4,
       "title": "Use Redux in real work",
@@ -7636,6 +9960,93 @@
       "reviewComment": null,
       "reviewedAt": null
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j135",
+      "agent": "handoff",
+      "userId": "E2174",
+      "demandId": "OPP-2013",
+      "triggeredBy": "mgr_115",
+      "status": "succeeded",
+      "startedAt": "@-18dT09:13:00.000Z",
+      "finishedAt": "@-18dT09:13:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j136",
+      "agent": "assessment_builder",
+      "userId": "E2174",
+      "demandId": "OPP-2013",
+      "triggeredBy": "E2174",
+      "status": "succeeded",
+      "startedAt": "@-16dT14:51:00.000Z",
+      "finishedAt": "@-16dT14:51:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j137",
+      "agent": "assessment_scorer",
+      "userId": "E2174",
+      "demandId": "OPP-2013",
+      "triggeredBy": "E2174",
+      "status": "succeeded",
+      "startedAt": "@-16dT14:51:00.000Z",
+      "finishedAt": "@-16dT14:51:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 88, \"gaps\": 1}",
+      "message": null
+     },
+     {
+      "id": "run_j138",
+      "agent": "track_builder",
+      "userId": "E2174",
+      "demandId": "OPP-2013",
+      "triggeredBy": "mgr_115",
+      "status": "succeeded",
+      "startedAt": "@-15dT10:33:00.000Z",
+      "finishedAt": "@-15dT10:33:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+21d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j139",
+      "agent": "track_assigner",
+      "userId": "E2174",
+      "demandId": "OPP-2013",
+      "triggeredBy": "mgr_115",
+      "status": "succeeded",
+      "startedAt": "@-15dT10:33:00.000Z",
+      "finishedAt": "@-15dT10:33:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+21d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     }
     ]
    }
   },
@@ -7763,7 +10174,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2206_1_xu88g",
+      "id": "plan_E2206_1_fmejp",
       "userId": "E2206",
       "weekNumber": 1,
       "title": "Study: Apache Kafka",
@@ -7787,7 +10198,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2206_2_4ctqg",
+      "id": "plan_E2206_2_43xeb",
       "userId": "E2206",
       "weekNumber": 2,
       "title": "Use Apache Kafka in real work",
@@ -7811,7 +10222,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2206_3_r6ml7",
+      "id": "plan_E2206_3_o0gkg",
       "userId": "E2206",
       "weekNumber": 3,
       "title": "Study: Python",
@@ -7835,7 +10246,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2206_4_70vcr",
+      "id": "plan_E2206_4_tkgv0",
       "userId": "E2206",
       "weekNumber": 4,
       "title": "Use Python in real work",
@@ -7964,6 +10375,93 @@
       "reviewComment": null,
       "reviewedAt": null
      }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j140",
+      "agent": "handoff",
+      "userId": "E2206",
+      "demandId": "OPP-2022",
+      "triggeredBy": "mgr_124",
+      "status": "succeeded",
+      "startedAt": "@-13dT09:59:00.000Z",
+      "finishedAt": "@-13dT09:59:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j141",
+      "agent": "assessment_builder",
+      "userId": "E2206",
+      "demandId": "OPP-2022",
+      "triggeredBy": "E2206",
+      "status": "succeeded",
+      "startedAt": "@-11dT14:46:00.000Z",
+      "finishedAt": "@-11dT14:46:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j142",
+      "agent": "assessment_scorer",
+      "userId": "E2206",
+      "demandId": "OPP-2022",
+      "triggeredBy": "E2206",
+      "status": "succeeded",
+      "startedAt": "@-11dT14:46:00.000Z",
+      "finishedAt": "@-11dT14:46:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j143",
+      "agent": "track_builder",
+      "userId": "E2206",
+      "demandId": "OPP-2022",
+      "triggeredBy": "mgr_124",
+      "status": "succeeded",
+      "startedAt": "@-10dT10:14:00.000Z",
+      "finishedAt": "@-10dT10:14:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+31d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j144",
+      "agent": "track_assigner",
+      "userId": "E2206",
+      "demandId": "OPP-2022",
+      "triggeredBy": "mgr_124",
+      "status": "succeeded",
+      "startedAt": "@-10dT10:14:00.000Z",
+      "finishedAt": "@-10dT10:14:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+31d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     }
     ]
    }
   },
@@ -8077,7 +10575,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2011_1_awn61",
+      "id": "plan_E2011_1_cylhh",
       "userId": "E2011",
       "weekNumber": 1,
       "title": "Study: Kubernetes",
@@ -8101,7 +10599,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2011_2_gans7",
+      "id": "plan_E2011_2_nwskm",
       "userId": "E2011",
       "weekNumber": 2,
       "title": "Use Kubernetes in real work",
@@ -8125,7 +10623,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2011_3_qm43y",
+      "id": "plan_E2011_3_zi1c8",
       "userId": "E2011",
       "weekNumber": 3,
       "title": "Study: Hibernate",
@@ -8149,7 +10647,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2011_4_jfor8",
+      "id": "plan_E2011_4_mv4wb",
       "userId": "E2011",
       "weekNumber": 4,
       "title": "Use Hibernate in real work",
@@ -8173,7 +10671,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2011_5_9rkra",
+      "id": "plan_E2011_5_hgyqb",
       "userId": "E2011",
       "weekNumber": 5,
       "title": "Study: JUnit & Mockito",
@@ -8197,7 +10695,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2011_6_onjpd",
+      "id": "plan_E2011_6_92vlm",
       "userId": "E2011",
       "weekNumber": 6,
       "title": "Use JUnit & Mockito in real work",
@@ -8295,7 +10793,94 @@
       "lastUpdated": "@-78d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j145",
+      "agent": "handoff",
+      "userId": "E2011",
+      "demandId": "OPP-2002",
+      "triggeredBy": "mgr_102",
+      "status": "succeeded",
+      "startedAt": "@-18dT09:32:00.000Z",
+      "finishedAt": "@-18dT09:32:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j146",
+      "agent": "assessment_builder",
+      "userId": "E2011",
+      "demandId": "OPP-2002",
+      "triggeredBy": "E2011",
+      "status": "succeeded",
+      "startedAt": "@-16dT14:36:00.000Z",
+      "finishedAt": "@-16dT14:36:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j147",
+      "agent": "assessment_scorer",
+      "userId": "E2011",
+      "demandId": "OPP-2002",
+      "triggeredBy": "E2011",
+      "status": "succeeded",
+      "startedAt": "@-16dT14:36:00.000Z",
+      "finishedAt": "@-16dT14:36:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 50, \"gaps\": 3}",
+      "message": null
+     },
+     {
+      "id": "run_j148",
+      "agent": "track_builder",
+      "userId": "E2011",
+      "demandId": "OPP-2002",
+      "triggeredBy": "mgr_102",
+      "status": "succeeded",
+      "startedAt": "@-15dT10:22:00.000Z",
+      "finishedAt": "@-15dT10:22:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 6, \"gaps\": 3, \"deadline\": \"{{+12d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j149",
+      "agent": "track_assigner",
+      "userId": "E2011",
+      "demandId": "OPP-2002",
+      "triggeredBy": "mgr_102",
+      "status": "succeeded",
+      "startedAt": "@-15dT10:22:00.000Z",
+      "finishedAt": "@-15dT10:22:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 6, \"deadline\": \"{{+12d}}\"}",
+      "output": "{\"steps\": 6}",
+      "message": null
+     }
+    ]
    }
   },
   "E2287": {
@@ -8408,7 +10993,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2287_1_h4aq5",
+      "id": "plan_E2287_1_lk8aj",
       "userId": "E2287",
       "weekNumber": 1,
       "title": "Study: Platform Engineering",
@@ -8432,7 +11017,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2287_2_g9462",
+      "id": "plan_E2287_2_1c92k",
       "userId": "E2287",
       "weekNumber": 2,
       "title": "Use Platform Engineering in real work",
@@ -8456,7 +11041,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2287_3_g3b9y",
+      "id": "plan_E2287_3_m81i4",
       "userId": "E2287",
       "weekNumber": 3,
       "title": "Study: Docker",
@@ -8480,7 +11065,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2287_4_1lmgk",
+      "id": "plan_E2287_4_vba1u",
       "userId": "E2287",
       "weekNumber": 4,
       "title": "Use Docker in real work",
@@ -8578,7 +11163,94 @@
       "lastUpdated": "@-16d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j150",
+      "agent": "handoff",
+      "userId": "E2287",
+      "demandId": "OPP-2033",
+      "triggeredBy": "mgr_121",
+      "status": "succeeded",
+      "startedAt": "@-11dT09:19:00.000Z",
+      "finishedAt": "@-11dT09:19:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 2, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j151",
+      "agent": "assessment_builder",
+      "userId": "E2287",
+      "demandId": "OPP-2033",
+      "triggeredBy": "E2287",
+      "status": "succeeded",
+      "startedAt": "@-9dT14:35:00.000Z",
+      "finishedAt": "@-9dT14:35:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j152",
+      "agent": "assessment_scorer",
+      "userId": "E2287",
+      "demandId": "OPP-2033",
+      "triggeredBy": "E2287",
+      "status": "succeeded",
+      "startedAt": "@-9dT14:35:00.000Z",
+      "finishedAt": "@-9dT14:35:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 2}",
+      "message": null
+     },
+     {
+      "id": "run_j153",
+      "agent": "track_builder",
+      "userId": "E2287",
+      "demandId": "OPP-2033",
+      "triggeredBy": "mgr_121",
+      "status": "succeeded",
+      "startedAt": "@-8dT10:52:00.000Z",
+      "finishedAt": "@-8dT10:52:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 4, \"gaps\": 2, \"deadline\": \"{{+36d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j154",
+      "agent": "track_assigner",
+      "userId": "E2287",
+      "demandId": "OPP-2033",
+      "triggeredBy": "mgr_121",
+      "status": "succeeded",
+      "startedAt": "@-8dT10:52:00.000Z",
+      "finishedAt": "@-8dT10:52:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 4, \"deadline\": \"{{+36d}}\"}",
+      "output": "{\"steps\": 4}",
+      "message": null
+     }
+    ]
    }
   },
   "E2065": {
@@ -8684,7 +11356,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2065_1_3ti0k",
+      "id": "plan_E2065_1_df5al",
       "userId": "E2065",
       "weekNumber": 1,
       "title": "Study: Linux Administration",
@@ -8708,7 +11380,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2065_2_lmmjc",
+      "id": "plan_E2065_2_o260w",
       "userId": "E2065",
       "weekNumber": 2,
       "title": "Use Linux Administration in real work",
@@ -8812,6 +11484,93 @@
       "reviewedBy": null,
       "reviewComment": null,
       "reviewedAt": null
+     }
+    ],
+    "agent_runs": [
+     {
+      "id": "run_j155",
+      "agent": "handoff",
+      "userId": "E2065",
+      "demandId": "OPP-2016",
+      "triggeredBy": "mgr_106",
+      "status": "succeeded",
+      "startedAt": "@-14dT09:35:00.000Z",
+      "finishedAt": "@-14dT09:35:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j156",
+      "agent": "assessment_builder",
+      "userId": "E2065",
+      "demandId": "OPP-2016",
+      "triggeredBy": "E2065",
+      "status": "succeeded",
+      "startedAt": "@-12dT14:52:00.000Z",
+      "finishedAt": "@-12dT14:52:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j157",
+      "agent": "assessment_scorer",
+      "userId": "E2065",
+      "demandId": "OPP-2016",
+      "triggeredBy": "E2065",
+      "status": "succeeded",
+      "startedAt": "@-12dT14:52:00.000Z",
+      "finishedAt": "@-12dT14:52:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 100, \"gaps\": 0}",
+      "message": null
+     },
+     {
+      "id": "run_j158",
+      "agent": "track_builder",
+      "userId": "E2065",
+      "demandId": "OPP-2016",
+      "triggeredBy": "mgr_106",
+      "status": "succeeded",
+      "startedAt": "@-11dT10:32:00.000Z",
+      "finishedAt": "@-11dT10:32:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"steps\": 2, \"gaps\": 1, \"deadline\": \"{{+23d}}\"}",
+      "message": null
+     },
+     {
+      "id": "run_j159",
+      "agent": "track_assigner",
+      "userId": "E2065",
+      "demandId": "OPP-2016",
+      "triggeredBy": "mgr_106",
+      "status": "succeeded",
+      "startedAt": "@-11dT10:32:00.000Z",
+      "finishedAt": "@-11dT10:32:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{\"steps\": 2, \"deadline\": \"{{+23d}}\"}",
+      "output": "{\"steps\": 2}",
+      "message": null
      }
     ]
    }
@@ -9047,7 +11806,60 @@
       "lastUpdated": "@-70d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j160",
+      "agent": "handoff",
+      "userId": "E2302",
+      "demandId": "OPP-2030",
+      "triggeredBy": "mgr_126",
+      "status": "succeeded",
+      "startedAt": "@-5dT09:12:00.000Z",
+      "finishedAt": "@-5dT09:12:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j161",
+      "agent": "assessment_builder",
+      "userId": "E2302",
+      "demandId": "OPP-2030",
+      "triggeredBy": "E2302",
+      "status": "succeeded",
+      "startedAt": "@-3dT14:47:00.000Z",
+      "finishedAt": "@-3dT14:47:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j162",
+      "agent": "assessment_scorer",
+      "userId": "E2302",
+      "demandId": "OPP-2030",
+      "triggeredBy": "E2302",
+      "status": "succeeded",
+      "startedAt": "@-3dT14:47:00.000Z",
+      "finishedAt": "@-3dT14:47:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 100, \"gaps\": 0}",
+      "message": null
+     }
+    ]
    }
   },
   "E2122": {
@@ -9266,7 +12078,60 @@
       "lastUpdated": "@-57d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j163",
+      "agent": "handoff",
+      "userId": "E2122",
+      "demandId": "OPP-2012",
+      "triggeredBy": "mgr_110",
+      "status": "succeeded",
+      "startedAt": "@-5dT09:58:00.000Z",
+      "finishedAt": "@-5dT09:58:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 2, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j164",
+      "agent": "assessment_builder",
+      "userId": "E2122",
+      "demandId": "OPP-2012",
+      "triggeredBy": "E2122",
+      "status": "succeeded",
+      "startedAt": "@-3dT14:39:00.000Z",
+      "finishedAt": "@-3dT14:39:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j165",
+      "agent": "assessment_scorer",
+      "userId": "E2122",
+      "demandId": "OPP-2012",
+      "triggeredBy": "E2122",
+      "status": "succeeded",
+      "startedAt": "@-3dT14:39:00.000Z",
+      "finishedAt": "@-3dT14:39:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 50, \"gaps\": 3}",
+      "message": null
+     }
+    ]
    }
   },
   "E2189": {
@@ -9530,7 +12395,60 @@
       "lastUpdated": "@-67d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j166",
+      "agent": "handoff",
+      "userId": "E2189",
+      "demandId": "OPP-2015",
+      "triggeredBy": "mgr_120",
+      "status": "succeeded",
+      "startedAt": "@-8dT09:30:00.000Z",
+      "finishedAt": "@-8dT09:30:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j167",
+      "agent": "assessment_builder",
+      "userId": "E2189",
+      "demandId": "OPP-2015",
+      "triggeredBy": "E2189",
+      "status": "succeeded",
+      "startedAt": "@-6dT14:43:00.000Z",
+      "finishedAt": "@-6dT14:43:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j168",
+      "agent": "assessment_scorer",
+      "userId": "E2189",
+      "demandId": "OPP-2015",
+      "triggeredBy": "E2189",
+      "status": "succeeded",
+      "startedAt": "@-6dT14:43:00.000Z",
+      "finishedAt": "@-6dT14:43:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 2}",
+      "message": null
+     }
+    ]
    }
   },
   "E2169": {
@@ -9749,7 +12667,60 @@
       "lastUpdated": "@-51d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j169",
+      "agent": "handoff",
+      "userId": "E2169",
+      "demandId": "OPP-2019",
+      "triggeredBy": "mgr_114",
+      "status": "succeeded",
+      "startedAt": "@-5dT09:08:00.000Z",
+      "finishedAt": "@-5dT09:08:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 2, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j170",
+      "agent": "assessment_builder",
+      "userId": "E2169",
+      "demandId": "OPP-2019",
+      "triggeredBy": "E2169",
+      "status": "succeeded",
+      "startedAt": "@-3dT14:33:00.000Z",
+      "finishedAt": "@-3dT14:33:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j171",
+      "agent": "assessment_scorer",
+      "userId": "E2169",
+      "demandId": "OPP-2019",
+      "triggeredBy": "E2169",
+      "status": "succeeded",
+      "startedAt": "@-3dT14:33:00.000Z",
+      "finishedAt": "@-3dT14:33:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 88, \"gaps\": 1}",
+      "message": null
+     }
+    ]
    }
   },
   "E2269": {
@@ -10022,7 +12993,60 @@
       "lastUpdated": "@-21d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j172",
+      "agent": "handoff",
+      "userId": "E2269",
+      "demandId": "OPP-2031",
+      "triggeredBy": "mgr_116",
+      "status": "succeeded",
+      "startedAt": "@-7dT09:41:00.000Z",
+      "finishedAt": "@-7dT09:41:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 2, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j173",
+      "agent": "assessment_builder",
+      "userId": "E2269",
+      "demandId": "OPP-2031",
+      "triggeredBy": "E2269",
+      "status": "succeeded",
+      "startedAt": "@-5dT14:43:00.000Z",
+      "finishedAt": "@-5dT14:43:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j174",
+      "agent": "assessment_scorer",
+      "userId": "E2269",
+      "demandId": "OPP-2031",
+      "triggeredBy": "E2269",
+      "status": "succeeded",
+      "startedAt": "@-5dT14:43:00.000Z",
+      "finishedAt": "@-5dT14:43:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 75, \"gaps\": 2}",
+      "message": null
+     }
+    ]
    }
   },
   "E2027": {
@@ -10265,7 +13289,60 @@
       "lastUpdated": "@-45d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j175",
+      "agent": "handoff",
+      "userId": "E2027",
+      "demandId": "OPP-2011",
+      "triggeredBy": "mgr_103",
+      "status": "succeeded",
+      "startedAt": "@-6dT09:53:00.000Z",
+      "finishedAt": "@-6dT09:53:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 2, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j176",
+      "agent": "assessment_builder",
+      "userId": "E2027",
+      "demandId": "OPP-2011",
+      "triggeredBy": "E2027",
+      "status": "succeeded",
+      "startedAt": "@-4dT14:13:00.000Z",
+      "finishedAt": "@-4dT14:13:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j177",
+      "agent": "assessment_scorer",
+      "userId": "E2027",
+      "demandId": "OPP-2011",
+      "triggeredBy": "E2027",
+      "status": "succeeded",
+      "startedAt": "@-4dT14:13:00.000Z",
+      "finishedAt": "@-4dT14:13:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 2}",
+      "message": null
+     }
+    ]
    }
   },
   "E2180": {
@@ -10459,7 +13536,60 @@
       "lastUpdated": "@-46d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j178",
+      "agent": "handoff",
+      "userId": "E2180",
+      "demandId": "OPP-2028",
+      "triggeredBy": "mgr_118",
+      "status": "succeeded",
+      "startedAt": "@-5dT09:37:00.000Z",
+      "finishedAt": "@-5dT09:37:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 2, \"interviewPassed\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j179",
+      "agent": "assessment_builder",
+      "userId": "E2180",
+      "demandId": "OPP-2028",
+      "triggeredBy": "E2180",
+      "status": "succeeded",
+      "startedAt": "@-3dT14:45:00.000Z",
+      "finishedAt": "@-3dT14:45:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{\"mode\": \"project_hiring\"}",
+      "output": "{\"multipleChoice\": 8, \"spoken\": 3, \"practical\": false}",
+      "message": null
+     },
+     {
+      "id": "run_j180",
+      "agent": "assessment_scorer",
+      "userId": "E2180",
+      "demandId": "OPP-2028",
+      "triggeredBy": "E2180",
+      "status": "succeeded",
+      "startedAt": "@-3dT14:45:00.000Z",
+      "finishedAt": "@-3dT14:45:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"overallScore\": 63, \"gaps\": 2}",
+      "message": null
+     }
+    ]
    }
   },
   "E2289": {
@@ -10669,7 +13799,26 @@
       "lastUpdated": "@-14d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j181",
+      "agent": "handoff",
+      "userId": "E2289",
+      "demandId": "OPP-2006",
+      "triggeredBy": "mgr_121",
+      "status": "succeeded",
+      "startedAt": "@-1dT09:46:00.000Z",
+      "finishedAt": "@-1dT09:46:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 2, \"interviewPassed\": false}",
+      "message": null
+     }
+    ]
    }
   },
   "E2376": {
@@ -10840,7 +13989,26 @@
       "lastUpdated": "@-77d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j182",
+      "agent": "handoff",
+      "userId": "E2376",
+      "demandId": "OPP-2024",
+      "triggeredBy": "mgr_130",
+      "status": "succeeded",
+      "startedAt": "@-1dT09:26:00.000Z",
+      "finishedAt": "@-1dT09:26:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     }
+    ]
    }
   },
   "E2170": {
@@ -11089,7 +14257,26 @@
       "lastUpdated": "@-57d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j183",
+      "agent": "handoff",
+      "userId": "E2170",
+      "demandId": "OPP-2017",
+      "triggeredBy": "mgr_115",
+      "status": "succeeded",
+      "startedAt": "@-2dT09:50:00.000Z",
+      "finishedAt": "@-2dT09:50:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     }
+    ]
    }
   },
   "E2090": {
@@ -11315,7 +14502,26 @@
       "lastUpdated": "@-72d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j184",
+      "agent": "handoff",
+      "userId": "E2090",
+      "demandId": "OPP-2029",
+      "triggeredBy": "mgr_107",
+      "status": "succeeded",
+      "startedAt": "@-1dT09:57:00.000Z",
+      "finishedAt": "@-1dT09:57:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     }
+    ]
    }
   },
   "E2160": {
@@ -11543,7 +14749,26 @@
       "lastUpdated": "@-29d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j185",
+      "agent": "handoff",
+      "userId": "E2160",
+      "demandId": "OPP-2025",
+      "triggeredBy": "mgr_114",
+      "status": "succeeded",
+      "startedAt": "@-4dT09:06:00.000Z",
+      "finishedAt": "@-4dT09:06:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 1, \"interviewPassed\": false}",
+      "message": null
+     }
+    ]
    }
   },
   "E2126": {
@@ -11737,7 +14962,26 @@
       "lastUpdated": "@-33d"
      }
     ],
-    "evidences": []
+    "evidences": [],
+    "agent_runs": [
+     {
+      "id": "run_j186",
+      "agent": "handoff",
+      "userId": "E2126",
+      "demandId": "OPP-2014",
+      "triggeredBy": "mgr_110",
+      "status": "succeeded",
+      "startedAt": "@-2dT09:09:00.000Z",
+      "finishedAt": "@-2dT09:09:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"missingSkills\": 2, \"interviewPassed\": false}",
+      "message": null
+     }
+    ]
    }
   }
  }

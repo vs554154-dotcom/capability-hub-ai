@@ -1627,9 +1627,9 @@ header.app-header::after {
 .nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 600;

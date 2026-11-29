@@ -1,0 +1,59 @@
+"""The record of agent runs the orchestrator keeps."""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from ..database import execute, query_all
+from ._common import random_id
+
+
+def record(run: dict[str, Any]) -> str:
+    run_id = random_id("run_")
+    execute(
+        "INSERT INTO agent_runs (id, agent, userId, demandId, triggeredBy, status, startedAt, finishedAt, "
+        "aiCalls, aiAnswered, usedFallback, overrideReason, input, output, message) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            run_id, run["agent"], run.get("userId"), run.get("demandId"), run.get("triggeredBy"),
+            run["status"], run["startedAt"], run["finishedAt"], run.get("aiCalls", 0),
+            run.get("aiAnswered", 0), int(bool(run.get("usedFallback"))), run.get("overrideReason"),
+            json.dumps(run.get("input") or {}), json.dumps(run.get("output") or {}), run.get("message"),
+        ),
+    )
+    return run_id
+
+
+def _map(row: Any) -> dict[str, Any]:
+    run = dict(row)
+    run["usedFallback"] = bool(run["usedFallback"])
+    run["input"], run["output"] = json.loads(run["input"] or "{}"), json.loads(run["output"] or "{}")
+    return run
+
+
+_SELECT = (
+    "SELECT r.*, u.name AS triggeredByName FROM agent_runs r "
+    "LEFT JOIN users u ON u.id = r.triggeredBy"
+)
+
+
+def for_case(user_id: str, demand_id: str) -> list[dict[str, Any]]:
+    rows = query_all(f"{_SELECT} WHERE r.userId = ? AND r.demandId = ? ORDER BY r.startedAt DESC, r.rowid DESC",
+                     (user_id, demand_id))
+    return [_map(r) for r in rows]
+
+
+def recent(since: str, limit: int = 500) -> list[dict[str, Any]]:
+    rows = query_all(f"{_SELECT} WHERE r.startedAt >= ? ORDER BY r.startedAt DESC, r.rowid DESC LIMIT ?",
+                     (since, limit))
+    return [_map(r) for r in rows]
+
+
+def counts_by_case() -> dict[tuple[str, str], dict[str, Any]]:
+    """Per (person, project): how many runs, how many ended badly, and the last one."""
+    rows = query_all(
+        "SELECT userId, demandId, COUNT(*) AS runs, "
+        "SUM(CASE WHEN status != 'succeeded' THEN 1 ELSE 0 END) AS problems, MAX(startedAt) AS lastRunAt "
+        "FROM agent_runs WHERE demandId IS NOT NULL GROUP BY userId, demandId"
+    )
+    return {(r["userId"], r["demandId"]): dict(r) for r in rows}

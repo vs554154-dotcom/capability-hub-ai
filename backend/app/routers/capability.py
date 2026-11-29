@@ -18,7 +18,7 @@ from ..deps import (
     visible_user_ids,
 )
 from ..repositories import evidence, learning as learning_plans, reminders, users
-from ..services import analytics, capability, journey, learning, talent
+from ..services import analytics, capability, journey, learning, orchestrator, talent
 
 router = APIRouter(prefix="/api", tags=["capability"])
 
@@ -193,7 +193,7 @@ def suggest_track(
     if not body.get("userId"):
         raise HTTPException(status_code=400, detail="userId is required")
     ensure_may_access(session_user, body["userId"])
-    return learning.suggest_track(body["userId"], body.get("demandId") or None, body.get("format"))
+    return orchestrator.suggest_track(session_user, body["userId"], body.get("demandId") or None, body.get("format"))
 
 
 @router.post("/learning-plan/assign")
@@ -209,15 +209,9 @@ def assign_track(
     # Assigning replaces the employee's whole plan, so a manager may only do it for
     # their own reports.
     ensure_may_access(session_user, body["userId"])
-    plan = learning.assign_track(
-        body["userId"],
-        body["targetDeadline"],
-        body.get("deadlineType") or "client_interview",
-        steps,
-        body.get("demandId") or None,
-        session_user,
-    )
-    return {"success": True, "plan": plan}
+    # The orchestrator holds the rule: a project track only after the Level-1
+    # assessment for it, unless a reason is given (body.overrideReason).
+    return {"success": True, "plan": orchestrator.assign_track(session_user, body)}
 
 
 # --------------------------------------------------------------------------- #

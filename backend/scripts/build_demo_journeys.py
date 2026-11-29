@@ -4,7 +4,8 @@
 
 Runs about forty people of the demo company through the application's own services - the
 handoff, the Level-1 assessment, the track, the knowledge checks, evidence and its review,
-the post-training check and the sign-off - on a throwaway database, without a model and with
+the post-training check and the sign-off, each agent step through the orchestrator, which
+records it as a run - on a throwaway database, without a model and with
 a calendar set to the day each step happened. What the application stored is then written to
 backend/seed/demo_journeys.json. Every score in it was worked out by the application; only
 the answers people gave are made up.
@@ -35,9 +36,9 @@ sys.path.insert(0, str(ROOT))
 
 from backend.app.database import query_all, query_one  # noqa: E402
 from backend.app.repositories import (  # noqa: E402
-    assessments, demands, evidence, learning as plans, reminders, skillgap as stored, user_skills, users,
+    agent_runs, assessments, demands, evidence, learning as plans, reminders, skillgap as stored, user_skills, users,
 )
-from backend.app.services import capability, copilot, learning, questions, skillgap, talent  # noqa: E402
+from backend.app.services import capability, learning, orchestrator, questions, skillgap, talent  # noqa: E402
 
 TODAY = date.today()
 rng = random.Random(20261125)
@@ -95,14 +96,14 @@ def stable_id(prefix: str) -> str:
     return f"{prefix}j{counter[prefix.split('_')[0]]:03d}"
 
 
-for module in (assessments, demands, evidence, plans, reminders, stored, user_skills):
+for module in (agent_runs, assessments, demands, evidence, plans, reminders, stored, user_skills):
     if hasattr(module, "now_iso"):
         module.now_iso = stamp
     if hasattr(module, "now_date"):
         module.now_date = lambda: Clock.moment.date().isoformat()
     if hasattr(module, "random_id"):
         module.random_id = stable_id
-for module in (talent, learning):
+for module in (talent, learning, orchestrator):
     module.datetime = Clock
 
 
@@ -113,7 +114,7 @@ for module in (talent, learning):
 def answer_assessment(person: dict[str, Any], demand: dict[str, Any]) -> None:
     """Take and finish the Level-1 assessment. How likely an answer is right follows the
     level the person holds in that question's skill; the scoring is the application's."""
-    made = skillgap.start(person, {"assessmentMode": "project_hiring", "demandId": demand["id"]})
+    made = orchestrator.start_assessment(person, {"assessmentMode": "project_hiring", "demandId": demand["id"]})
     content = stored.get(made["id"])["content"]
     names = {r["id"]: r["name"] for r in query_all("SELECT id, name FROM skills")}
     level = {names[s["skillId"]]: s["currentLevel"] for s in user_skills.get_user_skills(person["id"])}
@@ -122,7 +123,7 @@ def answer_assessment(person: dict[str, Any], demand: dict[str, Any]) -> None:
         right = rng.random() < chance[level.get(q["skillArea"], 0)]
         wrong = [i for i in range(len(q["options"])) if i != q["correctIndex"]]
         skillgap.answer_mcq(person, made["id"], q["id"], q["correctIndex"] if right else rng.choice(wrong))
-    skillgap.finish(person, made["id"], None)
+    orchestrator.finish_assessment(person, made["id"], None)
 
 
 def study(person_id: str, share: float, days_from: float, days_to: float) -> None:
@@ -168,7 +169,7 @@ def travel(person: dict[str, Any], demand: dict[str, Any], stage: str, ago: int)
     reached = ORDER.index(stage)
     manager = users.get_user_by_id(person["managerId"])
     set_day(ago, 9)
-    missing = talent.handoff(person["id"], demand["id"], [], None)["missingSkills"]
+    missing = orchestrator.hand_off(manager, {"employeeId": person["id"], "demandId": demand["id"]})["missingSkills"]
     if reached < ORDER.index("assessed"):
         return
     set_day(ago - 2, 14)
@@ -176,8 +177,9 @@ def travel(person: dict[str, Any], demand: dict[str, Any], stage: str, ago: int)
     if reached < ORDER.index("training"):
         return
     set_day(ago - 3, 10)
-    track = learning.suggest_track(person["id"], demand["id"], "balanced")
-    learning.assign_track(person["id"], track["suggestedDeadline"], "client_interview", track["steps"], demand["id"], manager)
+    track = orchestrator.suggest_track(manager, person["id"], demand["id"], "balanced")
+    orchestrator.assign_track(manager, {"userId": person["id"], "targetDeadline": track["suggestedDeadline"],
+                                        "deadlineType": "client_interview", "steps": track["steps"], "demandId": demand["id"]})
     end = {"training": 1, "trained": 3, "awaiting_signoff": 5, "not_ready": 6, "cleared": 7}[stage]
     if stage == "training":
         # Some have just begun, some are nearly there; a few have proof waiting. The one the
@@ -194,10 +196,10 @@ def travel(person: dict[str, Any], demand: dict[str, Any], stage: str, ago: int)
     if stage == "trained":
         return
     set_day(end, 10)
-    check = copilot.post_assessment(person["id"], demand["id"], person["managerId"])["assessment"]
+    check = orchestrator.post_training_check(manager, person["id"], demand["id"], None)["assessment"]
     if stage in ("cleared", "not_ready"):
         set_day(max(1, end - 2), 16)
-        copilot.sign_off_assessment(check["id"], person["managerId"], stage)
+        orchestrator.sign_off(manager, check["id"], stage)
 
 
 # --------------------------------------------------------------------------- #
@@ -275,6 +277,7 @@ def export(chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> dict[str
     tables = {
         "skill_baselines": "userId", "skillgap_assessments": "userId", "post_assessments": "employeeId",
         "reminders": "userId", "learning_plans": "userId", "user_skills": "userId", "evidences": "userId",
+        "agent_runs": "userId",
     }
     seeded = {r["id"] for r in json.loads((ROOT / "backend/seed/demo_seed.json").read_text(encoding="utf-8"))["evidences"]}
     people = {}

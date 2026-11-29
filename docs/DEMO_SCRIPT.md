@@ -1,6 +1,6 @@
 # CyBridge demo script
 
-About 12 minutes, one story: from a client's demand to a person who is ready.
+About 13 minutes, one story: from a client's demand to a person who is ready.
 
 This is the printed version of the **Script** tab in the app's Demo panel
 (`frontend/src/components/demoScript.ts`). A test keeps the two in step.
@@ -77,11 +77,12 @@ As **Olivia Grant (manager)**
 
 > Say: “It is written only from verified facts, and only after these three checks.”
 
-### 7. Back to the top (about 1 min)
+### 7. Back to the top (about 2 min)
 
 As **David Vance (leader)**
 
 - On Readiness, show that Cleared and Resume ready have each gone up by one.
+- Open Workflow, search for Ritu Chatterjee and press Open: every step of her case, and every agent run, with who started it.
 
 > Say: “One flow, from a client's demand to a person who is ready, with proof at each step.”
 

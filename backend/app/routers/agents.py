@@ -1,4 +1,5 @@
-"""AI copilot routes: the orchestrator, the GROW coach and the SkillGap agent.
+"""AI copilot routes: the copilot chat (/api/ai/orchestrator), the GROW coach and the SkillGap agent.
+Each action is started through services/orchestrator.py, which records the run.
 
 Each answers with generated text when Gemini is reachable and a deterministic
 fallback when it is not, so these endpoints always return 200 on valid input.
@@ -20,7 +21,7 @@ from ..deps import (
     require_manager_or_above,
 )
 from ..repositories import assessments
-from ..services import copilot, skillgap
+from ..services import orchestrator, skillgap
 
 router = APIRouter(prefix="/api", tags=["agents"])
 
@@ -33,7 +34,7 @@ def _employee_id(body: dict[str, Any]) -> str:
 
 
 @router.post("/ai/orchestrator")
-def orchestrator(
+def ask_copilot(
     body: dict[str, Any] = Depends(json_body), session_user: dict = Depends(require_auth)
 ) -> dict[str, Any]:
     prompt = body.get("prompt")
@@ -44,11 +45,9 @@ def orchestrator(
     subject_id = body.get("userId") or session_user["id"]
     ensure_may_access(session_user, subject_id)
     org_view = session_user["role"] in ORG_VIEW_ROLES
-    if body.get("agent") == "coach" and org_view and subject_id == session_user["id"]:
-        # A manager coaching asks about their reports, not about themselves.
-        return {"response": copilot.coach_team(session_user, prompt)}
-    return {"response": copilot.orchestrate(
-        subject_id, prompt, body.get("agent"), org_view, body.get("skillId")
+    # A manager asking the coach about themselves is asking about their reports.
+    return {"response": orchestrator.ask_copilot(
+        session_user, subject_id, prompt, body.get("agent"), org_view, body.get("skillId")
     )}
 
 
@@ -58,7 +57,7 @@ def manager_insight(
 ) -> dict[str, Any]:
     employee_id = _employee_id(body)
     ensure_may_access(session_user, employee_id)
-    return {"insight": copilot.manager_insight(employee_id)}
+    return {"insight": orchestrator.manager_insight(session_user, employee_id)}
 
 
 @router.post("/manager/post-assessment")
@@ -67,7 +66,11 @@ def post_assessment(
 ) -> dict[str, Any]:
     employee_id = _employee_id(body)
     ensure_may_access(session_user, employee_id)
-    result = copilot.post_assessment(employee_id, body.get("demandId"), session_user["id"])
+    # The orchestrator holds the rule: only after the project's track is finished,
+    # unless a reason is given (body.overrideReason).
+    result = orchestrator.post_training_check(
+        session_user, employee_id, body.get("demandId"), body.get("overrideReason")
+    )
     return {"success": True, **result}
 
 
@@ -86,7 +89,7 @@ def signoff_post_assessment(
     if not existing:
         raise HTTPException(status_code=404, detail="Assessment not found")
     ensure_may_access(session_user, existing["employeeId"])
-    return {"success": True, "assessment": copilot.sign_off_assessment(id, session_user["id"], decision)}
+    return {"success": True, "assessment": orchestrator.sign_off(session_user, id, decision)}
 
 
 @router.post("/agent/generate-jd-assessment")
@@ -94,7 +97,7 @@ def generate_jd_assessment(
     body: dict[str, Any] = Depends(json_body), session_user: dict = Depends(require_auth)
 ) -> dict[str, Any]:
     # Always for the signed-in person: the result is their record.
-    return {"success": True, "assessment": skillgap.start(session_user, body)}
+    return {"success": True, "assessment": orchestrator.start_assessment(session_user, body)}
 
 
 @router.post("/agent/assessment-answer")
@@ -115,13 +118,7 @@ def evaluate_interview_answer(
     answer = body.get("candidateAnswer")
     if not isinstance(answer, str) or not answer.strip():
         raise HTTPException(status_code=400, detail="candidateAnswer is required.")
-    if body.get("assessmentId"):
-        evaluation = skillgap.evaluate_for(
-            session_user, body["assessmentId"], body.get("questionId"), answer
-        )
-    else:
-        evaluation = skillgap.evaluate_answer(body)
-    return {"success": True, "evaluation": evaluation}
+    return {"success": True, "evaluation": orchestrator.grade_answer(session_user, body, answer)}
 
 
 @router.post("/agent/complete-skillgap-assessment")
@@ -130,6 +127,6 @@ def complete_skillgap_assessment(
 ) -> dict[str, Any]:
     """Score and store the result. Every score comes from the stored answers; a score
     in the request is ignored."""
-    return {"success": True, "assessment": skillgap.finish(
+    return {"success": True, "assessment": orchestrator.finish_assessment(
         session_user, body.get("assessmentId"), body.get("willAnswers")
     )}

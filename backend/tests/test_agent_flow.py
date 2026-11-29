@@ -362,10 +362,15 @@ def suggest(client, **body):
     return response.json()
 
 
+# Most of these tests give a track straight after the handoff, which the orchestrator
+# allows only with a reason (test_orchestrator.py tests the rule itself).
+EARLY = "These tests give the track before the Level-1 assessment."
+
+
 def assign(client, track, **body):
     return client.post("/api/learning-plan/assign", json={
         "userId": NEHA, "targetDeadline": track["suggestedDeadline"], "deadlineType": "client_interview",
-        "steps": track["steps"], "demandId": (track["demand"] or {}).get("id"), **body})
+        "steps": track["steps"], "demandId": (track["demand"] or {}).get("id"), "overrideReason": EARLY, **body})
 
 
 def test_a_suggested_track_is_built_from_this_persons_gaps(manager, neha):
@@ -502,7 +507,7 @@ def test_a_post_training_check_belongs_to_the_handed_off_project(manager):
     without = manager.post("/api/manager/post-assessment", json={"employeeId": NEHA}).json()
     assert without["project"] is None and "demandId" not in without["assessment"]
     hand_off(manager)
-    result = manager.post("/api/manager/post-assessment", json={"employeeId": NEHA}).json()
+    result = manager.post("/api/manager/post-assessment", json={"employeeId": NEHA, "overrideReason": EARLY}).json()
     assert result["assessment"]["demandId"] == DEMAND
     assert result["readiness"]["open"] == MISSING
     assert "NorthBridge" in result["narrative"]
@@ -585,7 +590,7 @@ def test_the_whole_flow_from_demand_to_resume_and_analytics(manager, neha, leade
 
     # Concierge and track: the same gaps become the plan.
     assert MISSING[0] in ask(neha, "concierge")
-    plan = assign(manager, suggest(manager, demandId=DEMAND)).json()["plan"]
+    plan = assign(manager, suggest(manager, demandId=DEMAND), overrideReason=None).json()["plan"]   # tested first
     for step in plan:
         quiz = neha.get(f"/api/learning-plan/step/{step['id']}/quiz").json()
         if quiz["questions"]:

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { ResourceLearningProgress } from "../types";
+import { OverrideAsk, OverrideDialog } from "./OverrideDialog";
 import { GraduationCap, Clock, Target, Calendar, CheckCircle2, Zap, BookOpen, Wrench, Plus, RefreshCw, Search, Send, Sparkles, X, ChevronRight, Award } from "lucide-react";
 
 const PAGE = 9;
@@ -101,8 +102,12 @@ export const ResourceLearningTracker: React.FC<ResourceLearningTrackerProps> = (
     return () => { cancelled = true; };
   }, [selectedUserForAssign, forProject, stepFormat]);
 
-  const handleAssignFlexibleTrack = async () => {
-    if (!selectedUserForAssign || !track) return;
+  // The orchestrator gives a project track only after the Level-1 assessment, unless a
+  // reason is given: then it asks for one, and the reason is kept with the case.
+  const [earlyAsk, setEarlyAsk] = useState<OverrideAsk | null>(null);
+
+  const handleAssignFlexibleTrack = async (overrideReason?: string): Promise<string | null> => {
+    if (!selectedUserForAssign || !track) return null;
     setIsAssigning(true);
     try {
       const res = await fetch("/api/learning-plan/assign", {
@@ -113,23 +118,35 @@ export const ResourceLearningTracker: React.FC<ResourceLearningTrackerProps> = (
           demandId: track.demand?.id,
           targetDeadline: customDeadline,
           deadlineType: customDeadlineType,
-          steps: track.steps
+          steps: track.steps,
+          overrideReason,
         })
       });
+      if (res.status === 409) {
+        const data = await res.json().catch(() => ({}));
+        if (data.canOverride && !overrideReason) {
+          setEarlyAsk({ title: "Before the Level-1 assessment", message: data.error, action: "Assign anyway" });
+          return null;
+        }
+      }
 
       if (res.ok) {
         setAssignSuccessMsg(
           `Assigned ${track.steps.length} steps to ${selectedUserForAssign.userName}`
           + `${track.demand ? ` for ${track.demand.projectName}` : ""}, due ${customDeadline}. They have been told in their inbox.`
         );
+        setEarlyAsk(null);
         closeModal();
         fetchTrackerData();
         onAssigned?.();
         setTimeout(() => setAssignSuccessMsg(""), 6000);
+        return null;
       } else {
         // A refused assignment used to leave the dialog open with no explanation.
         const data = await res.json().catch(() => ({}));
-        setAssignErrorMsg(`Not assigned: ${data.error || `the server answered ${res.status}`}.`);
+        const why = `Not assigned: ${data.error || `the server answered ${res.status}`}.`;
+        if (overrideReason) return why;
+        setAssignErrorMsg(why);
       }
     } catch (err) {
       console.error(err);
@@ -137,6 +154,7 @@ export const ResourceLearningTracker: React.FC<ResourceLearningTrackerProps> = (
     } finally {
       setIsAssigning(false);
     }
+    return null;
   };
 
   const wanted = search.trim().toLowerCase();
@@ -490,7 +508,7 @@ export const ResourceLearningTracker: React.FC<ResourceLearningTrackerProps> = (
               </button>
               <button
                 id="assign-track"
-                onClick={handleAssignFlexibleTrack}
+                onClick={() => handleAssignFlexibleTrack()}
                 disabled={isAssigning || !track || track.steps.length === 0 || !customDeadline}
                 className="px-4 py-2 bg-[#10B981] hover:bg-[#059669] text-[#0F1724] text-xs font-mono font-bold rounded-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -501,6 +519,7 @@ export const ResourceLearningTracker: React.FC<ResourceLearningTrackerProps> = (
           </div>
         </div>
       )}
+      <OverrideDialog ask={earlyAsk} onConfirm={reason => handleAssignFlexibleTrack(reason)} onCancel={() => setEarlyAsk(null)} />
     </div>
   );
 };

@@ -6,6 +6,7 @@ import { ManagerDashboard } from "./components/ManagerDashboard";
 import { LDDashboard } from "./components/LDDashboard";
 import { LeadershipDashboard } from "./components/LeadershipDashboard";
 import { GuidePage } from "./components/GuidePage";
+import { WorkflowPage } from "./components/WorkflowPage";
 import { AgentHub } from "./components/AgentHub";
 import { ProjectDemandAgent } from "./components/ProjectDemandAgent";
 import { ResourceLoginPage } from "./components/ResourceLoginPage";
@@ -745,6 +746,8 @@ export default function App() {
             onGenerateAnalytics={handleGenerateAnalytics}
           />
         )}
+
+        {effectiveTab === "workflow" && canManage && <WorkflowPage />}
 
         {effectiveTab === "guide" && (
           <GuidePage currentUser={activeUser} onNavigate={setActiveTab} />

@@ -42,7 +42,7 @@ from .config import (
 )
 from .database import init_database
 from .errors import DomainError
-from .routers import agents, auth, capability, core, demand, demo
+from .routers import agents, auth, capability, core, demand, demo, workflow
 
 logger = logging.getLogger("cybridge")
 logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -114,7 +114,7 @@ async def http_exception_handler(_: Request, exc: HTTPException) -> JSONResponse
 
 @app.exception_handler(DomainError)
 async def domain_error_handler(_: Request, exc: DomainError) -> JSONResponse:
-    return JSONResponse(status_code=exc.status_code, content={"error": exc.message})
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.message, **exc.extra})
 
 
 @app.exception_handler(RequestValidationError)
@@ -131,6 +131,7 @@ app.include_router(capability.router)
 app.include_router(demand.router)
 app.include_router(agents.router)
 app.include_router(demo.router)
+app.include_router(workflow.router)
 
 
 # Liveness probe for hosting platforms. Public, so it reports nothing

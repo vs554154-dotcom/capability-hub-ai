@@ -6,6 +6,7 @@ import { ResourceLearningTracker } from "./ResourceLearningTracker";
 import { PageHeader } from "./ui/Page";
 import { Markdown } from "./ui/Markdown";
 import { SignInCodeDialog } from "./SignInCodes";
+import { OverrideAsk, OverrideDialog } from "./OverrideDialog";
 
 interface ManagerDashboardProps {
   currentUser: User;
@@ -54,14 +55,32 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   const [loadingPostAssessment, setLoadingPostAssessment] = useState<{ [userId: string]: boolean }>({});
   const [isSigningOffAssessment, setIsSigningOffAssessment] = useState(false);
 
-  const handleRunPostAssessment = async (member: TeamMemberCapability) => {
+  // The orchestrator runs the check only after the project's track is finished, unless a
+  // reason is given; a refusal used to leave the button doing nothing.
+  const [earlyCheck, setEarlyCheck] = useState<{ member: TeamMemberCapability; ask: OverrideAsk } | null>(null);
+  const [postAssessmentError, setPostAssessmentError] = useState<{ [userId: string]: string }>({});
+
+  const handleRunPostAssessment = async (member: TeamMemberCapability, overrideReason?: string): Promise<string | null> => {
+    setPostAssessmentError(prev => ({ ...prev, [member.userId]: "" }));
     try {
       setLoadingPostAssessment(prev => ({ ...prev, [member.userId]: true }));
       const res = await fetch("/api/manager/post-assessment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ employeeId: member.userId })
+        body: JSON.stringify({ employeeId: member.userId, overrideReason })
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 409 && data.canOverride && !overrideReason) {
+          setEarlyCheck({ member, ask: { title: "Before the track is finished", message: data.error, action: "Run the check anyway" } });
+          return null;
+        }
+        const why = data.error || `The server answered ${res.status}.`;
+        if (overrideReason) return why;
+        setPostAssessmentError(prev => ({ ...prev, [member.userId]: why }));
+        return null;
+      }
+      setEarlyCheck(null);
       if (res.ok) {
         const data = await res.json();
         setPostAssessmentData({
@@ -79,9 +98,11 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
       }
     } catch (err) {
       console.error(err);
+      setPostAssessmentError(prev => ({ ...prev, [member.userId]: "The server could not be reached." }));
     } finally {
       setLoadingPostAssessment(prev => ({ ...prev, [member.userId]: false }));
     }
+    return null;
   };
 
   // Manager's real sign-off decision, persisted server-side - this is what other flows
@@ -441,9 +462,13 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                         </button>
                       )}
 
+                      {postAssessmentError[member.userId] && (
+                        <p role="alert" className="text-[11px] text-[#F59E0B] max-w-xs">{postAssessmentError[member.userId]}</p>
+                      )}
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           onClick={() => handleRunPostAssessment(member)}
+                          id={`post-check-${member.userId}`}
                           disabled={loadingPostAssessment[member.userId]}
                           className="px-2.5 py-1 bg-[#10B981]/15 hover:bg-[#10B981]/25 border border-[#10B981]/40 text-[#10B981] hover:text-[#F0F4FF] rounded text-[10px] font-mono font-bold transition-all cursor-pointer flex items-center gap-1 shadow-sm"
                         >
@@ -811,6 +836,11 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
       )}
 
       <SignInCodeDialog person={codeFor} onClose={() => setCodeFor(null)} />
+      <OverrideDialog
+        ask={earlyCheck?.ask ?? null}
+        onConfirm={reason => (earlyCheck ? handleRunPostAssessment(earlyCheck.member, reason) : Promise.resolve(null))}
+        onCancel={() => setEarlyCheck(null)}
+      />
     </div>
   );
 };

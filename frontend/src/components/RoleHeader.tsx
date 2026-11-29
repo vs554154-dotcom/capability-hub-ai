@@ -16,9 +16,9 @@ interface RoleHeaderProps {
   isShortlisted?: boolean;
 }
 
-const NavTabs: React.FC<{ items: NavItem[]; activeTab: string; onTabChange: (tab: string) => void; className?: string }> = ({
-  items, activeTab, onTabChange, className = "",
-}) => {
+const NavTabs: React.FC<{
+  items: NavItem[]; activeTab: string; onTabChange: (tab: string) => void; className?: string; roomy?: boolean;
+}> = ({ items, activeTab, onTabChange, className = "", roomy = false }) => {
   const nav = useRef<HTMLElement>(null);
   // In the scrolling row on small screens, keep the current page's tab in view.
   useEffect(() => {
@@ -40,12 +40,17 @@ const NavTabs: React.FC<{ items: NavItem[]; activeTab: string; onTabChange: (tab
           type="button"
           title={item.hint}
           aria-current={active ? "page" : undefined}
+          aria-label={item.label}
           data-active={active}
           onClick={() => onTabChange(item.id)}
           className="nav-link"
         >
           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{item.label}</span>
+          {/* In the top bar, a long list shows its words once there is room for them;
+              the guide, reachable from the footer too, last of all. */}
+          <span className={roomy ? "" : item.id === GUIDE.id ? "hidden 2xl:inline" : items.length > 5 ? "hidden xl:inline" : ""}>
+            {item.label}
+          </span>
         </button>
       );
     })}
@@ -110,7 +115,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
 
             {currentUser ? (
               <>
-                <div className="flex items-center gap-2.5 pl-1 min-w-0" title={`${currentUser.name}, ${ROLE_LABEL[currentUser.role]} · ${currentUser.title}`}>
+                <div className="flex items-center gap-2.5 pl-1 min-w-0 lg:shrink-0 xl:shrink" title={`${currentUser.name}, ${ROLE_LABEL[currentUser.role]} · ${currentUser.title}`}>
                   <img
                     src={currentUser.avatar}
                     alt=""
@@ -141,7 +146,7 @@ export const RoleHeader: React.FC<RoleHeaderProps> = ({
         </div>
 
         {currentUser && (
-          <NavTabs items={items} activeTab={activeTab} onTabChange={onTabChange} className="lg:hidden relative flex items-center gap-1 overflow-x-auto pb-2 -mx-1 px-1" />
+          <NavTabs roomy items={items} activeTab={activeTab} onTabChange={onTabChange} className="lg:hidden relative flex items-center gap-1 overflow-x-auto pb-2 -mx-1 px-1" />
         )}
       </div>
     </header>

@@ -32,3 +32,6 @@ cybridge-python-backend.zip
 
 # Copies of the database made before a data load: they hold password hashes too.
 backups/
+
+# Account lists with working passwords: kept on this computer only.
+CyBridge-Accounts*.xlsx

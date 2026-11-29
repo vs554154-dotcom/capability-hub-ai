@@ -12,11 +12,14 @@ bound stops a call that never answers from holding a worker thread indefinitely.
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
 import re
 import time
-from typing import Any
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Any, Iterator
 
 from .config import GEMINI_API_KEY, GEMINI_BACKUP_MODELS, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS
 
@@ -40,6 +43,36 @@ _resting_until: dict[str, float] = {}
 
 _client: Any = None
 _init_attempted = False
+
+
+@dataclass
+class Tally:
+    """How many model answers one piece of work asked for, and how many it could use.
+    The orchestrator records these with each agent run, so a run that fell back to its
+    deterministic answer is visible as such."""
+    calls: int = 0
+    answered: int = 0
+
+
+_tally: contextvars.ContextVar[Tally | None] = contextvars.ContextVar("ai_tally", default=None)
+
+
+@contextmanager
+def counting() -> Iterator[Tally]:
+    """Count the model calls made inside this block, in this thread."""
+    tally = Tally()
+    token = _tally.set(tally)
+    try:
+        yield tally
+    finally:
+        _tally.reset(token)
+
+
+def _count(answered: int) -> None:
+    tally = _tally.get()
+    if tally is not None:
+        tally.calls += 1 if answered >= 0 else 0
+        tally.answered += answered
 
 
 def build_client(api_key: str, timeout_seconds: float, base_url: str | None = None) -> Any:
@@ -132,6 +165,20 @@ def generate(
     as_json: bool = False,
     within: float | None = None,
 ) -> str | None:
+    """Generated text, or None so the caller can use its fallback. Counted for the
+    agent run it belongs to (see `counting`)."""
+    text = _generate(prompt, system_instruction, temperature, as_json, within)
+    _count(1 if text else 0)
+    return text
+
+
+def _generate(
+    prompt: str,
+    system_instruction: str | None,
+    temperature: float,
+    as_json: bool,
+    within: float | None,
+) -> str | None:
     """Generated text, or None so the caller can use its fallback. `as_json` asks the
     model for JSON output, which it otherwise sometimes returns malformed. `within` is
     for a caller whose fallback is good and whose user is waiting: fewer seconds than
@@ -220,4 +267,5 @@ def generate_json(
             pass
 
     logger.warning("Gemini returned unparseable JSON; using fallback.")
+    _count(-1)                      # answered, but not with anything the caller can use
     return None

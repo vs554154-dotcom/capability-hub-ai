@@ -98,7 +98,7 @@ def capture_baselines(user_id: str, current_levels: list[tuple[str, int]], deman
 
 def get_baselines(user_id: str, demand_id: str) -> list[dict[str, Any]]:
     return [dict(r) for r in query_all(
-        "SELECT skillId, baselineLevel FROM skill_baselines "
+        "SELECT skillId, baselineLevel, capturedAt FROM skill_baselines "
         "WHERE userId = ? AND demandId = ?",
         (user_id, demand_id),
     )]

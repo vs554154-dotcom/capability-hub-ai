@@ -8,10 +8,10 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ..repositories import assessments, catalog, learning, user_skills
+from ..repositories import assessments, catalog, evidence, learning, skillgap as stored, user_skills
 from . import skillgap
 from .matching import VERIFIED_LEVEL, courses_for
-from .talent import active_shortlist, project_readiness
+from .talent import active_shortlist, project_readiness, resume_eligibility
 
 
 def topic(label: str) -> str:
@@ -86,6 +86,44 @@ def journey(person: dict[str, Any]) -> dict[str, Any]:
         "postAssessment": (
             assessments.get_latest_post_assessment(person["id"], demand["id"]) if demand else None
         ),
+    }
+
+
+def case_progress(user_id: str, demand_id: str) -> dict[str, Any]:
+    """Where one person's case for one project stands, read from what the agents stored:
+    the handoff, the Level-1 result for that project, its learning track, the latest
+    post-training check and the resume's three checks. The orchestrator's rules, the
+    Workflow page and the deployment pipeline all read this, so they cannot disagree.
+
+    `lastCapturedAt` is when the levels were last saved for the project: at the handoff,
+    and again when a track for it is given."""
+    baselines = assessments.get_baselines(user_id, demand_id)
+    assessed = stored.latest_completed(user_id, demand_id)
+    steps = [
+        s for s in learning.get_learning_plan(user_id)
+        if s.get("demandId") == demand_id and s.get("purpose") == "project_hiring"
+    ]
+    done = [s for s in steps if s["status"] == "completed"]
+    check = assessments.get_latest_post_assessment(user_id, demand_id)
+    eligibility = resume_eligibility(user_id, demand_id)
+    trained = bool(steps) and len(done) == len(steps)
+    return {
+        "handedOff": bool(baselines),
+        "lastCapturedAt": max((b["capturedAt"] for b in baselines), default=None),
+        "assessedAt": assessed["completedAt"] if assessed else None,
+        "assessmentScore": ((assessed.get("result") or {}).get("overallScore")) if assessed else None,
+        "steps": len(steps),
+        "stepsDone": len(done),
+        "trained": trained,
+        "trainedAt": max((s.get("completedAt") or "" for s in done), default="") or None if trained else None,
+        "check": (
+            {"id": check["id"], "status": check["status"], "createdAt": check["createdAt"],
+             "signedOffAt": check.get("signedOffAt")}
+            if check else None
+        ),
+        "eligible": eligibility["eligible"],
+        "reasons": eligibility["reasons"],
+        "pendingEvidence": sum(1 for e in evidence.get_for_user(user_id) if e["status"] == "pending"),
     }
 
 

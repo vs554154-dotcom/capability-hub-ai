@@ -9,6 +9,8 @@ from __future__ import annotations
 
 class DomainError(Exception):
     status_code = 400
+    # More fields for the JSON answer, besides "error".
+    extra: dict = {}
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
@@ -32,3 +34,10 @@ class Unauthorized(DomainError):
 class Forbidden(DomainError):
     """The signed-in person may not do this."""
     status_code = 403
+
+
+class NeedsOverride(DomainError):
+    """A rule of the workflow says not yet; a manager may go ahead by giving a reason.
+    The answer says so, so the screen can ask for one."""
+    status_code = 409
+    extra = {"canOverride": True}

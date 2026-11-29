@@ -63,8 +63,11 @@ export const DEMO_SCRIPT: DemoStep[] = [
     say: "It is written only from verified facts, and only after these three checks.",
   },
   {
-    as: "Leadership", title: "Back to the top", minutes: 1,
-    clicks: ["On Readiness, show that Cleared and Resume ready have each gone up by one."],
+    as: "Leadership", title: "Back to the top", minutes: 2,
+    clicks: [
+      "On Readiness, show that Cleared and Resume ready have each gone up by one.",
+      "Open Workflow, search for Ritu Chatterjee and press Open: every step of her case, and every agent run, with who started it.",
+    ],
     say: "One flow, from a client's demand to a person who is ready, with proof at each step.",
   },
 ];

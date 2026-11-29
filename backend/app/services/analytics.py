@@ -16,7 +16,7 @@ from ..repositories import (
 from ..repositories._common import now_date
 from .capability import capability_report, compute_motivation_scores, skill_score
 from .matching import VERIFIED_LEVEL, find_skill
-from .talent import resume_eligibility
+from .journey import case_progress
 
 # Skill and Will at or above this place a person in "Deploy Now" - the same line the
 # Skill-vs-Will matrix draws.
@@ -248,24 +248,17 @@ def _skill_gaps(people: list[dict[str, Any]], names: dict[str, str]) -> list[dic
 
 def deployment_pipeline() -> dict[str, int]:
     """How many people are at each stage between handoff and a client resume, counted
-    per person and demand from what each agent stored."""
+    per person and demand from what each agent stored (journey.case_progress, which the
+    orchestrator reads too)."""
     with transaction():
-        pairs = assessments.handed_off_pairs()
-        taken = assigned = trained = cleared = eligible = 0
-        for user_id, demand_id in pairs:
-            steps = [
-                s for s in learning.get_learning_plan(user_id)
-                if s.get("demandId") == demand_id and s.get("purpose") == "project_hiring"
-            ]
-            post = assessments.get_latest_post_assessment(user_id, demand_id)
-            taken += skillgap.latest_completed(user_id, demand_id) is not None
-            assigned += bool(steps)
-            trained += bool(steps) and all(s["status"] == "completed" for s in steps)
-            cleared += bool(post) and post["status"] == "cleared"
-            eligible += resume_eligibility(user_id, demand_id)["eligible"]
+        cases = [case_progress(u, d) for u, d in assessments.handed_off_pairs()]
     return {
-        "handedOff": len(pairs), "assessed": taken, "trackAssigned": assigned,
-        "trained": trained, "cleared": cleared, "resumeReady": eligible,
+        "handedOff": len(cases),
+        "assessed": sum(c["assessedAt"] is not None for c in cases),
+        "trackAssigned": sum(c["steps"] > 0 for c in cases),
+        "trained": sum(c["trained"] for c in cases),
+        "cleared": sum((c["check"] or {}).get("status") == "cleared" for c in cases),
+        "resumeReady": sum(c["eligible"] for c in cases),
     }
 
 
