@@ -33,10 +33,13 @@ every check are recorded with the run, and sent back with the output.
 """
 from __future__ import annotations
 
+import contextvars
 import logging
 import queue
 import threading
 import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, TypeVar
@@ -44,6 +47,7 @@ from typing import Any, Callable, TypeVar
 from .. import ai, config
 from ..database import transaction
 from ..errors import DomainError, Forbidden, Invalid, NeedsOverride, NotFound
+from ..numeric import js_round
 from ..repositories import (
     agent_runs, assessments, case_steps, catalog, demands, evidence, reminders, skillgap as stored,
     user_skills, users,
@@ -143,6 +147,9 @@ STAGE_LABEL = dict(STAGES)
 MIN_REASON = 10
 
 
+STOPPED_BY_PERSON = "Stopped by the person who started it, before its answer was used."
+
+
 def _now() -> str:
     return iso(datetime.now(timezone.utc))
 
@@ -175,6 +182,9 @@ def run(
     with ai.counting() as tally:
         try:
             result = work()
+        except ai.Stop:
+            _store(record, tally, "cancelled", message=STOPPED_BY_PERSON)
+            raise
         except DomainError as refused:
             _store(record, tally, "refused", message=refused.message)
             raise
@@ -189,6 +199,9 @@ def run(
             # Inside the count: a second opinion's model request belongs to this run.
             try:
                 result, checked = verify(result)
+            except ai.Stop:
+                _store(record, tally, "cancelled", message=STOPPED_BY_PERSON)
+                raise
             except Exception:                               # a check that breaks must not cost the answer
                 logger.exception("The verifier could not check a %s run.", agent)
                 checked = Verification()
@@ -292,6 +305,40 @@ def hand_off(actor: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+HANDOFF_AT_ONCE = 25
+
+
+def hand_off_many(actor: dict[str, Any], demand_id: str, employee_ids: list[str]) -> dict[str, Any]:
+    """Several candidates handed off to one project in one go - each its own handoff run,
+    with its check - and the results put together: who was handed off, who already was,
+    who was not and why, and which skills the group is missing, by how many people. One
+    already handed off to this project is not handed off again (nor told twice)."""
+    if not demands.get_project_demand_by_id(demand_id):
+        raise NotFound("Project Demand not found.")
+    results: list[dict[str, Any]] = []
+    for employee_id in employee_ids:
+        person = users.get_user_by_id(employee_id)
+        name = person["name"] if person else employee_id
+        if person and person["role"] == "employee" and _case(employee_id, demand_id)["handedOff"]:
+            results.append({"employeeId": employee_id, "name": name, "status": "already",
+                            "message": "Already handed off to this project."})
+            continue
+        try:
+            made = hand_off(actor, {"employeeId": employee_id, "demandId": demand_id})
+        except DomainError as refused:
+            results.append({"employeeId": employee_id, "name": name, "status": "refused", "message": refused.message})
+            continue
+        results.append({"employeeId": employee_id, "name": name, "status": "handed_off",
+                        "missingSkills": made["missingSkills"], "verification": made.get("verification")})
+    missing = Counter(s for r in results if r["status"] == "handed_off" for s in r["missingSkills"])
+    count = lambda status: sum(r["status"] == status for r in results)  # noqa: E731
+    return {
+        "success": True, "demandId": demand_id, "results": results,
+        "handedOff": count("handed_off"), "already": count("already"), "refused": count("refused"),
+        "missingSkills": [{"skill": s, "people": n} for s, n in missing.most_common()],
+    }
+
+
 def _handoff_check(user_id: str, demand_id: str | None) -> Verification:
     v = Verification()
     demand = demands.get_project_demand_by_id(demand_id) if demand_id else None
@@ -385,7 +432,7 @@ def grade_answer(user: dict[str, Any], body: dict[str, Any], answer: str) -> dic
         checked, verification = verifier.answer_graded(evaluation, answer, rubrics)
         if stored_question and checked.get("needsReview"):
             # Kept with the answer, so the result and the manager see it; the score stays.
-            with transaction():
+            with skillgap.EVALUATIONS_LOCK, transaction():
                 current = stored.get(body["assessmentId"])
                 question = body.get("questionId")
                 if current and question in current["evaluations"]:
@@ -397,6 +444,63 @@ def grade_answer(user: dict[str, Any], body: dict[str, Any], answer: str) -> dic
         summary=lambda e: {"score": e.get("overallScore"), "provisional": bool(e.get("_fallback"))},
         verify=verify,
     )
+
+
+GRADE_AT_ONCE = 4          # answers graded side by side in one request
+
+
+def _distinct(items: list[Any], limit: int) -> list[str]:
+    seen: dict[str, str] = {}
+    for item in items:
+        if isinstance(item, str) and item.strip() and item.strip().lower() not in seen:
+            seen[item.strip().lower()] = item.strip()
+    return list(seen.values())[:limit]
+
+
+def grade_answers(user: dict[str, Any], assessment_id: str, answers: list[dict[str, str]]) -> dict[str, Any]:
+    """Several answers to one assessment graded side by side - each its own answer_grader
+    run, checked by the verifier as usual - and put together: how many were graded, the
+    average of the grades that count (a provisional one, written without the model, never
+    does), and the strengths and missing concepts they name. An answer that cannot be
+    graded is reported with its question; the others stand."""
+    total = len(answers)
+    jobs.say(f"Grading {total} answers at once")
+    done, lock = 0, threading.Lock()
+
+    def one(answer: dict[str, str]) -> tuple[str, dict[str, Any] | None, str | None]:
+        nonlocal done
+        question = answer["questionId"]
+        try:
+            graded = grade_answer(user, {"assessmentId": assessment_id, "questionId": question}, answer["candidateAnswer"])
+            return question, graded, None
+        except DomainError as refused:
+            return question, None, refused.message
+        except Exception:
+            logger.exception("Could not grade the answer to %s.", question)
+            return question, None, "Something went wrong grading this answer."
+        finally:
+            with lock:
+                done += 1
+                now_done = done
+            jobs.say(f"{now_done} of {total} answers graded")
+
+    with ThreadPoolExecutor(max_workers=min(GRADE_AT_ONCE, total), thread_name_prefix="grading") as pool:
+        # Each in a copy of this context: a background job's progress and its stop reach every answer.
+        futures = [pool.submit(contextvars.copy_context().run, one, a) for a in answers]
+        results = [f.result() for f in futures]
+    evaluations = {q: e for q, e, _ in results if e is not None}
+    errors = {q: why for q, _, why in results if why}
+    counted = [e["overallScore"] for e in evaluations.values()
+               if not e.get("_fallback") and isinstance(e.get("overallScore"), (int, float))]
+    return {"success": True, "evaluations": evaluations, "errors": errors, "combined": {
+        "graded": len(evaluations), "notGraded": len(errors),
+        "averageScore": js_round(sum(counted) / len(counted)) if counted else None,
+        "counted": len(counted),
+        "provisional": sum(bool(e.get("_fallback")) for e in evaluations.values()),
+        "toReview": sum(bool(e.get("needsReview")) for e in evaluations.values()),
+        "strengths": _distinct([s for e in evaluations.values() for s in e.get("strengths") or []], 6),
+        "missingConcepts": _distinct([s for e in evaluations.values() for s in e.get("missingConcepts") or []], 8),
+    }}
 
 
 def finish_assessment(user: dict[str, Any], assessment_id: Any, will: Any) -> dict[str, Any]:
@@ -782,7 +886,7 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
         })
     problems = [
         {**_public_run(r), "about": names.get(r.get("userId") or "")}
-        for r in recent if r["status"] != "succeeded"
+        for r in recent if r["status"] not in ("succeeded", "cancelled")      # a stop is the person's choice
     ][:25]
     to_review = [
         {**_public_run(r), "about": names.get(r.get("userId") or "")}

@@ -208,3 +208,62 @@ def test_the_workflow_page_shows_the_actions_under_way_about_people_in_view(save
     assert not [w for w in sign_in(other["email"]).get("/api/workflow/agents").json()["working"] if w["kind"] == "action"]
     assert [w for w in sign_in("sarah.jenkins@capabilityhub.ai").get("/api/workflow/agents").json()["working"]
             if w["kind"] == "action"]
+
+
+# --------------------------------------------------------------------------- #
+# Stopping an action
+# --------------------------------------------------------------------------- #
+
+def test_a_stopped_action_keeps_nothing_and_the_person_stops_waiting_at_once(saved_database, neha, gemini, threads):  # noqa: F811
+    go = threading.Event()
+
+    def reply(path, body):
+        go.wait(10)
+        return json.dumps({"roleTitle": "Engineer", "mcqs": [
+            {"question": "Which?", "options": ["Right", "Wrong A", "Wrong B", "Wrong C"], "correctIndex": 0,
+             "explanation": "Because.", "skillArea": "Java"}], "videoQuestions": []})
+    gemini.reply_for = reply
+    gemini.connect()
+    before = query_one("SELECT COUNT(*) AS n FROM skillgap_assessments")["n"]
+    job = neha.post("/api/agent/generate-jd-assessment", headers=LATER, json={
+        "assessmentMode": "self_upskilling", "targetRole": "Engineer", "targetSkillsToUpgrade": "Java"}).json()["job"]
+    wait_for(neha, job["id"], done=lambda j: "asking the AI" in (j["stage"] or ""))
+    stopped = neha.post(f"/api/jobs/{job['id']}/cancel").json()["job"]
+    assert stopped["status"] == "cancelled" and stopped["stage"] is None
+    assert stopped["error"] == {"status": jobs.CANCELLED_STATUS, "body": jobs.CANCELLED}
+    go.set()                                                    # the model answers after all
+    assert jobs.wait_until_idle(20)
+    assert query_one("SELECT COUNT(*) AS n FROM skillgap_assessments")["n"] == before          # nothing kept
+    assert neha.get(f"/api/jobs/{job['id']}").json()["job"]["status"] == "cancelled"
+    run = query_one("SELECT * FROM agent_runs WHERE agent = 'assessment_builder' ORDER BY rowid DESC LIMIT 1")
+    assert (run["status"], run["aiCalls"], run["aiAnswered"]) == ("cancelled", 1, 1)
+    assert query_one("SELECT stage FROM agent_jobs WHERE id = ?", (job["id"],))["stage"] is None  # its worker is free
+    problems = sign_in("sarah.jenkins@capabilityhub.ai").get("/api/workflow/agents").json()["problems"]
+    assert not [p for p in problems if p["status"] == "cancelled"]  # a stop is not a problem
+
+
+def test_a_job_stopped_before_it_started_never_starts(saved_database, neha):  # noqa: F811
+    job_id = "job_test" + secrets.token_hex(6)
+    agent_jobs.create(job_id, "chat", NEHA, NEHA, jobs.WAITING, iso(datetime.now(timezone.utc)))
+    owner = users.get_user_by_id(NEHA)
+    assert jobs.cancel(owner, job_id)["status"] == "cancelled"
+    ran = []
+    jobs._do(job_id, lambda: ran.append(1) or {"response": "no"})
+    assert ran == [] and neha.get(f"/api/jobs/{job_id}").json()["job"]["status"] == "cancelled"
+
+
+def test_only_its_owner_may_stop_a_job_and_a_finished_one_is_left_as_it_is(saved_database, neha, manager):  # noqa: F811
+    job = neha.post("/api/ai/orchestrator", json={"prompt": "How am I doing?"}, headers=LATER).json()["job"]
+    assert manager.post(f"/api/jobs/{job['id']}/cancel").status_code == 404
+    kept = neha.post(f"/api/jobs/{job['id']}/cancel").json()["job"]
+    assert kept["status"] == "succeeded" and kept["result"]["response"]
+
+
+def test_a_stopped_job_holds_its_place_until_its_work_ends(saved_database, neha):  # noqa: F811
+    for _ in range(jobs.PER_PERSON - 1):
+        put_job(NEHA)
+    stopping = put_job(NEHA, "cancelled")
+    execute("UPDATE agent_jobs SET stage = ? WHERE id = ?", (agent_jobs.STOPPING, stopping))
+    assert neha.post("/api/ai/orchestrator", json={"prompt": "Hi"}, headers=LATER).status_code == 429
+    agent_jobs.work_ended(stopping)
+    assert neha.post("/api/ai/orchestrator", json={"prompt": "Hi"}, headers=LATER).status_code == 202

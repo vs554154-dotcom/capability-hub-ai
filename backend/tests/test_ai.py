@@ -34,6 +34,11 @@ class FakeGemini:
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
+            # As Gemini does. Under HTTP/1.0 the stand-in closes each connection after its
+            # answer, and a request sent on a pooled connection as it closes was lost now and
+            # then when several were made side by side (2 in 32, measured; none under 1.1).
+            protocol_version = "HTTP/1.1"
+
             def do_POST(self) -> None:  # noqa: N802 - http.server naming
                 length = int(self.headers.get("Content-Length") or 0)
                 fake.requests.append({

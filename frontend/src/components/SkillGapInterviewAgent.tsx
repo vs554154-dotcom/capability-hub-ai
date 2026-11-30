@@ -377,6 +377,13 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
   const [evaluations, setEvaluations] = useState<Record<string, AnswerEvaluation>>({});
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [evalJob, setEvalJob] = useState<AiJob | null>(null);
+  // Every answered, ungraded spoken question graded at once, and the results put together.
+  const [isGradingAll, setIsGradingAll] = useState(false);
+  const [gradeAllJob, setGradeAllJob] = useState<AiJob | null>(null);
+  const [gradeAll, setGradeAll] = useState<{
+    graded: number; notGraded: number; averageScore: number | null; counted: number; provisional: number;
+    toReview: number; strengths: string[]; missingConcepts: string[]; errors: Record<string, string>;
+  } | null>(null);
   const [evalError, setEvalError] = useState<string | null>(null);
   const [audioLevel, setAudioLevel] = useState(0);
 
@@ -722,6 +729,30 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
     } finally {
       setIsEvaluatingPractical(false);
       setPracticalJob(null);
+    }
+  };
+
+  // Spoken questions answered but not graded yet: graded together, side by side.
+  const ungraded = assessment
+    ? assessment.videoQuestions.filter(q => (transcripts[q.id] ?? "").trim() && !evaluations[q.id])
+    : [];
+  const handleGradeAll = async () => {
+    if (!assessment || ungraded.length < 2) return;
+    setIsGradingAll(true);
+    setEvalError(null);
+    setGradeAll(null);
+    try {
+      const data = await postInBackground("/api/agent/evaluate-interview-answers", {
+        assessmentId: assessment.id,
+        answers: ungraded.map(q => ({ questionId: q.id, candidateAnswer: transcripts[q.id] })),
+      }, setGradeAllJob);
+      setEvaluations(prev => ({ ...prev, ...data.evaluations }));
+      setGradeAll({ ...data.combined, errors: data.errors });
+    } catch (err: any) {
+      setEvalError(err?.message || "The answers could not be graded.");
+    } finally {
+      setIsGradingAll(false);
+      setGradeAllJob(null);
     }
   };
 
@@ -1775,7 +1806,7 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
                 <div className="flex justify-end">
                   <button
                     onClick={() => handleEvaluateAnswer(currentQuestion)}
-                    disabled={isEvaluating || !spokenTranscript.trim()}
+                    disabled={isEvaluating || isGradingAll || !spokenTranscript.trim()}
                     className="py-2 px-4 bg-[#4F8EF7] hover:bg-[#3B82F6] text-[#0F1724] font-mono font-bold text-xs rounded-md transition-all cursor-pointer flex items-center gap-2 shadow-md shadow-[#4F8EF7]/10 disabled:opacity-50"
                   >
                     {isEvaluating ? (
@@ -1792,6 +1823,45 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
                   </button>
                 </div>
                 {isEvaluating && <AiProgress job={evalJob} id="grade-progress" className="ml-auto max-w-md" />}
+                {ungraded.length >= 2 && (
+                  <div className="flex flex-wrap items-center justify-end gap-2 text-[12px]" style={{ color: "var(--text-dim)" }}>
+                    <span>{ungraded.length} answered questions are not graded yet.</span>
+                    <button
+                      id="grade-all-btn" type="button" onClick={handleGradeAll} disabled={isGradingAll || isEvaluating}
+                      className="py-1.5 px-3 rounded-md font-mono font-bold text-xs cursor-pointer disabled:opacity-50"
+                      style={{ border: "1px solid var(--accent)", color: "var(--accent)" }}
+                    >
+                      Grade all {ungraded.length} at once
+                    </button>
+                  </div>
+                )}
+                {isGradingAll && <AiProgress job={gradeAllJob} id="grade-all-progress" className="ml-auto max-w-md" />}
+                {gradeAll && (
+                  <div id="grade-all-summary" role="status" className="rounded-lg p-3 text-[12px] space-y-1"
+                    style={{ background: "var(--surface-2)", border: "1px solid var(--line)", color: "var(--text-dim)" }}>
+                    <p className="font-semibold" style={{ color: "var(--text)" }}>
+                      Graded {gradeAll.graded} answer{gradeAll.graded === 1 ? "" : "s"} at once
+                      {gradeAll.notGraded ? `; ${gradeAll.notGraded} could not be graded` : ""}.
+                    </p>
+                    <p>
+                      Average of the grades that count:{" "}
+                      {gradeAll.averageScore === null
+                        ? "not measured: every grade here is provisional, made without the AI."
+                        : `${gradeAll.averageScore}% over ${gradeAll.counted}.`}
+                      {gradeAll.provisional && gradeAll.averageScore !== null ? ` ${gradeAll.provisional} provisional, not counted.` : ""}
+                      {gradeAll.toReview ? ` ${gradeAll.toReview} marked for a second look.` : ""}
+                    </p>
+                    {gradeAll.strengths.length > 0 && <p><strong style={{ color: "var(--text)" }}>Strengths: </strong>{gradeAll.strengths.join("; ")}</p>}
+                    {gradeAll.missingConcepts.length > 0 && (
+                      <p><strong style={{ color: "var(--text)" }}>Missing concepts: </strong>{gradeAll.missingConcepts.join("; ")}</p>
+                    )}
+                    {Object.entries(gradeAll.errors).map(([question, why]) => (
+                      <p key={question} style={{ color: "var(--warn)" }}>
+                        Question {assessment.videoQuestions.findIndex(q => q.id === question) + 1}: {why}
+                      </p>
+                    ))}
+                  </div>
+                )}
 
                 {evalError && (
                   <div className="p-2.5 bg-red-950/40 border border-red-500/40 text-red-300 rounded text-xs flex items-center gap-2">

@@ -42,3 +42,9 @@ def my_jobs(session_user: dict = Depends(require_auth)) -> dict[str, Any]:
 def my_job(job_id: str, session_user: dict = Depends(require_auth)) -> dict[str, Any]:
     """One of the signed-in person's AI actions: what it is doing, or its answer."""
     return {"job": jobs.get(session_user, job_id)}
+
+
+@router.post("/{job_id}/cancel")
+def stop_my_job(job_id: str, session_user: dict = Depends(require_auth)) -> dict[str, Any]:
+    """Stop one of the signed-in person's AI actions. One already done comes back as it is."""
+    return {"job": jobs.cancel(session_user, job_id)}

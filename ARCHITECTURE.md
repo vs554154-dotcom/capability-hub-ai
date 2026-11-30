@@ -381,7 +381,7 @@ erDiagram
 | `skill_baselines` | Levels captured at handoff, the "before" that growth is measured against. Covers every skill the demand requires, also ones the person has no record of yet (at the level a new record starts at). A repeat handoff moves `capturedAt`, never the level. |
 | `sessions` | Sign-in sessions: who, when it expires, and whether it was ended (section 7). Added by migration 2. |
 | `sign_in_codes` | One-time sign-in codes as SHA-256 digests: whose, who made it, when it runs out and when it was used (section 7). Added by migration 7. |
-| `agent_runs` | Every agent run: which agent, about whom and which project, who started it, succeeded / refused / failed, model answers asked for and got, whether it fell back, a set-aside rule's reason, a short summary of input and output, and the verifier's verdict and checks. Added by migrations 8 and 9. |
+| `agent_runs` | Every agent run: which agent, about whom and which project, who started it, succeeded / refused / failed / cancelled (stopped by the person), model answers asked for and got, whether it fell back, a set-aside rule's reason, a short summary of input and output, and the verifier's verdict and checks. Added by migrations 8 and 9. |
 | `case_steps` | The steps the orchestrator took by itself on a case, one row per step and moment, so none is taken twice: running, done or failed, with attempts. Added by migration 10. |
 | `agent_jobs` | AI actions people started in the background: which action, who started it, about whom, queued / running / succeeded / failed, what it is doing now, and its answer or refusal (with the status the request would have had). Read only by the person who started it; deleted after a day. Added by migration 11. |
 | `rate_limits` | Sign-in attempts per client address in the current 15-minute window. Added by migration 3. |
@@ -522,10 +522,10 @@ graph:
 | GET | `/api/evidence`, `/api/reminders` | `require_auth` + scoped to `visible_user_ids` |
 | POST | `/api/ai/orchestrator` (the copilot chat; the name is older than `services/orchestrator.py`) | `require_auth` + `ensure_may_access` on the subject |
 | GET | `/api/workflow/cases`, `/api/workflow/agents` | manager-or-above; a manager sees their team's cases, and runs about their team or started by them |
-| GET | `/api/jobs`, `/api/jobs/{id}` | `require_auth`; a job is read only by the person who started it (404 for anyone else) |
+| GET | `/api/jobs`, `/api/jobs/{id}` · POST `/api/jobs/{id}/cancel` | `require_auth`; a job is read or stopped only by the person who started it (404 for anyone else) |
 | GET | `/api/workflow/cases/{userId}/{demandId}` | manager-or-above + `ensure_may_access` on the person |
 | GET | `/api/manager/post-assessment/pending/{employeeId}` | manager-or-above + `ensure_may_access` |
-| POST | `/api/agent/generate-jd-assessment`, `/assessment-answer`, `/evaluate-interview-answer`, `/complete-skillgap-assessment` | `require_auth`; an assessment is answered only by the person it was made for |
+| POST | `/api/agent/generate-jd-assessment`, `/assessment-answer`, `/evaluate-interview-answer`, `/evaluate-interview-answers`, `/complete-skillgap-assessment` | `require_auth`; an assessment is answered only by the person it was made for |
 | GET | `/api/users/{id}`, `/capability`, `/learning-plan`, `/shortlist`, `/skillgap-assessment` | `require_self_manager_or_elevated` |
 | POST | `/api/users/{id}/target-role` | `require_self_manager_or_elevated` |
 | POST | `/api/evidence`, `/api/reminders`, `/api/learning-plan/deadline` | `require_self_or_elevated_body` |
@@ -537,7 +537,7 @@ graph:
 | POST | `/api/analytics/campaign` | L&D or leadership: it reminds employees across the organisation |
 | POST | `/api/validation`, `/api/learning-plan/suggest`, `/api/learning-plan/assign` | manager-or-above + `ensure_may_access` |
 | POST | `/api/manager/insight`, `/post-assessment`, `/post-assessment/{id}/signoff`, `/escalate` | manager-or-above + `ensure_may_access` |
-| POST | `/api/project-demand/create`, `/match`, `/parse-jd`, `/handoff-skillgap`, `/generate-client-resume` | manager-or-above (organisation-wide) |
+| POST | `/api/project-demand/create`, `/match`, `/parse-jd`, `/handoff-skillgap`, `/handoff-skillgap-many`, `/generate-client-resume` | manager-or-above (organisation-wide) |
 | GET | `/api/project-demand/{demandId}/resume-eligibility/{employeeId}` | manager-or-above (organisation-wide) |
 | GET | `/api/download-app-zip` | Leadership only |
 | GET | `/api/demo` · POST `/api/demo/switch` | `demo_tools` (below) + `require_auth`; a switch goes only to the presenter's cast |
@@ -665,6 +665,27 @@ transaction the work holds, so others see it at once. A job still under way afte
 `LOST_AFTER_SECONDS` (ten minutes by default) was dropped by a restart and is reported as
 stopped; answers are deleted after a day. The Workflow page lists the actions under way
 about the people in view, with what each is doing, never their answers.
+
+**Stopping one.** The person who started a job may stop it (`POST /api/jobs/{id}/cancel`).
+One still queued never starts. One under way is marked stopped at once, so the screen stops
+waiting, and its work stops at the next model request or as soon as the model answers:
+the job's watcher (`ai.watching`) raises `ai.Stop` before the answer is used, so nothing of
+it is kept (no test, no grade, no check). `ai.Stop` is a `BaseException`, like a cancelled
+task, so no `except Exception` on the way turns it into a fallback answer that is then
+saved. The run is recorded as `cancelled`, which is not listed among the runs that did not
+succeed. Until its model request ends the stopped job still holds a worker, and counts
+towards the person's five. A job already done is returned as it is, with its answer.
+
+**Several at once.** Two actions take several pieces of work in one go, each still its own
+agent run, ruled and checked as if done alone, and put the results together:
+
+| Action | Route | Put together |
+|---|---|---|
+| Hand off several candidates to one project (`hand_off_many`, up to 25) | `POST /api/project-demand/handoff-skillgap-many` | who was handed off, who already was (not handed off or told again), who was not and why; the skills the group is missing, by how many people |
+| Grade several answers to one assessment (`grade_answers`, up to 10, four side by side) | `POST /api/agent/evaluate-interview-answers` | each grade; how many were graded; the average of those that count (a provisional grade, made without the model, never does; with none, it is not measured); how many are marked for a second look; the strengths and missing concepts they name |
+
+Grades graded side by side would each read the assessment's saved grades and write them
+back, losing one another's, so that save is made under `skillgap.EVALUATIONS_LOCK`.
 
 ### The verifier (`services/verifier.py`)
 
@@ -933,7 +954,7 @@ liveness probe. See `DEPLOY.md` for platform-specific notes.
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 351 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
+| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 362 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
 | `backend/scripts/verify_authz_scenarios.py URL` | against a live server | 65 checks across six scenarios: employee features, manager and leadership features, employee → manager access, manager → another team, user-id manipulation, anonymous access |
 
 Run both before merging a backend change. The pytest harness builds a fresh,
@@ -991,6 +1012,8 @@ These are real and are not yet fixed:
    stopped after ten minutes, and the person starts it again. A chat answer or a client
    resume whose screen was closed before it finished is listed as done but not shown
    again; a test, a job description reading, a briefing and a post-training check are.
+   Stopping an action does not stop a model request already sent: it is waited out and its
+   answer thrown away, so it still costs the request.
    The verifier's rules cannot tell whether a model's answer key is right, or whether a chat
    answer is. The second model's opinion on those is off unless `SECOND_OPINION` is on (it
    costs one more model request per check), and it is a model too: it can miss what the

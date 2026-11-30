@@ -509,6 +509,13 @@ export default function App() {
         setMessages(prev => [...prev, aiMsg]);
       } else {
         const data = await res.json().catch(() => ({}));
+        if (data.cancelled) {
+          setMessages(prev => [...prev, {
+            id: "ai_stopped_" + Date.now(), sender: "ai", text: "You stopped this answer before it finished.",
+            timestamp: new Date().toISOString(), agentUsed,
+          }]);
+          return;
+        }
         throw new Error(data.error || `The server answered ${res.status}.`);
       }
     } catch (err: any) {

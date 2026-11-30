@@ -51,6 +51,7 @@ ACTIONS: dict[str, str] = {
     "insight": "Writing the briefing",
     "post_check": "Running the post-training check",
     "client_resume": "Writing the client resume",
+    "grade_answers": "Grading the answers",
 }
 # The actions a second model may check (services/second_opinion.py) when it is on.
 SECOND_OPINION_ACTIONS = {"build_assessment", "chat", "insight"}
@@ -64,6 +65,8 @@ LOST_AFTER_SECONDS = max(600.0, 2 * (config.GEMINI_TIMEOUT_SECONDS + config.SECO
 
 WAITING = "Waiting for a free worker"
 STOPPED = "The server stopped before this finished. Start it again."
+CANCELLED = {"error": "Stopped before it finished.", "cancelled": True}
+CANCELLED_STATUS = 499       # "the client closed the request": the person stopped it
 
 
 class TooMany(DomainError):
@@ -118,11 +121,15 @@ def _do(job_id: str, work: Callable[[], Any]) -> None:
     doing = ACTIONS[job["action"]]
     token = _current.set({"id": job_id, "doing": doing})
     try:
-        agent_jobs.started(job_id, doing, iso(_now()))
+        if not agent_jobs.started(job_id, doing, iso(_now())):
+            return                                  # stopped while it waited: never started
         status, error_status = "succeeded", None
         try:
             with ai.watching(_on_model):
                 body = work()
+        except ai.Stop:
+            agent_jobs.work_ended(job_id)           # stopped: nothing was kept
+            return
         except DomainError as refused:
             status, error_status, body = "failed", refused.status_code, {"error": refused.message, **refused.extra}
         except Exception:
@@ -143,11 +150,29 @@ def say(doing: str) -> None:
         agent_jobs.stage(job["id"], doing)
 
 
-def _on_model(model: str, attempt: int) -> None:
+def _on_model(model: str, attempt: int, answered: bool) -> None:
+    """Before each model request, and once it has answered: stop if the person stopped
+    the job (before anything is kept), else say which model is being asked."""
     job = _current.get()
-    if job:
+    if not job:
+        return
+    if agent_jobs.cancelled(job["id"]):
+        raise ai.Stop()
+    if not answered:
         how = f"asking the AI ({model})" if attempt == 0 else f"the AI was busy, asking another model ({model})"
         agent_jobs.stage(job["id"], f"{job['doing']} · {how}")
+
+
+def cancel(owner: dict[str, Any], job_id: str) -> dict[str, Any]:
+    """Stop the person's job. One not started never starts; one under way stops before
+    the model's answer is used, so nothing of it is kept, and the person stops waiting
+    now. One already done is left as it is, and returned with its answer."""
+    job = agent_jobs.get(job_id) if isinstance(job_id, str) else None
+    if not job or job["ownerId"] != owner["id"]:
+        raise NotFound("There is no such AI action.")
+    if public(job, with_answer=False)["status"] in ("queued", "running"):
+        agent_jobs.cancel(job_id, json.dumps(CANCELLED), iso(_now()))
+    return get(owner, job_id)
 
 
 def _worker() -> None:
@@ -211,8 +236,12 @@ def public(job: dict[str, Any], *, with_answer: bool = True) -> dict[str, Any]:
     }
     if with_answer and status == "succeeded":
         out["result"] = body
+    if status == "cancelled":
+        out["stage"] = None
     if with_answer and status == "failed":
         out["error"] = {"status": error_status or 500, "body": body or {"error": "It did not finish."}}
+    if with_answer and status == "cancelled":
+        out["error"] = {"status": CANCELLED_STATUS, "body": body or CANCELLED}
     return out
 
 

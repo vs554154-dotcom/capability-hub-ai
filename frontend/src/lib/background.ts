@@ -16,7 +16,7 @@ export interface AiJob {
   id: string;
   action: string;
   label: string;
-  status: "queued" | "running" | "succeeded" | "failed";
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
   stage: string | null;
   createdAt: string;
   startedAt: string | null;
@@ -44,6 +44,8 @@ export interface Tracked {
   hidden: boolean;
   onProgress?: (job: AiJob) => void;
   done: Promise<Final>;
+  /** Ends the wait before the next look, when the person stops it. */
+  wake?: () => void;
 }
 
 const listeners = new Set<() => void>();
@@ -61,8 +63,6 @@ export const subscribe = (listener: () => void) => {
 
 export const snapshot = () => tracked;
 
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
 const toResponse = (final: Final) =>
   new Response(JSON.stringify(final.body), { status: final.status, headers: { "Content-Type": "application/json" } });
 
@@ -79,7 +79,12 @@ async function follow(entry: Tracked): Promise<Final> {
   let wait = 600;
   let failing = 0;
   while (unfinished(entry.job)) {
-    await sleep(wait);
+    await new Promise<void>(resolve => {
+      const timer = setTimeout(resolve, wait);
+      entry.wake = () => { clearTimeout(timer); resolve(); };
+    });
+    entry.wake = undefined;
+    if (!unfinished(entry.job)) break;               // stopped meanwhile
     wait = Math.min(wait + 200, 2000);
     let res: Response;
     try {
@@ -181,6 +186,26 @@ export async function restore() {
     tracked = [...tracked, entry];
   }
   emit();
+}
+
+/** Stop an action. The server stops it before the AI's answer is used, so nothing of it
+    is kept, and the screen waiting for it gets "Stopped before it finished." now. One
+    that has just finished comes back with its answer instead. */
+export async function cancel(id: string) {
+  try {
+    const res = await fetch(`/api/jobs/${id}/cancel`, { method: "POST" });
+    if (!res.ok) return;
+    const job = (await res.json()).job as AiJob;
+    const entry = tracked.find(t => t.job.id === id);
+    if (entry) {
+      entry.job = job;
+      entry.onProgress?.(job);
+      entry.wake?.();
+      emit();
+    }
+  } catch {
+    // Not reached: the next look at the job says how it stands.
+  }
 }
 
 /** Off the "AI at work" list. */

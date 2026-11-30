@@ -58,7 +58,14 @@ class Tally:
 
 
 _tally: contextvars.ContextVar[Tally | None] = contextvars.ContextVar("ai_tally", default=None)
-_watcher: contextvars.ContextVar[Callable[[str, int], None] | None] = contextvars.ContextVar("ai_watcher", default=None)
+_watcher: contextvars.ContextVar[Callable[[str, int, bool], None] | None] = contextvars.ContextVar("ai_watcher", default=None)
+
+
+class Stop(BaseException):
+    """Raised by a watcher (see `watching`) to stop the work around a model request: the
+    person no longer wants the answer. A BaseException, like a cancelled task, so no
+    `except Exception` on the way turns it into a fallback answer that is then saved."""
+    after_answer = False
 
 
 @contextmanager
@@ -77,10 +84,11 @@ def current_tally() -> Tally | None:
 
 
 @contextmanager
-def watching(callback: Callable[[str, int], None]) -> Iterator[None]:
-    """Tell `callback` which model is asked, and the how-manieth it is (0 first), for
-    every model request made inside this block, in this thread: a background job shows
-    it to the person waiting."""
+def watching(callback: Callable[[str, int, bool], None]) -> Iterator[None]:
+    """Tell `callback` which model is asked and the how-manieth it is (0 first), before
+    each model request made inside this block, in this thread, and again once it has
+    answered (the third argument): a background job shows it to the person waiting, and
+    may raise `Stop` from it, before the request or before its answer is used."""
     token = _watcher.set(callback)
     try:
         yield
@@ -88,11 +96,14 @@ def watching(callback: Callable[[str, int], None]) -> Iterator[None]:
         _watcher.reset(token)
 
 
-def _tell(model: str, attempt: int) -> None:
+def _tell(model: str, attempt: int, answered: bool = False) -> None:
     callback = _watcher.get()
     if callback:
         try:
-            callback(model, attempt)
+            callback(model, attempt, answered)
+        except Stop as stop:
+            stop.after_answer = answered
+            raise
         except Exception:                       # progress must never cost the answer
             logger.exception("Could not report progress.")
 
@@ -205,8 +216,14 @@ def generate(
     """Generated text, or None so the caller can use its fallback. Counted for the
     agent run it belongs to (see `counting`). `prefer` asks a given model first: a
     second opinion wants a model other than the one that wrote the answer."""
-    text = _generate(prompt, system_instruction, temperature, as_json, within, prefer)
-    _count(1 if text else 0, {"system": (system_instruction or "")[:20000], "prompt": prompt[:20000]})
+    given = {"system": (system_instruction or "")[:20000], "prompt": prompt[:20000]}
+    try:
+        text = _generate(prompt, system_instruction, temperature, as_json, within, prefer)
+    except Stop as stop:
+        if stop.after_answer:                   # the model answered; the answer was not wanted
+            _count(1, given)
+        raise
+    _count(1 if text else 0, given)
     return text
 
 
@@ -259,7 +276,7 @@ def _generate(
             response = client.models.generate_content(model=model, contents=prompt, config=config)
             if i:
                 logger.info("Gemini answered from %s.", model)
-            return getattr(response, "text", None) or None
+            text = getattr(response, "text", None) or None
         except Exception as exc:
             timed_out = _is_timeout(exc)
             if timed_out:
@@ -272,6 +289,9 @@ def _generate(
             if not timed_out and getattr(exc, "code", None) not in TRY_ANOTHER_MODEL:
                 break
             _resting_until[model] = time.monotonic() + _cool_down(exc)
+            continue
+        _tell(model, i, answered=True)          # may stop here, before the answer is used
+        return text
     logger.warning("No Gemini model answered; using the fallback.")
     return None
 

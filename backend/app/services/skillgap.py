@@ -9,6 +9,7 @@ A score worked out in the browser could be anything, so none is accepted.
 from __future__ import annotations
 
 import re
+import threading
 from typing import Any
 
 from .. import ai
@@ -335,6 +336,11 @@ def answer_mcq(user: dict[str, Any], assessment_id: Any, question_id: Any, optio
     }
 
 
+# Held while an assessment's evaluations are read and written back: answers graded side
+# by side would otherwise each write back what they read, and lose one another's grade.
+EVALUATIONS_LOCK = threading.Lock()
+
+
 def evaluate_for(user: dict[str, Any], assessment_id: Any, question_id: Any, answer: str) -> dict[str, Any]:
     """Evaluate an answer to a stored question, against that question's own rubric,
     and keep the evaluation for the result."""
@@ -355,7 +361,7 @@ def evaluate_for(user: dict[str, Any], assessment_id: Any, question_id: Any, ans
             "keyRubrics": spoken["keyRubrics"],
         }
     evaluation = evaluate_answer({**question, "jobDescription": content["context"], "candidateAnswer": answer})
-    with transaction():
+    with EVALUATIONS_LOCK, transaction():
         # Read again: the model call took time, and another answer may have been saved.
         current = open_assessment(assessment_id, user["id"])
         skillgap.save_evaluations(current["id"], {**current["evaluations"], question_id: evaluation})

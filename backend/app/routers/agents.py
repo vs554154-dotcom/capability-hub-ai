@@ -29,6 +29,8 @@ from .jobs import respond
 
 router = APIRouter(prefix="/api", tags=["agents"])
 
+MAX_ANSWERS_AT_ONCE = 10
+
 
 def _employee_id(body: dict[str, Any]) -> str:
     employee_id = body.get("employeeId")
@@ -134,6 +136,30 @@ def evaluate_interview_answer(
         raise HTTPException(status_code=400, detail="candidateAnswer is required.")
     return respond(request, "grade_answer", session_user,
                    lambda: {"success": True, "evaluation": orchestrator.grade_answer(session_user, body, answer)},
+                   user_id=session_user["id"])
+
+
+@router.post("/agent/evaluate-interview-answers")
+def evaluate_interview_answers(
+    request: Request, body: dict[str, Any] = Depends(json_body), session_user: dict = Depends(require_auth)
+) -> Any:
+    """Grade several answers to one stored assessment at once, side by side, with the
+    results put together. Each counts as if graded on its own."""
+    assessment_id, answers = body.get("assessmentId"), body.get("answers")
+    if not isinstance(assessment_id, str) or not isinstance(answers, list) \
+            or not 1 <= len(answers) <= MAX_ANSWERS_AT_ONCE:
+        raise HTTPException(status_code=400, detail=f"assessmentId and 1 to {MAX_ANSWERS_AT_ONCE} answers are required.")
+    cleaned, seen = [], set()
+    for answer in answers:
+        question = answer.get("questionId") if isinstance(answer, dict) else None
+        text = answer.get("candidateAnswer") if isinstance(answer, dict) else None
+        if not isinstance(question, str) or question in seen or not isinstance(text, str) or not text.strip():
+            raise HTTPException(status_code=400, detail="Each answer needs its own questionId and a candidateAnswer.")
+        seen.add(question)
+        cleaned.append({"questionId": question, "candidateAnswer": text})
+    skillgap.open_assessment(assessment_id, session_user["id"])      # theirs, and not finished: said now
+    return respond(request, "grade_answers", session_user,
+                   lambda: orchestrator.grade_answers(session_user, assessment_id, cleaned),
                    user_id=session_user["id"])
 
 

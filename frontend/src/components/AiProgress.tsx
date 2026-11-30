@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Bot, Check, Loader2, X } from "lucide-react";
-import { AiJob, attach, dismiss, elapsed, release, snapshot, subscribe } from "../lib/background";
+import { Bot, Check, Loader2, Square, X } from "lucide-react";
+import { AiJob, attach, cancel, dismiss, elapsed, release, snapshot, subscribe } from "../lib/background";
 
 /* What an AI action in the background is doing now, as the server reports it: the
    action, the model being asked (and that the first was busy, when it was), the checks.
@@ -19,6 +19,22 @@ const useTick = (on: boolean) => {
 
 const waiting = (job: AiJob) => job.status === "queued" || job.status === "running";
 
+/** Stops the action: nothing of it is kept, and the screen stops waiting at once. */
+const StopButton: React.FC<{ job: AiJob; id?: string }> = ({ job, id }) => {
+  const [stopping, setStopping] = useState(false);
+  return (
+    <button
+      type="button" id={id} disabled={stopping}
+      onClick={() => { setStopping(true); cancel(job.id); }}
+      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold shrink-0 disabled:opacity-50"
+      style={{ border: "1px solid var(--line)", color: "var(--text)" }}
+      title="Stop it: nothing of it is kept"
+    >
+      <Square className="h-2.5 w-2.5" aria-hidden="true" /> {stopping ? "Stopping" : "Stop"}
+    </button>
+  );
+};
+
 /** One line: what it is doing, and for how long. */
 export const AiProgress: React.FC<{ job: AiJob | null; className?: string; id?: string }> = ({ job, className = "", id }) => {
   const now = useTick(!!job && waiting(job));
@@ -30,7 +46,8 @@ export const AiProgress: React.FC<{ job: AiJob | null; className?: string; id?: 
         <Loader2 className="h-3.5 w-3.5 mt-0.5 shrink-0 animate-spin" style={{ color: "var(--accent)" }} aria-hidden="true" />
         <span>
           <span style={{ color: "var(--text)" }}>{job.stage ?? job.label}</span>
-          <span className="font-mono"> · {seconds} s</span>
+          <span className="font-mono"> · {seconds} s </span>
+          <StopButton job={job} id={id ? `${id}-stop` : undefined} />
           <span className="block text-[11px]" style={{ color: "var(--text-mute)" }}>
             {job.status === "queued"
               ? "It starts as soon as a worker is free."
@@ -83,7 +100,9 @@ export const AiTray: React.FC = () => {
                   ? <Loader2 className="h-3.5 w-3.5 mt-0.5 shrink-0 animate-spin" style={{ color: "var(--accent)" }} aria-hidden="true" />
                   : job.status === "succeeded"
                     ? <Check className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: "var(--ok)" }} aria-hidden="true" />
-                    : <X className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: "var(--risk)" }} aria-hidden="true" />}
+                    : job.status === "cancelled"
+                      ? <Square className="h-3 w-3 mt-0.5 shrink-0" style={{ color: "var(--text-mute)" }} aria-hidden="true" />
+                      : <X className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: "var(--risk)" }} aria-hidden="true" />}
                 <span className="min-w-0 flex-1">
                   <span className="block" style={{ color: "var(--text)" }}>
                     {job.label}{job.about ? ` · ${job.about}` : ""}
@@ -91,9 +110,11 @@ export const AiTray: React.FC = () => {
                   <span className="block">
                     {waiting(job)
                       ? `${job.stage ?? "Waiting for a free worker"} · ${elapsed(job, now)} s`
-                      : job.status === "succeeded" ? `Done in ${job.seconds} s` : "Did not finish"}
+                      : job.status === "succeeded" ? `Done in ${job.seconds} s`
+                        : job.status === "cancelled" ? "Stopped: nothing was kept" : "Did not finish"}
                   </span>
                 </span>
+                {waiting(job) && <StopButton job={job} />}
                 {!waiting(job) && (
                   <button type="button" onClick={() => dismiss(job.id)} className="text-[11px] underline shrink-0" style={{ color: "var(--text-mute)" }}>
                     Clear

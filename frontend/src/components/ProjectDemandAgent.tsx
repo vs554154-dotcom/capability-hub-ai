@@ -12,6 +12,9 @@ import { Verification, VerificationNote } from "./VerificationNote";
 import { AiProgress, usePickUp } from "./AiProgress";
 import { AiJob, fetchInBackground } from "../lib/background";
 
+// Candidates one handoff may take at once (the server's limit too).
+const HANDOFF_AT_ONCE = 25;
+
 // A demand date, or a dash when none was given.
 const demandDate = (value?: string) => {
   const parsed = value ? new Date(value) : null;
@@ -119,6 +122,14 @@ export const ProjectDemandAgent: React.FC = () => {
   const [handoffStatus, setHandoffStatus] = useState<any>(null);
   const [isHandingOff, setIsHandingOff] = useState(false);
   const [handoffError, setHandoffError] = useState("");
+  // Several candidates handed off in one go, and what came of it.
+  const [picked, setPicked] = useState<string[]>([]);
+  const [isBatching, setIsBatching] = useState(false);
+  const [batch, setBatch] = useState<{
+    handedOff: number; already: number; refused: number;
+    results: { employeeId: string; name: string; status: "handed_off" | "already" | "refused"; message?: string; missingSkills?: string[] }[];
+    missingSkills: { skill: string; people: number }[];
+  } | null>(null);
 
   // 1. Load Project Demands on mount
   useEffect(() => {
@@ -312,6 +323,8 @@ export const ProjectDemandAgent: React.FC = () => {
     if (selectedDemand) {
       handleRunMatch(selectedDemand);
     }
+    setPicked([]);
+    setBatch(null);
   }, [selectedDemand?.id]);
 
   // 5. Open the Client Resume flow: check eligibility first
@@ -404,6 +417,32 @@ export const ProjectDemandAgent: React.FC = () => {
       setHandoffError("Not handed off: the server could not be reached.");
     } finally {
       setIsHandingOff(false);
+    }
+  };
+
+  // Hand off every ticked candidate in one go; the answer puts the results together.
+  const handleHandoffMany = async () => {
+    if (!selectedDemand || !picked.length || picked.length > HANDOFF_AT_ONCE) return;
+    setIsBatching(true);
+    setHandoffError("");
+    setBatch(null);
+    try {
+      const res = await fetch("/api/project-demand/handoff-skillgap-many", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ demandId: selectedDemand.id, employeeIds: picked }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setHandoffError(`Not handed off: ${data.error || `the server answered ${res.status}`}.`);
+        return;
+      }
+      setBatch(data);
+      setPicked([]);
+    } catch {
+      setHandoffError("Not handed off: the server could not be reached.");
+    } finally {
+      setIsBatching(false);
     }
   };
 
@@ -853,6 +892,58 @@ export const ProjectDemandAgent: React.FC = () => {
             ) : (
               <div className="space-y-4">
                 {handoffError && <p role="alert" className="text-xs font-mono text-rose-400">{handoffError}</p>}
+                {picked.length > 0 && (
+                  <div id="bulk-handoff-bar" className="flex flex-wrap items-center gap-2 rounded-lg p-3 text-xs"
+                    style={{ background: "var(--surface-2)", border: "1px solid var(--line)", color: "var(--text-dim)" }}>
+                    <span style={{ color: "var(--text)" }} className="font-semibold">{picked.length} selected</span>
+                    <button
+                      id="bulk-handoff-btn" type="button" onClick={handleHandoffMany}
+                      disabled={isBatching || picked.length > HANDOFF_AT_ONCE}
+                      className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-[#0F1724] font-mono font-bold py-1.5 px-3 rounded cursor-pointer disabled:opacity-50"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {isBatching ? "Handing off..." : `Hand off ${picked.length} to the SkillGap agent`}
+                    </button>
+                    <button type="button" onClick={() => setPicked([])} className="underline" style={{ color: "var(--text-mute)" }}>Clear</button>
+                    {picked.length > HANDOFF_AT_ONCE && <span style={{ color: "var(--warn)" }}>At most {HANDOFF_AT_ONCE} at once.</span>}
+                  </div>
+                )}
+                {batch && (
+                  <div id="bulk-handoff-result" role="status" className="rounded-lg p-3 space-y-2 text-xs"
+                    style={{ background: "var(--surface-2)", border: "1px solid var(--line)", color: "var(--text-dim)" }}>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold" style={{ color: "var(--text)" }}>
+                        Handed off {batch.handedOff} of {batch.results.length}
+                        {batch.already ? `; ${batch.already} already ${batch.already === 1 ? "was" : "were"}` : ""}
+                        {batch.refused ? `; ${batch.refused} not handed off` : ""}.
+                      </p>
+                      <button type="button" onClick={() => setBatch(null)} aria-label="Close" style={{ color: "var(--text-mute)" }}>
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    {batch.missingSkills.length > 0 && (
+                      <p>
+                        <strong style={{ color: "var(--text)" }}>The group is missing: </strong>
+                        {batch.missingSkills.map(m => `${m.skill} (${m.people} ${m.people === 1 ? "person" : "people"})`).join(", ")}.
+                      </p>
+                    )}
+                    <ul className="space-y-0.5">
+                      {batch.results.map(r => (
+                        <li key={r.employeeId}>
+                          <span style={{ color: "var(--text)" }}>{r.name}</span>:{" "}
+                          {r.status === "handed_off"
+                            ? (r.missingSkills?.length ? `handed off; missing ${r.missingSkills.join(", ")}` : "handed off; meets every skill")
+                            : r.message}
+                        </li>
+                      ))}
+                    </ul>
+                    {batch.handedOff > 0 && (
+                      <p style={{ color: "var(--ok)" }}>
+                        Next: each person takes the Level-1 assessment in their SkillGap agent, which opens with this project.
+                      </p>
+                    )}
+                  </div>
+                )}
                 {uncoveredSkills.length > 0 && (
                   <div role="status" id="uncovered-skills" className="p-3 bg-amber-500/10 border border-amber-500/40 rounded-lg text-xs text-amber-400 flex items-start gap-2">
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -1021,6 +1112,16 @@ export const ProjectDemandAgent: React.FC = () => {
 
                       {/* Actions Toolbar */}
                       <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2">
+                        <label className="flex items-center gap-1.5 text-xs font-mono text-[#94A3B8] cursor-pointer"
+                          onClick={e => e.stopPropagation()}>
+                          <input
+                            type="checkbox" id={`pick-${cand.employeeId}`}
+                            checked={picked.includes(cand.employeeId)}
+                            onChange={e => setPicked(prev => e.target.checked
+                              ? [...prev, cand.employeeId] : prev.filter(id => id !== cand.employeeId))}
+                          />
+                          Select for handoff
+                        </label>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();

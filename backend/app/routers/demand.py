@@ -84,6 +84,19 @@ def handoff_skillgap(
     return orchestrator.hand_off(session_user, body)
 
 
+@router.post("/project-demand/handoff-skillgap-many")
+def handoff_skillgap_many(
+    body: dict[str, Any] = Depends(json_body), session_user: dict = Depends(require_manager_or_above)
+) -> dict[str, Any]:
+    """Hand several candidates off to one project in one go, with the results put together."""
+    demand_id, ids = body.get("demandId"), body.get("employeeIds")
+    limit = orchestrator.HANDOFF_AT_ONCE
+    if not isinstance(demand_id, str) or not demand_id or not isinstance(ids, list) or not 1 <= len(ids) <= limit \
+            or not all(isinstance(i, str) and i for i in ids) or len(set(ids)) != len(ids):
+        raise HTTPException(status_code=400, detail=f"demandId and 1 to {limit} different employeeIds are required.")
+    return orchestrator.hand_off_many(session_user, demand_id, ids)
+
+
 @router.get("/project-demand/{demandId}/resume-eligibility/{employeeId}")
 def resume_eligibility(
     demandId: str, employeeId: str, _: dict = Depends(require_manager_or_above)

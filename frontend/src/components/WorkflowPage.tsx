@@ -17,7 +17,7 @@ interface Case {
 }
 
 interface Run {
-  id: string; agent: string; label: string; group: string | null; status: "succeeded" | "refused" | "failed";
+  id: string; agent: string; label: string; group: string | null; status: "succeeded" | "refused" | "failed" | "cancelled";
   startedAt: string; by: string | null; aiCalls: number; aiAnswered: number; usedFallback: boolean;
   overrideReason: string | null; output: Record<string, unknown>; message: string | null; about?: string | null;
   verdict: Verification["verdict"] | null; checks: Verification["checks"];
@@ -86,7 +86,9 @@ const summary = (output: Record<string, unknown>) =>
 
 const RunResult: React.FC<{ run: Run }> = ({ run }) => (
   <span className="flex flex-wrap gap-1.5">
-    <Tag tone={run.status === "succeeded" ? "ok" : run.status === "refused" ? "warn" : "risk"}>{run.status}</Tag>
+    <Tag tone={run.status === "succeeded" ? "ok" : run.status === "refused" ? "warn" : run.status === "cancelled" ? undefined : "risk"}>
+      {run.status === "cancelled" ? "stopped" : run.status}
+    </Tag>
     {run.aiCalls > 0 && (
       <Tag tone={run.usedFallback ? "warn" : undefined}>{run.usedFallback ? "fell back to records" : "model answered"}</Tag>
     )}
