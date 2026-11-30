@@ -153,7 +153,10 @@ def test_handoff_works_out_the_missing_skills_itself(manager, neha):
 def test_handoff_says_when_the_interview_date_has_passed(manager):
     handed = hand_off(manager)                               # OPP-1015's date is in the past
     assert handed["interviewPassed"] is True
-    assert "has passed" in handed["reminder"]["message"]
+    # The orchestrator tells her, not the handoff: the notice is in her inbox.
+    told = query_one("SELECT message FROM reminders WHERE userId = ? AND title LIKE 'SkillGap Handoff%' "
+                     "ORDER BY rowid DESC LIMIT 1", (NEHA,))
+    assert "has passed" in told["message"]
 
 
 def test_handoff_to_an_unknown_demand_or_person_is_refused(manager):

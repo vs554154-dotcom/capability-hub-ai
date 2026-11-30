@@ -619,6 +619,7 @@ decision, the orchestrator takes that step itself, and leaves decisions to a per
 
 | Stage reached | The orchestrator | Then waits for |
 |---|---|---|
+| Handed off | tells the person which skills the project needs that they lack, and what length of track fits the time to the interview: a "Project handoff" in their inbox, once per project | the person to take the Level-1 assessment |
 | Assessed | drafts a learning track (a `track_builder` run) and tells the person | a manager or L&D to give a track |
 | Trained, no proof waiting for review | drafts the post-training check for the person's manager and tells the person; drafts it again if proof is approved after it | the manager's sign-off |
 | Resume ready | tells the person they are cleared | the manager to make the resume |
@@ -707,14 +708,15 @@ decision, so a person looks; nothing was changed). It never raises or lowers a s
 | Learning track | each step works on a gap; each course is in the catalogue or is the Concierge's own; it ends before the interview | – | any of these |
 | Post-training check | readiness matches the records; the brief quotes only recorded percentages | – | either |
 | Client resume | levels, skills, years, dates, certificates and work for the client, against `talent.resume_facts` | a resume claiming more is replaced by `talent.facts_only_resume` | – |
+| Chat answer, briefing, coaching brief, analytics report (the model wrote it) | every percentage, score, count ("2 of 5"), date and person it names is in the records it was written from (its instructions and the question); a figure off by rounding counts as found | – | anything else, listed under the answer; the answer is not changed |
 
 The manager's sign-off is not checked: it is a person's decision. The verdict and every
 check are stored with the run (`agent_runs.verdict`, `checks`) and sent back with the output,
 so the screen shows them; the Workflow page lists what is marked for a person.
 
 **A second model's opinion** (`services/second_opinion.py`, off unless `SECOND_OPINION` is
-on). Rules cannot tell whether a model's answer key is right, or whether a chat answer's
-facts are. With it on, a second model (`SECOND_OPINION_MODEL`, by default the first backup
+on). Rules cannot tell whether a model's answer key is right, or whether what a chat answer
+says is true beyond the figures, dates and names they check. With it on, a second model (`SECOND_OPINION_MODEL`, by default the first backup
 model) is asked, within 30 seconds and at temperature 0, and the request is counted in the
 same run:
 
@@ -954,7 +956,7 @@ liveness probe. See `DEPLOY.md` for platform-specific notes.
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 362 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
+| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 374 tests: the demo data, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); the handoff notice sent by the orchestrator, once per project, and not to the people the handoff told before it did; chat answers checked by rules (figures off by rounding, dates in words, counts as pairs, names of people outside the records, nothing to check, an answer from records alone not checked); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
 | `backend/scripts/verify_authz_scenarios.py URL` | against a live server | 65 checks across six scenarios: employee features, manager and leadership features, employee → manager access, manager → another team, user-id manipulation, anonymous access |
 
 Run both before merging a backend change. The pytest harness builds a fresh,
@@ -1014,10 +1016,12 @@ These are real and are not yet fixed:
    again; a test, a job description reading, a briefing and a post-training check are.
    Stopping an action does not stop a model request already sent: it is waited out and its
    answer thrown away, so it still costs the request.
-   The verifier's rules cannot tell whether a model's answer key is right, or whether a chat
-   answer is. The second model's opinion on those is off unless `SECOND_OPINION` is on (it
-   costs one more model request per check), and it is a model too: it can miss what the
-   first got wrong.
+   The verifier's rules cannot tell whether a model's answer key is right, and check only the
+   figures, dates and names in a chat answer, not what it says about them. The second
+   model's opinion on those is off unless `SECOND_OPINION` is on (it costs one more model
+   request per check), and it is a model too: it can miss what the first got wrong. A
+   figure a chat answer works out itself (a difference, a total) is not in the records, so
+   it is shown for review even when it is right.
 2. **Certification health is not measured.** No certification records are kept, so
    15% of the readiness index has no data and the index says so. Level-1 assessments
    count from the first one an employee finishes.

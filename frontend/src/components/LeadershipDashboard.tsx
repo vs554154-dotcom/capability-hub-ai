@@ -4,11 +4,14 @@ import {
   ListChecks, Scale, ShieldAlert, Sparkles, Target, TrendingUp,
 } from "lucide-react";
 import { Meter, PageHeader, SectionCard, StatTile, Tag, scoreTone } from "./ui/Page";
+import { Verification, VerificationNote } from "./VerificationNote";
 import { Markdown } from "./ui/Markdown";
 import { TrendChart } from "./ui/TrendChart";
 
 interface LeadershipDashboardProps {
   analyticsReport: string;
+  /** The verifier's checks on the report, when the AI wrote it. */
+  analyticsCheck?: Verification | null;
   isAnalyticsLoading: boolean;
   onGenerateAnalytics: () => void;
 }
@@ -55,6 +58,7 @@ async function getJson<T>(url: string): Promise<T> {
 
 export const LeadershipDashboard: React.FC<LeadershipDashboardProps> = ({
   analyticsReport,
+  analyticsCheck,
   isAnalyticsLoading,
   onGenerateAnalytics,
 }) => {
@@ -358,11 +362,12 @@ export const LeadershipDashboard: React.FC<LeadershipDashboardProps> = ({
             </button>
           }
         >
-          {analyticsReport ? (
+          {analyticsReport ? (<>
             <div className="rounded-xl p-4 text-[13px] leading-relaxed max-h-[320px] overflow-y-auto"
                  style={{ background: "var(--surface-2)", border: "1px solid var(--line)", color: "var(--text-dim)" }}>
               <Markdown>{analyticsReport}</Markdown>
             </div>
+            <div className="mt-2"><VerificationNote verification={analyticsCheck} what="This report" id="analytics-verification" /></div></>
           ) : (
             <div className="rounded-xl p-8 text-center" style={{ background: "var(--surface-2)", border: "1px dashed var(--line)" }}>
               <Sparkles className="h-7 w-7 mx-auto mb-2" style={{ color: "var(--text-mute)" }} aria-hidden="true" />

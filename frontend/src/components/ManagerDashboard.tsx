@@ -20,6 +20,8 @@ interface ManagerDashboardProps {
   onReviewEvidence: (evidenceId: string, status: "approved" | "revision_requested", comment: string) => Promise<string | null>;
   onRefreshTeam: () => void;
   coachingGuidance: string;
+  /** The verifier's checks on the brief, when the AI wrote it. */
+  coachingCheck?: Verification | null;
   isCoachingLoading: boolean;
   onGenerateCoaching: () => void;
   /** Opens the Workflow page. */
@@ -33,6 +35,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   teamMembers,
   onReviewEvidence,
   coachingGuidance,
+  coachingCheck,
   isCoachingLoading,
   onGenerateCoaching,
   onRefreshTeam,
@@ -729,6 +732,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                 <div className="leading-relaxed text-[#F0F4FF] text-[11px]">
                   <Markdown>{coachingGuidance}</Markdown>
                 </div>
+                <VerificationNote verification={coachingCheck} what="This brief" id="coaching-verification" />
               </div>
             ) : (
               <div className="mt-8 border border-dashed border-[#2A384C] rounded-lg p-6 text-center text-[#94A3B8]">

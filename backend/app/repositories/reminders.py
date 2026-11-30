@@ -17,6 +17,15 @@ def get_reminders(user_id: str | None = None) -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
+def has_titled(user_id: str, title_start: str, target_role: str) -> bool:
+    """Has the person had a message whose title starts so, about this target role?"""
+    row = query_one(
+        "SELECT 1 FROM reminders WHERE userId = ? AND title LIKE ? AND targetRole = ? LIMIT 1",
+        (user_id, title_start.replace("%", "") + "%", target_role),
+    )
+    return row is not None
+
+
 def create_reminder(
     user_id: str, target_role: str, type_: str, title: str, message: str
 ) -> dict[str, Any]:

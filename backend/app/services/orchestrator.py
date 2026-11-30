@@ -112,7 +112,7 @@ AGENTS: dict[str, Agent] = {a.key: a for a in (
 )}
 
 # What the verifier checks on each agent's output. An agent not listed is not checked:
-# a person's decision, or a chat answer.
+# a person's decision, or the orchestrator's own notices.
 CHECKS: dict[str, str] = {
     "jd_reader": "Every skill read is named in the job description; experience is a sensible range; the interview date is ahead.",
     "matcher": "Every score follows its formula and the ranking is in order; strong matches that miss a required skill are marked.",
@@ -124,6 +124,11 @@ CHECKS: dict[str, str] = {
     "track_assigner": "Every step works on a gap, every course is in the catalogue, and the track ends before the interview.",
     "post_training_check": "The readiness figures match the records, and the brief quotes only recorded figures.",
     "client_resume": "Every claim is a verified fact; a resume claiming more is replaced by the one built from the facts alone.",
+    **dict.fromkeys(
+        ("skillgap_chat", "concierge_chat", "coach_chat", "analytics_chat", "manager_insight"),
+        "Every percentage, score, date and person an AI-written answer names is in the records it was written "
+        "from; anything else is shown to a person, and the answer is left as it is.",
+    ),
 }
 # What a second model checks when SECOND_OPINION is on (services/second_opinion.py).
 SECOND_CHECKS: dict[str, str] = {
@@ -294,8 +299,9 @@ def match(actor: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
 
 
 def hand_off(actor: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
-    """Opens the case."""
-    return run(
+    """Opens the case. Telling the person is the orchestrator's next step (handoff_notice),
+    taken once, not the handoff agent's."""
+    made = run(
         "handoff", actor,
         lambda: talent.handoff(body["employeeId"], body.get("demandId"),
                                body.get("missingSkills") or [], body.get("clientInterviewDate")),
@@ -303,6 +309,17 @@ def hand_off(actor: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         summary=lambda r: {"missingSkills": len(r["missingSkills"]), "interviewPassed": r["interviewPassed"]},
         verify=lambda r: (r, _handoff_check(body["employeeId"], body.get("demandId"))),
     )
+    if body.get("demandId"):
+        nudge(body["employeeId"], body["demandId"])
+    else:
+        # No project, so no case to move on: told straight away.
+        try:
+            person = users.get_user_by_id(body["employeeId"])
+            if person:
+                _handoff_notice(person, {}, made["missingSkills"], made["clientInterviewDate"])
+        except Exception:
+            logger.exception("Could not tell %s of their handoff.", body["employeeId"])
+    return made
 
 
 HANDOFF_AT_ONCE = 25
@@ -663,15 +680,20 @@ def client_resume(actor: dict[str, Any], employee: dict[str, Any], demand_id: st
 
 
 def _verify_chat(field: str) -> Callable[[dict[str, Any]], tuple[dict[str, Any], Verification | None]]:
-    """A chat answer the model wrote, checked by a second model against the records it
-    was given - when the second opinion is on. An answer from records alone needs none."""
+    """A chat answer the model wrote, checked against the records it was given: by rules
+    (its figures, dates and names), and - when the second opinion is on - by a second
+    model. An answer written from records alone, without the model, needs neither."""
     def verify(result: dict[str, Any]) -> tuple[dict[str, Any], Verification | None]:
         tally = ai.current_tally()
         given = tally.answered_with[-1] if tally and tally.answered_with else None
-        if not (given and second_opinion.enabled()):
+        if not given:
             return result, None
-        checked = Verification()
-        found = second_opinion.unsupported_statements(result[field], f"{given['system']}\n\n{given['prompt']}")
+        records = f"{given['system']}\n\n{given['prompt']}"
+        people = [u["name"] for u in users.get_users() if len((u.get("name") or "").split()) >= 2]
+        checked = verifier.chat_answer(result[field] or "", records, people)
+        if not second_opinion.enabled():
+            return result, checked
+        found = second_opinion.unsupported_statements(result[field], records)
         if found is None:
             checked.add("Its statements are in the records", verifier.PASS,
                         "The second model did not answer this time, so the answer was not checked again.")
@@ -905,6 +927,8 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # When a case reaches a point where what comes next needs no decision, the orchestrator
 # takes that step itself:
+#     handed off      -> tell the person what the project needs that they lack, and what
+#                        length of track fits (once per project: the handoff no longer does);
 #     assessed        -> draft a learning track for the manager, and tell the person;
 #     trained         -> draft the post-training check for the manager to sign off, and
 #                        tell the person (only once no proof is waiting for review, so
@@ -920,6 +944,7 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
 # ORCHESTRATOR_SWEEP_SECONDS for a step that is due, after a restart say.
 
 STEP_LABEL = {
+    "handoff_notice": "Tell the person they were handed off, and what is missing",
     "draft_track": "Draft a learning track for the manager",
     "post_check": "Draft the post-training check for the manager",
     "cleared_notice": "Tell the person they are cleared",
@@ -938,29 +963,56 @@ def _public_step(st: dict[str, Any]) -> dict[str, Any]:
 
 def due_steps(progress: dict[str, Any]) -> list[tuple[str, str]]:
     """The steps due on a case, each with the moment it became due."""
+    told = [] if not progress["handedOff"] or progress.get("toldOfHandoff", True) else \
+        [("handoff_notice", progress.get("handedOffAt") or progress["lastCapturedAt"] or "")]
     stage = stage_of(progress)["stage"]
     check = progress["check"] or {}
     if stage == "assessed":
-        return [("draft_track", progress["assessedAt"] or "")]
+        return told + [("draft_track", progress["assessedAt"] or "")]
     if stage == "trained" and not progress["pendingEvidence"]:
-        return [("post_check", progress["trainedAt"] or "")]
+        return told + [("post_check", progress["trainedAt"] or "")]
     if (stage == "awaiting_signoff" and not progress["pendingEvidence"] and progress["lastProofAt"]
             and progress["lastProofAt"] > (check.get("createdAt") or "")):
         # Proof approved after the check was drafted: draft it again, so it sees the proof.
-        return [("post_check", progress["lastProofAt"])]
+        return told + [("post_check", progress["lastProofAt"])]
     if stage == "resume_ready":
-        return [("cleared_notice", check.get("signedOffAt") or "")]
+        return told + [("cleared_notice", check.get("signedOffAt") or "")]
     if stage == "not_ready":
-        return [("not_ready_notice", check.get("signedOffAt") or "")]
-    return []
+        return told + [("not_ready_notice", check.get("signedOffAt") or "")]
+    return told
 
 
-def _tell(person: dict[str, Any], demand: dict[str, Any], step: str, title: str, message: str) -> None:
+def _tell(person: dict[str, Any], demand: dict[str, Any], step: str, title: str, message: str, *,
+          kind: str = "workflow", about: str = "Employee") -> None:
     def work() -> dict[str, Any]:
-        reminders.create_reminder(person["id"], "Employee", "workflow", title, message)
+        reminders.create_reminder(person["id"], about, kind, title, message)
         return {"told": person["name"], "about": STEP_LABEL[step]}
-    run("next_step", None, work, user_id=person["id"], demand_id=demand["id"], inputs={"step": step},
+    run("next_step", None, work, user_id=person["id"], demand_id=demand.get("id"), inputs={"step": step},
         summary=lambda r: r)
+
+
+def _handoff_notice(person: dict[str, Any], demand: dict[str, Any],
+                    missing: list[str] | None = None, interview: str | None = None) -> None:
+    """Tell a person they were handed off: which skills the project needs that they do not
+    yet show, and what length of track fits the time to the interview. Shown in their
+    inbox as a project handoff, carrying the project's name, so it is sent once."""
+    if demand.get("id"):
+        missing = [r["name"] for r in talent.requirements_for(person, demand) if not r["met"]]
+        interview = demand.get("clientInterviewDate")
+    missing = missing or []
+    customer = demand.get("customerName") or "Client"
+    gaps = f"Missing competencies: [{', '.join(missing)}]." if missing else "You meet every required skill."
+    _tell(person, demand, "handoff_notice",
+          f"{journey.HANDOFF_NOTICE}: Upskilling Required for {customer} Interview" if missing
+          else f"{journey.HANDOFF_NOTICE}: Matched for {customer}",
+          f"You have been matched for '{demand.get('projectName') or 'Project Demand'}'. {gaps} "
+          f"{talent.handoff_timing(demand, interview)} Open the SkillGap agent to take your Level-1 "
+          "assessment; your manager or L&D will assign your learning track.",
+          kind="escalation", about=demand.get("projectName") or "Project Opportunity")
+
+
+def _handed_off(person: dict[str, Any], demand: dict[str, Any]) -> None:
+    _handoff_notice(person, demand)
 
 
 def _draft_track(person: dict[str, Any], demand: dict[str, Any]) -> None:
@@ -988,7 +1040,7 @@ def _not_ready(person: dict[str, Any], demand: dict[str, Any]) -> None:
 
 
 STEPS: dict[str, Callable[[dict[str, Any], dict[str, Any]], None]] = {
-    "draft_track": _draft_track, "post_check": _draft_check,
+    "handoff_notice": _handed_off, "draft_track": _draft_track, "post_check": _draft_check,
     "cleared_notice": _cleared, "not_ready_notice": _not_ready,
 }
 

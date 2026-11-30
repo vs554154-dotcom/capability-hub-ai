@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { ActiveProject, User, UserRole, Skill, TargetRole, LearningCourse, Evidence, Message, TeamMemberCapability } from "./types";
 import { RoleHeader } from "./components/RoleHeader";
 import { AiJob, fetchInBackground, forgetAll, restore } from "./lib/background";
+import { Verification } from "./components/VerificationNote";
 import { EmployeeDashboard } from "./components/EmployeeDashboard";
 import { ManagerDashboard } from "./components/ManagerDashboard";
 import { LDDashboard } from "./components/LDDashboard";
@@ -168,6 +169,9 @@ export default function App() {
   // What the chat's AI answer, in the background, is doing now.
   const [chatJob, setChatJob] = useState<AiJob | null>(null);
   const [coachingGuidance, setCoachingGuidance] = useState("");
+  // The verifier's checks on the brief and the report, when the AI wrote them.
+  const [coachingCheck, setCoachingCheck] = useState<Verification | null>(null);
+  const [analyticsCheck, setAnalyticsCheck] = useState<Verification | null>(null);
   const [isCoachingLoading, setIsCoachingLoading] = useState(false);
   const [analyticsReport, setAnalyticsReport] = useState("");
   const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(false);
@@ -439,6 +443,7 @@ export default function App() {
       if (res.ok) {
         const data = await res.json();
         setCoachingGuidance(data.response);
+        setCoachingCheck(data.verification ?? null);
       }
     } catch (err) {
       console.error(err);
@@ -464,6 +469,7 @@ export default function App() {
       if (res.ok) {
         const data = await res.json();
         setAnalyticsReport(data.response);
+        setAnalyticsCheck(data.verification ?? null);
       }
     } catch (err) {
       console.error(err);
@@ -744,6 +750,7 @@ export default function App() {
             teamMembers={teamMembers}
             onReviewEvidence={handleReviewEvidence}
             coachingGuidance={coachingGuidance}
+            coachingCheck={coachingCheck}
             isCoachingLoading={isCoachingLoading}
             onGenerateCoaching={handleGenerateCoaching}
             onRefreshTeam={refreshTeam}
@@ -755,6 +762,7 @@ export default function App() {
           <LDDashboard
             courses={courses}
             analyticsReport={analyticsReport}
+            analyticsCheck={analyticsCheck}
             isAnalyticsLoading={isAnalyticsLoading}
             onGenerateAnalytics={handleGenerateAnalytics}
           />
@@ -763,6 +771,7 @@ export default function App() {
         {effectiveTab === "leadership_dash" && canManage && (
           <LeadershipDashboard
             analyticsReport={analyticsReport}
+            analyticsCheck={analyticsCheck}
             isAnalyticsLoading={isAnalyticsLoading}
             onGenerateAnalytics={handleGenerateAnalytics}
           />

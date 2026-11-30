@@ -109,7 +109,10 @@ def test_a_chat_statement_the_records_do_not_hold_is_shown_and_the_answer_kept(s
     answer = neha.post("/api/ai/orchestrator", json={"prompt": "How am I doing?", "agent": "concierge"}).json()
     assert answer["response"] == said                                   # left as it is
     assert answer["verification"]["verdict"] == "needs_review"
-    assert "Kubernetes at level 5" in answer["verification"]["checks"][0]["detail"]
+    second = next(c for c in answer["verification"]["checks"] if c["name"] == "Its statements are in the records")
+    assert "Kubernetes at level 5" in second["detail"]
+    rules = next(c for c in answer["verification"]["checks"] if c["name"].startswith("Its figures"))
+    assert "97%" in rules["detail"]                                     # the rules catch the figure too
     run = last_run("concierge_chat")
     assert (run["verdict"], run["aiCalls"], run["aiAnswered"]) == ("needs_review", 2, 2)
 

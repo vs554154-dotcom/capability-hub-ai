@@ -11,7 +11,7 @@ from backend.app.repositories import case_steps
 from backend.app.services import orchestrator
 
 from .test_agent_flow import DEMAND, NEHA, answer_all, bank_answers, finish, hand_off, neha, start, submit, suggest  # noqa: F401
-from .test_demo_tools import saved_database  # noqa: F401
+from .test_demo_tools import company, saved_database  # noqa: F401
 from .test_orchestrator import sign_in
 
 
@@ -122,7 +122,7 @@ def test_the_person_is_told_when_they_are_cleared_or_not_ready(saved_database, m
     manager.post(f"/api/manager/post-assessment/{again['assessment']['id']}/signoff", json={"decision": "cleared"})
     assert len(told("Cleared for")) == 1
     assert case_row(manager)["stage"] == "resume_ready"
-    assert len(automatic_runs("next_step")) == 4        # result in, track finished, not ready, cleared
+    assert len(automatic_runs("next_step")) == 5        # handed off, result in, track finished, not ready, cleared
 
 
 def test_the_steps_run_in_the_background_when_the_server_does(saved_database, manager, neha, monkeypatch):  # noqa: F811
@@ -153,6 +153,47 @@ def test_a_step_that_breaks_is_recorded_and_tried_again_later(saved_database, ma
 def test_the_case_shows_the_steps_the_orchestrator_took(saved_database, manager, neha):  # noqa: F811
     assessed(manager, neha)
     detail = manager.get(f"/api/workflow/cases/{NEHA}/{DEMAND}").json()
-    assert [s["label"] for s in detail["steps"]] == ["Draft a learning track for the manager"]
+    assert [s["label"] for s in detail["steps"]] == [
+        "Tell the person they were handed off, and what is missing", "Draft a learning track for the manager"]
     assert any(r["agent"] == "next_step" and r["by"] is None for r in detail["runs"])
     assert "Orchestrator" in manager.get("/api/workflow/agents").json()["groups"]
+
+
+# --------------------------------------------------------------------------- #
+# Telling a person of their handoff: the orchestrator's step, not the handoff's
+# --------------------------------------------------------------------------- #
+
+def handoff_notices(user_id: str = NEHA) -> list[dict]:
+    return [dict(r) for r in query_all(
+        "SELECT * FROM reminders WHERE userId = ? AND title LIKE 'SkillGap Handoff%' ORDER BY rowid", (user_id,))]
+
+
+def test_the_orchestrator_tells_a_person_of_their_handoff_once(saved_database, manager):  # noqa: F811
+    hand_off(manager)
+    notices = handoff_notices()
+    assert len(notices) == 1
+    project = query_one("SELECT projectName FROM project_demands WHERE id = ?", (DEMAND,))["projectName"]
+    assert (notices[0]["type"], notices[0]["targetRole"]) == ("escalation", project)   # a "Project handoff" in the inbox
+    assert "Missing competencies" in notices[0]["message"]
+    step = query_one("SELECT * FROM case_steps WHERE userId = ? AND step = 'handoff_notice'", (NEHA,))
+    assert step["status"] == "done"
+    run = automatic_runs("next_step")[-1]
+    assert '"step": "handoff_notice"' in run["input"]                   # sent by the orchestrator
+    hand_off(manager)                                                   # handed off to it again
+    orchestrator.sweep()
+    assert len(handoff_notices()) == 1                                  # not told twice
+
+
+def test_a_handoff_without_a_project_is_told_straight_away(saved_database, manager):  # noqa: F811
+    made = manager.post("/api/project-demand/handoff-skillgap",
+                        json={"employeeId": NEHA, "missingSkills": ["Kubernetes"]}).json()
+    assert made["missingSkills"] == ["Kubernetes"] and "reminder" not in made
+    assert "Missing competencies: [Kubernetes]" in handoff_notices()[0]["message"]
+
+
+def test_people_told_before_the_orchestrator_sent_notices_are_not_told_again(company):  # noqa: F811
+    before = query_one("SELECT COUNT(*) AS n FROM reminders WHERE title LIKE 'SkillGap Handoff%'")["n"]
+    assert before > 0
+    orchestrator.sweep()                                                # the sample cases, told by the old handoff
+    assert query_one("SELECT COUNT(*) AS n FROM reminders WHERE title LIKE 'SkillGap Handoff%'")["n"] == before
+    assert query_one("SELECT COUNT(*) AS n FROM case_steps WHERE step = 'handoff_notice'")["n"] == 0

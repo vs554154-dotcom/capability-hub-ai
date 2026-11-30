@@ -11,7 +11,7 @@ from .. import ai
 from ..database import transaction
 from ..errors import Invalid, NotFound
 from ..numeric import js_round
-from ..repositories import assessments, catalog, demands, evidence, learning, reminders, user_skills, users
+from ..repositories import assessments, catalog, demands, evidence, learning, user_skills, users
 from .matching import (
     VERIFIED_LEVEL, catalogue_names, find_skill, mentioned_skills, named_exactly, requirement_status, weight,
 )
@@ -491,10 +491,10 @@ def handoff(
     client_interview_date: str | None,
 ) -> dict[str, Any]:
     """Hand a matched candidate to the SkillGap agent: snapshot the baseline growth
-    will be measured against, and tell them which skills are missing and what length
-    of track fits the time to the interview. Both commit together. For a demand the
+    will be measured against, and work out which skills are missing. For a demand the
     missing skills are worked out here from the records, not taken from the request.
-    No track is assigned here; a manager or L&D assigns one."""
+    Telling the person is the orchestrator's step, not this agent's (see
+    `handoff_timing`). No track is assigned here; a manager or L&D assigns one."""
     with transaction():
         emp = users.get_user_by_id(employee_id)
         if not emp or emp["role"] != "employee":
@@ -510,48 +510,30 @@ def handoff(
         else:
             missing_skills = _names(missing_skills)
 
-        demand = demand or {}
-        customer = demand.get("customerName") or "Client"
-        project = demand.get("projectName") or "Project Demand"
-        gaps = (
-            f"Missing competencies: [{', '.join(missing_skills)}]." if missing_skills
-            else "You meet every required skill."
-        )
-        if has_passed(interview):
-            timing = (
-                f"The interview date on record, {locale_date(interview)}, has passed; "
-                "ask your manager for the new one."
-            )
-        else:
-            track = track_for(
-                days_until(interview or demand.get("expectedJoiningDate")), _HANDOFF_TRACKS
-            )
-            when = f"your client interview on {locale_date(interview)}" if interview else "your upcoming client interview"
-            timing = f"A {track} fits the time to {when}."
-
-        reminder = reminders.create_reminder(
-            emp["id"],
-            demand.get("projectName") or "Project Opportunity",
-            "escalation",
-            f"SkillGap Handoff: Upskilling Required for {customer} Interview" if missing_skills
-            else f"SkillGap Handoff: Matched for {customer}",
-            f"You have been matched for '{project}'. {gaps} {timing} Open the SkillGap agent to "
-            "take your Level-1 assessment; your manager or L&D will assign your learning track.",
-        )
+        project = (demand or {}).get("projectName") or "Project Demand"
 
     return {
         "success": True,
         "message": (
             f"Handed to the SkillGap agent: {emp['name']}'s current levels are saved as "
-            "the baseline, and they have been told which skills are missing."
+            "the baseline, and the orchestrator tells them which skills are missing."
         ),
         "employeeId": emp["id"],
         "targetRole": project,
         "missingSkills": missing_skills,
         "clientInterviewDate": interview,
         "interviewPassed": has_passed(interview),
-        "reminder": reminder,
     }
+
+
+def handoff_timing(demand: dict[str, Any], interview: str | None) -> str:
+    """What length of track fits the time to the interview, said to the person handed off."""
+    if has_passed(interview):
+        return (f"The interview date on record, {locale_date(interview)}, has passed; "
+                "ask your manager for the new one.")
+    track = track_for(days_until(interview or demand.get("expectedJoiningDate")), _HANDOFF_TRACKS)
+    when = f"your client interview on {locale_date(interview)}" if interview else "your upcoming client interview"
+    return f"A {track} fits the time to {when}."
 
 
 def active_shortlist(user_id: str) -> dict[str, Any] | None:

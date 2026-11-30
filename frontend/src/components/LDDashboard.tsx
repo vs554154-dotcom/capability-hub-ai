@@ -6,12 +6,15 @@ import {
 } from "lucide-react";
 import { ResourceLearningTracker } from "./ResourceLearningTracker";
 import { PageHeader, SectionCard, StatTile, Tag } from "./ui/Page";
+import { Verification, VerificationNote } from "./VerificationNote";
 import { Markdown } from "./ui/Markdown";
 import { AccountsCard } from "./SignInCodes";
 
 interface LDDashboardProps {
   courses: LearningCourse[];
   analyticsReport: string;
+  /** The verifier's checks on the report, when the AI wrote it. */
+  analyticsCheck?: Verification | null;
   isAnalyticsLoading: boolean;
   onGenerateAnalytics: () => void;
 }
@@ -52,6 +55,7 @@ const cellStyle = (value: number | null): React.CSSProperties =>
 export const LDDashboard: React.FC<LDDashboardProps> = ({
   courses,
   analyticsReport,
+  analyticsCheck,
   isAnalyticsLoading,
   onGenerateAnalytics,
 }) => {
@@ -311,11 +315,12 @@ export const LDDashboard: React.FC<LDDashboardProps> = ({
           </button>
         }
       >
-        {analyticsReport ? (
+        {analyticsReport ? (<>
           <div className="rounded-xl p-4 text-[13px] leading-relaxed max-h-[320px] overflow-y-auto"
                style={{ background: "var(--surface-2)", border: "1px solid var(--line)", color: "var(--text-dim)" }}>
             <Markdown>{analyticsReport}</Markdown>
           </div>
+          <div className="mt-2"><VerificationNote verification={analyticsCheck} what="This report" id="analytics-verification" /></div></>
         ) : (
           <div className="rounded-xl p-8 text-center" style={{ background: "var(--surface-2)", border: "1px dashed var(--line)" }}>
             <FileText className="h-7 w-7 mx-auto mb-2" style={{ color: "var(--text-mute)" }} aria-hidden="true" />

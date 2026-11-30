@@ -372,3 +372,85 @@ def client_resume(
               "The written one claimed " + "; ".join(unsupported) + ".")
         return facts_only, v
     return text, v
+
+
+# --------------------------------------------------------------------------- #
+# Chat answers and briefings
+# --------------------------------------------------------------------------- #
+# A model-written answer is free text, so rules cannot judge what it says - but they can
+# check what it says about the records: every percentage, score, count, date and person
+# it names must be in the records it was written from (the instructions and the question
+# it was given). A figure off by rounding counts as found. Anything else is shown to a
+# person; the answer is never changed. A second model can look further (second_opinion).
+
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_MONTH = r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
+_PERCENT = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d+)?)\s?(?:%|per ?cent\b)", re.I)
+_OUT_OF = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d+)?)\s?(?:/|out of )\s?100\b", re.I)
+_SCORED = re.compile(r"\bscor(?:ed|e of|ing)\s+(\d{1,3}(?:\.\d+)?)\b", re.I)
+_X_OF_Y = re.compile(r"(?<![\w.])(\d{1,3}) of (\d{1,3})(?![\w.%])")
+_ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_DAY_MONTH = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)? {_MONTH},? (\d{{4}})\b", re.I)
+_MONTH_DAY = re.compile(rf"\b{_MONTH} (\d{{1,2}})(?:st|nd|rd|th)?,? (\d{{4}})\b", re.I)
+_NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?")
+
+
+def _dates(text: str) -> list[tuple[str, str]]:
+    """Each date written in the text, as (how it was written, YYYY-MM-DD)."""
+    found = [(m.group(0), f"{m.group(1)}-{m.group(2)}-{m.group(3)}") for m in _ISO_DATE.finditer(text)]
+    for m in _DAY_MONTH.finditer(text):
+        found.append((m.group(0), f"{m.group(3)}-{_MONTHS.index(m.group(2)[:3].lower()) + 1:02d}-{int(m.group(1)):02d}"))
+    for m in _MONTH_DAY.finditer(text):
+        found.append((m.group(0), f"{m.group(3)}-{_MONTHS.index(m.group(1)[:3].lower()) + 1:02d}-{int(m.group(2)):02d}"))
+    return found
+
+
+def chat_answer(answer: str, records: str, people: list[str]) -> Verification:
+    """Every percentage, score, count, date and person a model-written answer names is in
+    the records it was written from; anything else is listed for a person."""
+    v = Verification()
+    numbers = [float(n) for n in _NUMBER.findall(records)]
+    known_dates = {iso for _, iso in _dates(records)}
+
+    def known(value: str) -> bool:                  # a figure off by rounding is the same figure
+        return any(abs(float(value) - n) < 0.5 for n in numbers)
+
+    named, missing, seen = [], [], []
+
+    def new(m: re.Match) -> bool:                   # "scored 91 out of 100" is one figure, not two
+        if any(m.start() < end and start < m.end() for start, end in seen):
+            return False
+        seen.append(m.span())
+        return True
+
+    for pattern in (_OUT_OF, _PERCENT, _SCORED):
+        for m in pattern.finditer(answer):
+            if new(m):
+                named.append(m.group(0))
+                if not known(m.group(1)):
+                    missing.append(m.group(0).strip())
+    pairs = {(a, b) for a, b in re.findall(r"(?<![\w.])(\d{1,3})\s?(?:of|/)\s?(\d{1,3})(?![\w.%])", records)}
+    for m in _X_OF_Y.finditer(answer):
+        if new(m):
+            named.append(m.group(0))
+            if (m.group(1), m.group(2)) not in pairs:   # a count is the pair, not two numbers anywhere
+                missing.append(m.group(0))
+    for written, iso in _dates(answer):
+        named.append(written)
+        if iso not in known_dates:
+            missing.append(written)
+    for person in people:
+        if person and person in answer and re.search(rf"(?<!\w){re.escape(person)}(?!\w)", answer):
+            named.append(person)
+            if person not in records:
+                missing.append(person)
+    missing = list(dict.fromkeys(missing))
+    name = "Its figures, dates and names are in the records"
+    if missing:
+        v.add(name, REVIEW, "Not in the records it was written from: "
+              + "; ".join(f"\u201c{m}\u201d" for m in missing) + ". A person should check them; the answer is as written.")
+    elif named:
+        v.add(name, PASS, "Every figure, date and person it names is in the records it was written from.")
+    else:
+        v.add(name, PASS, "It names no figure, date or person to check.")
+    return v
