@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ..repositories import assessments, catalog, demands, evidence, learning, reminders, skillgap as stored, user_skills
+from ..repositories import agent_runs, assessments, catalog, demands, evidence, learning, reminders, skillgap as stored, user_skills
 from . import skillgap
 from .matching import VERIFIED_LEVEL, courses_for
 from .talent import active_shortlist, project_readiness, resume_eligibility
@@ -89,6 +89,25 @@ def journey(person: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def unchecked_reviews(user_id: str, demand_id: str) -> list[dict[str, Any]]:
+    """The outputs on a case the verifier marked "needs review" that no person has checked
+    yet. Only the latest output of each kind counts - a later run of the same agent replaces
+    an earlier one (a grade, of the same question) - so a test taken again, or a check
+    drafted again, no longer holds the case for the old one."""
+    seen: set[tuple[str, Any]] = set()
+    found = []
+    for run in agent_runs.for_case(user_id, demand_id):          # newest first
+        if run["status"] != "succeeded":
+            continue
+        key = (run["agent"], run["input"].get("questionId") if run["agent"] == "answer_grader" else None)
+        if key in seen:
+            continue
+        seen.add(key)
+        if run.get("verdict") == "needs_review" and not run.get("reviewedAt"):
+            found.append({"id": run["id"], "agent": run["agent"]})
+    return found
+
+
 # How a handoff notice's title starts: the orchestrator tells a person once per project.
 HANDOFF_NOTICE = "SkillGap Handoff"
 
@@ -118,6 +137,7 @@ def case_progress(user_id: str, demand_id: str) -> dict[str, Any]:
         "handedOff": bool(baselines),
         "handedOffAt": min((b["capturedAt"] for b in baselines), default=None),
         "lastCapturedAt": max((b["capturedAt"] for b in baselines), default=None),
+        "toReview": unchecked_reviews(user_id, demand_id) if baselines else [],
         "toldOfHandoff": bool(baselines and demand) and reminders.has_titled(
             user_id, HANDOFF_NOTICE, demand["projectName"] or "Project Opportunity"),
         "assessedAt": assessed["completedAt"] if assessed else None,

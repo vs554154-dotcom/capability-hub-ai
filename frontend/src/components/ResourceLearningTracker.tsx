@@ -122,12 +122,11 @@ export const ResourceLearningTracker: React.FC<ResourceLearningTrackerProps> = (
           overrideReason,
         })
       });
-      if (res.status === 409) {
-        const data = await res.json().catch(() => ({}));
-        if (data.canOverride && !overrideReason) {
-          setEarlyAsk({ title: "Before the Level-1 assessment", message: data.error, action: "Assign anyway" });
-          return null;
-        }
+      // Read once: a refusal is either a rule a reason may set aside, or the hard stop.
+      const refused = res.status === 409 ? await res.json().catch(() => ({})) : null;
+      if (refused?.canOverride && !overrideReason) {
+        setEarlyAsk({ title: "Before the Level-1 assessment", message: refused.error, action: "Assign anyway" });
+        return null;
       }
 
       if (res.ok) {
@@ -148,7 +147,7 @@ export const ResourceLearningTracker: React.FC<ResourceLearningTrackerProps> = (
         return null;
       } else {
         // A refused assignment used to leave the dialog open with no explanation.
-        const data = await res.json().catch(() => ({}));
+        const data = refused ?? await res.json().catch(() => ({}));
         const why = `Not assigned: ${data.error || `the server answered ${res.status}`}.`;
         if (overrideReason) return why;
         setAssignErrorMsg(why);

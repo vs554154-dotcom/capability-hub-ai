@@ -34,9 +34,20 @@ def _map(row: Any) -> dict[str, Any]:
 
 
 _SELECT = (
-    "SELECT r.*, u.name AS triggeredByName FROM agent_runs r "
-    "LEFT JOIN users u ON u.id = r.triggeredBy"
+    "SELECT r.*, u.name AS triggeredByName, v.name AS reviewedByName FROM agent_runs r "
+    "LEFT JOIN users u ON u.id = r.triggeredBy LEFT JOIN users v ON v.id = r.reviewedBy"
 )
+
+
+def get(run_id: str) -> dict[str, Any] | None:
+    rows = query_all(f"{_SELECT} WHERE r.id = ?", (run_id,))
+    return _map(rows[0]) if rows else None
+
+
+def mark_reviewed(run_id: str, by: str, at: str, note: str) -> None:
+    """A person checked an output marked needs review. Once: a check is not taken back."""
+    execute("UPDATE agent_runs SET reviewedBy = ?, reviewedAt = ?, reviewNote = ? "
+            "WHERE id = ? AND verdict = 'needs_review' AND reviewedAt IS NULL", (by, at, note, run_id))
 
 
 def for_case(user_id: str, demand_id: str) -> list[dict[str, Any]]:
@@ -56,7 +67,8 @@ def counts_by_case() -> dict[tuple[str, str], dict[str, Any]]:
     rows = query_all(
         "SELECT userId, demandId, COUNT(*) AS runs, "
         "SUM(CASE WHEN status != 'succeeded' THEN 1 ELSE 0 END) AS problems, "
-        "SUM(CASE WHEN verdict = 'needs_review' THEN 1 ELSE 0 END) AS toReview, MAX(startedAt) AS lastRunAt, "
+        "SUM(CASE WHEN verdict = 'needs_review' AND reviewedAt IS NULL THEN 1 ELSE 0 END) AS toReview, "
+        "MAX(startedAt) AS lastRunAt, "
         "MAX(CASE WHEN agent = 'track_builder' AND triggeredBy IS NULL AND status = 'succeeded' THEN startedAt END) AS autoDraftAt, "
         "MAX(CASE WHEN agent = 'post_training_check' AND triggeredBy IS NULL AND status = 'succeeded' THEN finishedAt END) AS autoCheckAt "
         "FROM agent_runs WHERE demandId IS NOT NULL GROUP BY userId, demandId"

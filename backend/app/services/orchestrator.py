@@ -151,6 +151,46 @@ STAGES = [
 STAGE_LABEL = dict(STAGES)
 MIN_REASON = 10
 
+# The hard stop. An output the verifier marked "needs review" holds every later step of
+# its case until a person has checked it (mark_reviewed): each step below waits for the
+# outputs it builds on. There is no going ahead anyway with a reason; the check is the way.
+_BEFORE_TRACK = ("handoff", "assessment_builder", "answer_grader", "assessment_scorer")
+REVIEWED_BEFORE: dict[str, tuple[str, ...]] = {
+    "assessment": ("handoff",),
+    "track": _BEFORE_TRACK,
+    "post_check": (*_BEFORE_TRACK, "track_assigner"),
+    "sign_off": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
+    "resume": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
+}
+# The step each stage waits to take next, and the orchestrator's own steps that are held.
+STAGE_NEXT = {"handed_off": "assessment", "assessed": "track", "trained": "post_check", "not_ready": "post_check",
+              "awaiting_signoff": "sign_off", "cleared": "resume", "resume_ready": "resume"}
+STEP_HELD_BY = {"draft_track": "track", "post_check": "post_check"}
+
+
+def held_by(progress: dict[str, Any], step: str | None) -> list[dict[str, Any]]:
+    """The unchecked outputs on a case that hold `step`."""
+    return [r for r in progress.get("toReview") or [] if step and r["agent"] in REVIEWED_BEFORE[step]]
+
+
+class ReviewFirst(DomainError):
+    """A step builds on an output marked needs review that no person has checked."""
+    status_code = 409
+
+    def __init__(self, then: str, held: list[dict[str, Any]]) -> None:
+        names = sorted({AGENTS[r["agent"]].label if r["agent"] in AGENTS else r["agent"] for r in held})
+        super().__init__(
+            f"Not yet: the verifier marked the {', '.join(names)} on this case Needs review, and nobody has "
+            f"checked it. A manager, L&D or a leader marks it checked on the Workflow page; then {then}.")
+        self.extra = {"needsReview": [r["id"] for r in held]}
+
+
+def _hold(user_id: str, demand_id: str | None, step: str, then: str) -> None:
+    if demand_id:
+        held = held_by(_case(user_id, demand_id), step)
+        if held:
+            raise ReviewFirst(then, held)
+
 
 STOPPED_BY_PERSON = "Stopped by the person who started it, before its answer was used."
 
@@ -375,8 +415,10 @@ def start_assessment(user: dict[str, Any], body: dict[str, Any]) -> dict[str, An
     demand_id = body.get("demandId") if body.get("assessmentMode") != skillgap.SELF else None
 
     def work() -> dict[str, Any]:
-        if demand_id and demands.get_project_demand_by_id(demand_id) and not _case(user["id"], demand_id)["handedOff"]:
-            raise Invalid("You have not been handed off to this project.")
+        if demand_id and demands.get_project_demand_by_id(demand_id):
+            if not _case(user["id"], demand_id)["handedOff"]:
+                raise Invalid("You have not been handed off to this project.")
+            _hold(user["id"], demand_id, "assessment", "the Level-1 assessment can be taken")
         return skillgap.start(user, body)
 
     return run(
@@ -588,6 +630,7 @@ def assign_track(actor: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
                 "This person has not taken the Level-1 assessment for this project yet.",
                 body.get("overrideReason"),
             )
+            _hold(user_id, demand_id, "track", "a learning track can be given")
         except DomainError as refusal:
             _refused("track_assigner", actor, user_id, demand_id, refusal)
             raise
@@ -621,6 +664,7 @@ def post_training_check(actor: dict[str, Any], employee_id: str, demand_id: str 
                     + (f" ({left} of {progress['steps']} steps left)." if progress["steps"] else ": none has been given."),
                     override,
                 )
+                _hold(employee_id, project, "post_check", "the post-training check can run")
             except DomainError as refusal:
                 _refused("post_training_check", actor, employee_id, project, refusal)
                 raise
@@ -642,6 +686,12 @@ def post_training_check(actor: dict[str, Any], employee_id: str, demand_id: str 
 
 def sign_off(actor: dict[str, Any], assessment_id: str, decision: str) -> dict[str, Any]:
     existing = assessments.get_post_assessment(assessment_id) or {}
+    if existing.get("demandId"):
+        try:
+            _hold(existing["employeeId"], existing["demandId"], "sign_off", "it can be signed off")
+        except DomainError as refusal:
+            _refused("sign_off", actor, existing["employeeId"], existing["demandId"], refusal)
+            raise
     signed = run(
         "sign_off", actor, lambda: copilot.sign_off_assessment(assessment_id, actor["id"], decision),
         user_id=existing.get("employeeId"), demand_id=existing.get("demandId"),
@@ -667,6 +717,7 @@ def client_resume(actor: dict[str, Any], employee: dict[str, Any], demand_id: st
         eligibility = talent.resume_eligibility(employee["id"], demand_id)
         if not eligibility["eligible"]:
             raise NotEligible(eligibility)
+        _hold(employee["id"], demand_id, "resume", "the client resume can be made")
         return {"resume": talent.client_resume(employee, demand_id, eligibility), "eligibility": eligibility}
 
     def verify(r: dict[str, Any]) -> tuple[dict[str, Any], Verification]:
@@ -752,7 +803,13 @@ def stage_of(progress: dict[str, Any]) -> dict[str, Any]:
         key, since, waiting, step = "assessed", progress["assessedAt"], "manager", "Give a learning track (manager or L&D)"
     else:
         key, since, waiting, step = "handed_off", progress["lastCapturedAt"], "employee", "Take the Level-1 assessment"
-    return {"stage": key, "stageLabel": STAGE_LABEL[key], "since": since, "waitingFor": waiting, "nextAction": step}
+    held = held_by(progress, STAGE_NEXT.get(key))
+    if held:
+        waiting = "manager"
+        step = "Check what the verifier marked first: " + ", ".join(
+            sorted({AGENTS[r["agent"]].label for r in held if r["agent"] in AGENTS}))
+    return {"stage": key, "stageLabel": STAGE_LABEL[key], "since": since, "waitingFor": waiting, "nextAction": step,
+            "held": [r["id"] for r in held]}
 
 
 def _days_since(moment: str | None) -> int | None:
@@ -775,7 +832,9 @@ def _row(user_id: str, demand_id: str, people: dict[str, dict[str, Any]],
     progress = journey.case_progress(user_id, demand_id)
     state = stage_of(progress)
     auto = runs.get((user_id, demand_id), {})
-    if state["stage"] == "assessed" and auto.get("autoDraftAt"):
+    if state["held"]:
+        pass                                            # the check comes first
+    elif state["stage"] == "assessed" and auto.get("autoDraftAt"):
         state["nextAction"] = "Give a learning track: the orchestrator has drafted one"
     elif state["stage"] == "trained" and progress["pendingEvidence"]:
         state["nextAction"] = "Review the proof waiting; the post-training check is then drafted by itself"
@@ -877,7 +936,31 @@ def _public_run(r: dict[str, Any]) -> dict[str, Any]:
         "usedFallback": r["usedFallback"], "overrideReason": r.get("overrideReason"),
         "output": r["output"], "message": r.get("message"),
         "verdict": r.get("verdict"), "checks": r.get("checks") or [],
+        "reviewedAt": r.get("reviewedAt"), "reviewedBy": r.get("reviewedByName"), "reviewNote": r.get("reviewNote"),
     }
+
+
+def review_target(run_id: str) -> dict[str, Any]:
+    found = agent_runs.get(run_id) if isinstance(run_id, str) else None
+    if not found:
+        raise NotFound("No such agent run.")
+    return found
+
+
+def mark_reviewed(actor: dict[str, Any], run_id: str, note: Any) -> dict[str, Any]:
+    """A person checked an output the verifier marked needs review, and says what they
+    checked. The output is left as it is; the case moves on."""
+    found = review_target(run_id)
+    if found.get("verdict") != "needs_review":
+        raise Invalid("Only an output marked Needs review is checked here.")
+    if not found.get("reviewedAt"):
+        text = note.strip() if isinstance(note, str) else ""
+        if len(text) < MIN_REASON:
+            raise Invalid(f"Say in at least {MIN_REASON} characters what you checked.")
+        agent_runs.mark_reviewed(run_id, actor["id"], _now(), text[:1000])
+        if found.get("userId") and found.get("demandId"):
+            nudge(found["userId"], found["demandId"])
+    return _public_run(review_target(run_id))
 
 
 def _in_view(r: dict[str, Any], visible: set[str] | None) -> bool:
@@ -904,7 +987,7 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
             "secondOpinion": SECOND_CHECKS.get(agent.key),
             "verified": sum(r.get("verdict") == "passed" for r in mine),
             "fixed": sum(r.get("verdict") == "fixed" for r in mine),
-            "toReview": sum(r.get("verdict") == "needs_review" for r in mine),
+            "toReview": sum(r.get("verdict") == "needs_review" and not r.get("reviewedAt") for r in mine),
         })
     problems = [
         {**_public_run(r), "about": names.get(r.get("userId") or "")}
@@ -912,7 +995,7 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
     ][:25]
     to_review = [
         {**_public_run(r), "about": names.get(r.get("userId") or "")}
-        for r in recent if r.get("verdict") == "needs_review"
+        for r in recent if r.get("verdict") == "needs_review" and not r.get("reviewedAt")
     ][:25]
     with transaction():
         working = [_public_step(st) for st in case_steps.unfinished() if visible is None or st["userId"] in visible]
@@ -1051,7 +1134,10 @@ def move_on(user_id: str, demand_id: str) -> list[str]:
     person, demand = users.get_user_by_id(user_id), demands.get_project_demand_by_id(demand_id)
     if not person or not demand:
         return taken
-    for step, moment in due_steps(_case(user_id, demand_id)):
+    progress = _case(user_id, demand_id)
+    for step, moment in due_steps(progress):
+        if held_by(progress, STEP_HELD_BY.get(step)):
+            continue                                    # the hard stop: a person checks first
         key = f"{step}:{user_id}:{demand_id}:{moment}"
         if not case_steps.claim(key, user_id, demand_id, step):
             continue

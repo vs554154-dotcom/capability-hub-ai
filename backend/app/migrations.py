@@ -213,6 +213,14 @@ def _run_verdicts(conn: sqlite3.Connection) -> None:
     conn.execute("ALTER TABLE agent_runs ADD COLUMN checks TEXT NOT NULL DEFAULT '[]'")
 
 
+def _run_reviews(conn: sqlite3.Connection) -> None:
+    """Who checked an output the verifier marked "needs review", when, and what they found:
+    until someone has, the case's next step waits (the hard stop)."""
+    conn.execute("ALTER TABLE agent_runs ADD COLUMN reviewedBy TEXT")
+    conn.execute("ALTER TABLE agent_runs ADD COLUMN reviewedAt TEXT")
+    conn.execute("ALTER TABLE agent_runs ADD COLUMN reviewNote TEXT")
+
+
 def _case_steps(conn: sqlite3.Connection) -> None:
     """The steps the orchestrator takes by itself on a case: drafting a learning track,
     drafting the post-training check, telling the person. One row per step and moment,
@@ -274,6 +282,7 @@ MIGRATIONS: list[Migration] = [
     Migration(9, "Verdicts: the verifier's checks on each agent run", _run_verdicts),
     Migration(10, "Case steps: what the orchestrator does by itself, done once", _case_steps),
     Migration(11, "Agent jobs: AI actions people start, done in the background", _agent_jobs),
+    Migration(12, "Run reviews: who checked an output marked needs review, before the case moves on", _run_reviews),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

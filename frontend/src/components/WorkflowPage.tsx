@@ -14,6 +14,8 @@ interface Case {
   stage: string; stageLabel: string; since: string | null; daysInStage: number | null;
   waitingFor: "employee" | "manager"; waitingName: string | null; nextAction: string;
   notes: string[]; runs: number; problems: number; lastRunAt: string | null; toReview: number;
+  /** Outputs marked Needs review that hold this case's next step until someone checks them. */
+  held?: string[];
 }
 
 interface Run {
@@ -21,6 +23,8 @@ interface Run {
   startedAt: string; by: string | null; aiCalls: number; aiAnswered: number; usedFallback: boolean;
   overrideReason: string | null; output: Record<string, unknown>; message: string | null; about?: string | null;
   verdict: Verification["verdict"] | null; checks: Verification["checks"];
+  /** Who checked an output marked Needs review, when, and what they found. */
+  reviewedAt?: string | null; reviewedBy?: string | null; reviewNote?: string | null;
 }
 
 interface CaseDetail {
@@ -61,6 +65,61 @@ const Findings: React.FC<{ run: Run }> = ({ run }) => {
       {found.map(c => (
         <span key={c.name} className="block text-[11.5px]" style={{ color: "var(--warn)" }}>{c.name}: {c.detail}</span>
       ))}
+      {run.reviewedAt && (
+        <span className="block text-[11.5px]" style={{ color: "var(--ok)" }}>
+          Checked by {run.reviewedBy ?? "someone"}, {moment(run.reviewedAt)}: {run.reviewNote}
+        </span>
+      )}
+    </span>
+  );
+};
+
+/* The hard stop's way forward: a person says what they checked, and the case moves on.
+   The output itself is not changed. */
+const MarkChecked: React.FC<{ run: Run; onDone: () => void }> = ({ run, onDone }) => {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const send = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      const res = await fetch(`/api/workflow/runs/${run.id}/review`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErr(data.error || `The server answered ${res.status}.`);
+        return;
+      }
+      setOpen(false);
+      onDone();
+    } catch {
+      setErr("The server could not be reached.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!open) {
+    return <button type="button" className="header-btn" id={`check-${run.id}`} onClick={() => setOpen(true)}>Mark as checked</button>;
+  }
+  return (
+    <span className="block space-y-1.5 min-w-[220px]">
+      <textarea
+        id={`check-note-${run.id}`} value={note} onChange={e => setNote(e.target.value)} rows={2}
+        placeholder="What did you check? At least 10 characters."
+        className="w-full rounded-lg px-2 py-1.5 text-[12.5px] focus:outline-none"
+        style={{ background: "var(--surface-2)", border: "1px solid var(--line)", color: "var(--text)" }}
+      />
+      <span className="flex flex-wrap gap-2">
+        <button type="button" id={`check-send-${run.id}`} className="header-btn header-btn-primary"
+                disabled={busy || note.trim().length < 10} onClick={send}>
+          {busy ? "Saving..." : "Checked: let the case move on"}
+        </button>
+        <button type="button" className="header-btn" onClick={() => setOpen(false)}>Cancel</button>
+      </span>
+      {err && <span role="alert" className="block text-[11.5px]" style={{ color: "var(--risk)" }}>{err}</span>}
     </span>
   );
 };
@@ -285,7 +344,7 @@ export const WorkflowPage: React.FC = () => {
         <StatTile label="Waiting on managers" value={data ? cases.filter(c => c.waitingFor === "manager").length : "–"} hint="A track, a check, a sign-off or a resume" />
         <StatTile
           label={`For a person to check (${overview?.days ?? 30} days)`} value={toReview ?? "–"}
-          tone={toReview ? "warn" : undefined} hint="Outputs the verifier marked; nothing was changed"
+          tone={toReview ? "warn" : undefined} hint="Outputs the verifier marked; each holds its case until someone checks it"
         />
       </div>
 
@@ -446,15 +505,15 @@ export const WorkflowPage: React.FC = () => {
 
       <SectionCard
         title="For a person to check"
-        subtitle="Outputs the verifier marked because something would change a score or a decision. Nothing was changed; the person deciding should look."
+        subtitle="Outputs the verifier marked because something would change a score or a decision. Nothing was changed. Until someone marks one as checked, saying what they checked, its case waits: the next step will not run."
         icon={AlertTriangle}
       >
         {!overview ? <div className="skeleton h-24" aria-busy="true" /> : overview.toReview.length === 0 ? (
           <p className="text-[13px]" style={{ color: "var(--text-dim)" }}>Nothing in the last {overview.days} days.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="data-table min-w-[640px]" id="workflow-review">
-              <thead><tr><th>When</th><th>Agent</th><th>About</th><th>What the verifier found</th></tr></thead>
+            <table className="data-table min-w-[820px]" id="workflow-review">
+              <thead><tr><th>When</th><th>Agent</th><th>About</th><th>What the verifier found</th><th>Check</th></tr></thead>
               <tbody>
                 {overview.toReview.map(r => (
                   <tr key={r.id}>
@@ -462,6 +521,7 @@ export const WorkflowPage: React.FC = () => {
                     <td style={{ color: "var(--text)", fontWeight: 600 }}>{r.label}</td>
                     <td>{r.about ?? "–"}</td>
                     <td><Findings run={r} /></td>
+                    <td><MarkChecked run={r} onDone={load} /></td>
                   </tr>
                 ))}
               </tbody>

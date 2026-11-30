@@ -1,12 +1,13 @@
 """The Workflow page: every case, its stage and what it waits for, and what each agent
-has done. Read-only; the orchestrator itself is driven by the action routes."""
+has done; and where a person marks an output the verifier flagged as checked, which
+releases the case's next step. The orchestrator itself is driven by the action routes."""
 from __future__ import annotations
 
 from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from ..deps import ensure_may_access, require_manager_or_above, visible_user_ids, NOT_OWN_DATA
+from ..deps import ensure_may_access, json_body, require_manager_or_above, visible_user_ids, NOT_OWN_DATA
 from ..services import orchestrator
 
 router = APIRouter(prefix="/api/workflow", tags=["workflow"])
@@ -22,6 +23,17 @@ def cases(session_user: dict = Depends(require_manager_or_above)) -> dict[str, A
 def case(userId: str, demandId: str, session_user: dict = Depends(require_manager_or_above)) -> dict[str, Any]:
     ensure_may_access(session_user, userId, NOT_OWN_DATA)
     return orchestrator.case_detail(userId, demandId)
+
+
+@router.post("/runs/{run_id}/review")
+def review(run_id: str, body: dict[str, Any] = Depends(json_body),
+           session_user: dict = Depends(require_manager_or_above)) -> dict[str, Any]:
+    """Mark an output the verifier flagged as checked, saying what was checked. Only someone
+    who may act on the person it is about, and never on one's own case."""
+    found = orchestrator.review_target(run_id)
+    if found.get("userId"):
+        ensure_may_access(session_user, found["userId"], NOT_OWN_DATA)
+    return {"run": orchestrator.mark_reviewed(session_user, run_id, body.get("note"))}
 
 
 @router.get("/agents")

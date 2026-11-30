@@ -74,6 +74,8 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   } | null>(null);
   const [loadingPostAssessment, setLoadingPostAssessment] = useState<{ [userId: string]: boolean }>({});
   const [isSigningOffAssessment, setIsSigningOffAssessment] = useState(false);
+  // Why a sign-off was refused (the hard stop: something it builds on is not checked yet).
+  const [signoffError, setSignoffError] = useState("");
 
   // The orchestrator runs the check only after the project's track is finished, unless a
   // reason is given; a refusal used to leave the button doing nothing.
@@ -151,6 +153,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
     if (!postAssessmentData?.assessmentId) return;
     try {
       setIsSigningOffAssessment(true);
+      setSignoffError("");
       const res = await fetch(`/api/manager/post-assessment/${postAssessmentData.assessmentId}/signoff`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -166,9 +169,13 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
             : `${postAssessmentData.memberName} marked not ready yet.`
         );
         setTimeout(() => setActionFeedback(""), 4000);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setSignoffError(`Not signed off: ${data.error || `the server answered ${res.status}`}`);
       }
     } catch (err) {
       console.error(err);
+      setSignoffError("Not signed off: the server could not be reached.");
     } finally {
       setIsSigningOffAssessment(false);
     }
@@ -899,6 +906,9 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
                   </span>
                 ) : (
                   <>
+                    {signoffError && (
+                      <p role="alert" id="signoff-error" className="text-[11px] max-w-md" style={{ color: "var(--warn)" }}>{signoffError}</p>
+                    )}
                     <button
                       onClick={() => handleSignoffAssessment("not_ready")}
                       disabled={isSigningOffAssessment}
