@@ -1,6 +1,6 @@
 # CyBridge demo script
 
-About 13 minutes, one story: from a client's demand to a person who is ready.
+About 16 minutes, one story: from a client's demand to a person who is ready.
 
 This is the printed version of the **Script** tab in the app's Demo panel
 (`frontend/src/components/demoScript.ts`). A test keeps the two in step.
@@ -29,7 +29,7 @@ As **David Vance (leader)**
 
 > Say: “Every number comes from a stored record. What we do not measure yet is marked as not measured.”
 
-### 2. From a job description to the right people (about 3 min)
+### 2. From a job description to the right people (about 4 min)
 
 As **Olivia Grant (manager)**
 
@@ -37,15 +37,17 @@ As **Olivia Grant (manager)**
 - Point at the bands: Strong, Partial, Low. Click Partial and read one Fit Rationale.
 - Press Upload a JD file and pick any file from sample-data/job-descriptions, or paste one from the audience.
 - Press AI Competency Extraction, fill any box that is still empty, then press Publish Requisition to Agent Hub.
+- On the new requisition's ranking, tick Select for handoff on the top two and press Hand off 2 to the SkillGap agent: one result says who was handed off and which skills they are missing between them.
 
 > Say: “Everyone is ranked with a reason. If nobody has a skill, it says so instead of inventing a match.”
 
-### 3. The employee takes the test (about 2 min)
+### 3. The employee takes the test (about 3 min)
 
 As **Nadia Gill (employee)**
 
 - On My readiness, show the project and what is still missing. Press Take the Level-1 assessment.
-- Press Generate Project Hiring Assessment. While the AI writes the questions, the line under the button says what it is doing. Answer two questions with Check Answer.
+- Press Generate Project Hiring Assessment. While the AI writes the questions, the line under the button says what it is doing, and Stop would end it with nothing kept. Answer two questions with Check Answer.
+- Open Part 2: Video. Type a short answer to each spoken question, pressing Next Question in between, then press Grade all 3 at once: they are graded side by side, with one combined result.
 - Open Part 4: Will Survey, choose the answers, then press Finish and save my result. Show the score and the gaps.
 
 > Say: “The server marks it. The right answers never reach the browser before you answer.”
@@ -78,13 +80,14 @@ As **Olivia Grant (manager)**
 
 > Say: “It is written only from verified facts, and only after these three checks. A resume that claims more is replaced by one built from the facts alone.”
 
-### 7. Back to the top (about 2 min)
+### 7. Back to the top (about 3 min)
 
 As **David Vance (leader)**
 
 - On Readiness, show that Cleared and Resume ready have each gone up by one.
-- Open Workflow, search for Ritu Chatterjee and press Open: every step of her case, and every agent run, with who started it.
+- Open Workflow, search for Ritu Chatterjee and press Open: every step of the case, and every agent run, with who started it.
 - Press Awaiting sign-off: the orchestrator drafted these checks by itself when training finished, and told each person.
+- Scroll to For a person to check: anything the verifier marks holds its case until someone presses Mark as checked and writes what they checked. Search for Nakul Tiwari and press Open: the run list shows the flagged test, who checked it and their note.
 
 > Say: “One flow, from a client's demand to a person who is ready, with proof at each step.”
 
@@ -92,6 +95,8 @@ As **David Vance (leader)**
 
 - **The AI is busy or out of its daily quota.** The app still answers, and says that the
   text was computed from records. Nothing else changes.
+- **An AI action takes long.** The line under the button says what it is doing. Press
+  **Stop** to end it: nothing of it is kept, and you can press the button again.
 - **A wrong click.** Press **Demo**, then **Reset demo**. It takes a few seconds and keeps
   a backup in `backups/`.
 - **You want your own starting point.** Prepare the demo as you like, then press **Save as

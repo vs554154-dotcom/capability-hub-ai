@@ -20,20 +20,22 @@ export const DEMO_SCRIPT: DemoStep[] = [
     say: "Every number comes from a stored record. What we do not measure yet is marked as not measured.",
   },
   {
-    as: "Manager", title: "From a job description to the right people", minutes: 3,
+    as: "Manager", title: "From a job description to the right people", minutes: 4,
     clicks: [
       "Open Demand to deploy. In the search box type Claims and pick Claims Knowledge Assistant.",
       "Point at the bands: Strong, Partial, Low. Click Partial and read one Fit Rationale.",
       "Press Upload a JD file and pick any file from sample-data/job-descriptions, or paste one from the audience.",
       "Press AI Competency Extraction, fill any box that is still empty, then press Publish Requisition to Agent Hub.",
+      "On the new requisition's ranking, tick Select for handoff on the top two and press Hand off 2 to the SkillGap agent: one result says who was handed off and which skills they are missing between them.",
     ],
     say: "Everyone is ranked with a reason. If nobody has a skill, it says so instead of inventing a match.",
   },
   {
-    as: "handed_off", title: "The employee takes the test", minutes: 2,
+    as: "handed_off", title: "The employee takes the test", minutes: 3,
     clicks: [
       "On My readiness, show the project and what is still missing. Press Take the Level-1 assessment.",
-      "Press Generate Project Hiring Assessment. While the AI writes the questions, the line under the button says what it is doing. Answer two questions with Check Answer.",
+      "Press Generate Project Hiring Assessment. While the AI writes the questions, the line under the button says what it is doing, and Stop would end it with nothing kept. Answer two questions with Check Answer.",
+      "Open Part 2: Video. Type a short answer to each spoken question, pressing Next Question in between, then press Grade all 3 at once: they are graded side by side, with one combined result.",
       "Open Part 4: Will Survey, choose the answers, then press Finish and save my result. Show the score and the gaps.",
     ],
     say: "The server marks it. The right answers never reach the browser before you answer.",
@@ -64,11 +66,12 @@ export const DEMO_SCRIPT: DemoStep[] = [
     say: "It is written only from verified facts, and only after these three checks. A resume that claims more is replaced by one built from the facts alone.",
   },
   {
-    as: "Leadership", title: "Back to the top", minutes: 2,
+    as: "Leadership", title: "Back to the top", minutes: 3,
     clicks: [
       "On Readiness, show that Cleared and Resume ready have each gone up by one.",
-      "Open Workflow, search for Ritu Chatterjee and press Open: every step of her case, and every agent run, with who started it.",
+      "Open Workflow, search for Ritu Chatterjee and press Open: every step of the case, and every agent run, with who started it.",
       "Press Awaiting sign-off: the orchestrator drafted these checks by itself when training finished, and told each person.",
+      "Scroll to For a person to check: anything the verifier marks holds its case until someone presses Mark as checked and writes what they checked. Search for Nakul Tiwari and press Open: the run list shows the flagged test, who checked it and their note.",
     ],
     say: "One flow, from a client's demand to a person who is ready, with proof at each step.",
   },
