@@ -284,6 +284,22 @@ def test_a_models_assessment_and_grades_are_used_and_tidied(neha, gemini):  # no
     assert [(g["label"], g["skillName"]) for g in result["gaps"]] == [("Kubernetes basics", "Kubernetes")]
 
 
+def test_the_model_is_asked_for_a_question_on_each_skill_with_options_alike(neha, gemini):  # noqa: F811
+    """What the verifier checks a model-written test for is what the model is asked for."""
+    gemini.reply_text = json.dumps({"mcqs": [], "videoQuestions": []})
+    gemini.connect()
+    start(neha, targetRole="Cloud Engineer", jobDescription="We run Docker and Kubernetes.")
+    prompt = json.dumps(gemini.requests[-1]["body"])
+    assert "Write 5 multiple-choice questions" in prompt
+    assert "at least one on each of these skills" in prompt and "Docker" in prompt and "Kubernetes" in prompt
+    assert "never the longest" in prompt and "by its length" in prompt
+
+    eight = [f"Skill {n}" for n in range(1, 11)]
+    assert "Write 8 multiple-choice questions" in skillgap.mcq_instructions(eight)    # no more than are kept
+    assert "Skill 8" in skillgap.mcq_instructions(eight) and "Skill 9" not in skillgap.mcq_instructions(eight)
+    assert "Write 5 to 8" in skillgap.mcq_instructions([])
+
+
 def test_only_topics_to_study_become_learning_steps(manager, neha, gemini):  # noqa: F811
     gemini.reply_text = json.dumps({
         "mcqs": [{"question": "q", "options": ["a", "b"], "correctIndex": 0, "skillArea": "Java"}],
