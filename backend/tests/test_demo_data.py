@@ -139,7 +139,26 @@ def test_every_demo_skill_has_a_course_and_three_fair_questions():
             assert len(set(q["options"])) == 4 and q["explanation"], q["id"]
             longest += len(q["correct"]) > max(len(o) for o in q["options"] if o != q["correct"])
             total += 1
-    assert longest / total < 0.35                   # by chance it would be a quarter
+    assert longest / total < 0.30                   # by chance it would be a quarter
+
+
+def test_the_right_option_is_the_longest_no_more_often_than_chance():
+    """With four options the right one is the longest in about a quarter of questions by
+    chance. Far more, and people guess it; far fewer, and they learn to avoid the longest.
+    Tests take each skill's first question first, so each position is held to it too, and
+    no skill has the right answer longest in all three."""
+    bank = json.loads(config.QUESTION_BANK_PATH.read_text(encoding="utf-8"))
+
+    def longest(item) -> bool:
+        _, options, _ = item
+        return len(options[0]) > max(len(o) for o in options[1:])
+
+    every = [item for items in bank.values() for item in items]
+    assert 0.18 <= sum(map(longest, every)) / len(every) <= 0.30
+    for position in range(3):
+        at = [items[position] for items in bank.values()]
+        assert 0.15 <= sum(map(longest, at)) / len(at) <= 0.35, position + 1
+    assert not [skill for skill, items in bank.items() if all(map(longest, items))]
 
 
 def test_upcoming_interviews_are_counted_from_the_day_the_data_is_loaded():

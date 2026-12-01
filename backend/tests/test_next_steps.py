@@ -192,8 +192,10 @@ def test_a_handoff_without_a_project_is_told_straight_away(saved_database, manag
 
 
 def test_people_told_before_the_orchestrator_sent_notices_are_not_told_again(company):  # noqa: F811
+    # A database from before: the handoff wrote its notice itself, so no step records it.
+    execute("DELETE FROM case_steps WHERE step = 'handoff_notice'")
     before = query_one("SELECT COUNT(*) AS n FROM reminders WHERE title LIKE 'SkillGap Handoff%'")["n"]
     assert before > 0
-    orchestrator.sweep()                                                # the sample cases, told by the old handoff
+    orchestrator.sweep()                                                # the sample cases, told by then
     assert query_one("SELECT COUNT(*) AS n FROM reminders WHERE title LIKE 'SkillGap Handoff%'")["n"] == before
     assert query_one("SELECT COUNT(*) AS n FROM case_steps WHERE step = 'handoff_notice'")["n"] == 0

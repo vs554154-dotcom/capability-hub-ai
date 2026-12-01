@@ -41,7 +41,7 @@ from backend.app.repositories import (  # noqa: E402
     agent_runs, assessments, case_steps, demands, evidence, learning as plans, reminders, skillgap as stored,
     user_skills, users,
 )
-from backend.app.services import capability, learning, orchestrator, questions, skillgap, talent  # noqa: E402
+from backend.app.services import capability, journey, learning, orchestrator, questions, skillgap, talent  # noqa: E402
 
 TODAY = date.today()
 rng = random.Random(20261125)
@@ -129,6 +129,18 @@ def answer_assessment(person: dict[str, Any], demand: dict[str, Any]) -> None:
     orchestrator.finish_assessment(person, made["id"], None)
 
 
+# What a manager writes when they check an output the verifier marked (the hard stop).
+CHECKED = ["Read the questions and her answers; the result stands.", "Checked the grade against the answer; it is fair.",
+           "Looked at what was marked; nothing changes the outcome.", "Went through the flagged items with the person; fine."]
+
+
+def check_flags(manager: dict[str, Any], person: dict[str, Any], demand: dict[str, Any]) -> None:
+    """The manager checks what the verifier marked on the case, as the hard stop asks before
+    the case may move on."""
+    for flagged in journey.unchecked_reviews(person["id"], demand["id"]):
+        orchestrator.mark_reviewed(manager, flagged["id"], rng.choice(CHECKED).replace("her ", "the "))
+
+
 def study(person_id: str, share: float, days_from: float, days_to: float) -> None:
     """Work through the track's steps in order, up to `share` of them."""
     steps = plans.get_learning_plan(person_id)
@@ -179,6 +191,8 @@ def travel(person: dict[str, Any], demand: dict[str, Any], stage: str, ago: int)
     answer_assessment(person, demand)
     if reached < ORDER.index("training"):
         return
+    set_day(ago - 3, 9)
+    check_flags(manager, person, demand)
     set_day(ago - 3, 10)
     track = orchestrator.suggest_track(manager, person["id"], demand["id"], "balanced")
     orchestrator.assign_track(manager, {"userId": person["id"], "targetDeadline": track["suggestedDeadline"],
@@ -201,9 +215,13 @@ def travel(person: dict[str, Any], demand: dict[str, Any], stage: str, ago: int)
         set_day(end + 2, 18)
         orchestrator.move_on(person["id"], demand["id"])
         return
+    set_day(end, 9)
+    check_flags(manager, person, demand)
     set_day(end, 10)
     check = orchestrator.post_training_check(manager, person["id"], demand["id"], None)["assessment"]
     if stage in ("cleared", "not_ready"):
+        set_day(max(1, end - 2), 15)
+        check_flags(manager, person, demand)
         set_day(max(1, end - 2), 16)
         orchestrator.sign_off(manager, check["id"], stage)
 

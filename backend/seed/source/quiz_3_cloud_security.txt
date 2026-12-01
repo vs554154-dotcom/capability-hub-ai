@@ -5,7 +5,7 @@ Which service stores objects? | Amazon S3 | Amazon EC2 | Amazon VPC | AWS IAM | 
 What does an Availability Zone give? | Isolated data centres | A billing group | A user role | Servers close to each user | Using several protects against a site failure.
 Who secures the operating system on an EC2 instance? | The customer | AWS | The browser | The region | This is the shared responsibility model.
 ## Google Cloud
-What groups resources and billing? | A project | A zone | A label | A subnet | Every resource belongs to a project.
+What groups resources and billing? | A project | A zone | A label | A regional subnet | Every resource belongs to a project.
 Which service runs containers without servers? | Cloud Run | Compute Engine | Cloud DNS | Cloud Storage | It scales to zero.
 What grants permissions to a workload? | A service account | A public IP | A firewall tag | A bucket name | Roles are given to the account.
 ## Serverless Computing

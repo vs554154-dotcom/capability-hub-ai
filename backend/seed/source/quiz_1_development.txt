@@ -34,12 +34,12 @@ What does ownership prevent? | Use after free | Slow compiles | Long names | Int
 What does the ? operator do? | Returns the error early | Ignores the error | Retries the call | Unwraps or stops the program | It passes an Err up to the caller.
 How many mutable references to a value may exist at once? | One | Two | Any number | None | This rule prevents data races.
 ## PHP
-What does Composer manage? | Dependencies | Sessions | Templates | Web servers | It installs the packages listed in composer.json.
+What does Composer manage? | Dependencies | Sessions | Templates | Web server modules | It installs the packages listed in composer.json.
 Which prevents SQL injection in PDO? | Prepared statements | Output buffering | Longer passwords | Closing tags | Values are sent apart from the SQL text.
 Where is data sent by a POST form found? | $_POST | $_GET | $_SERVER | $_ENV | It holds the submitted fields.
 ## Laravel
 What is Eloquent? | The ORM | The template engine | The test runner | The router | Eloquent models map to database tables.
-What do migrations describe? | Schema changes | User sessions | Page layouts | Queue workers | They version the database structure.
+What do migrations describe? | Schema changes | User sessions | Page layouts | Background queue workers | They version the database structure.
 Which file type holds Blade templates? | .blade.php | .twig | .phtml | .ejs | Blade compiles to plain PHP.
 ## Ruby on Rails
 What does Active Record provide? | Object-relational mapping | Background jobs | Asset bundling | Rendering of templates as HTML pages | Models map to tables.
@@ -70,7 +70,7 @@ Who decides which fields a response contains? | The client | The database | The 
 What changes data in GraphQL? | A mutation | A fragment | A subscription | A directive | Queries only read.
 What problem can nested resolvers cause? | N+1 queries | Type errors | Cookie loss | Duplicate IDs | Batching with a data loader avoids it.
 ## Apache Kafka
-What keeps order in Kafka? | A partition | A topic | A broker | A cluster | Messages are ordered inside one partition.
+What keeps order in Kafka? | A partition | A topic | A broker | A cluster of brokers | Messages are ordered inside one partition.
 What lets consumers share the work of a topic? | A consumer group | A replica set | A schema | A producer key | Each partition goes to one consumer in the group.
 What records how far a consumer has read? | The offset | The header | The broker id | The leader epoch | Committed offsets let it continue later.
 ## RabbitMQ
@@ -83,10 +83,10 @@ Which annotation marks a persistent class? | @Entity | @Bean | @Service | @Test 
 What is the first-level cache tied to? | The session | The whole server | The browser | The JDBC driver | Each session caches its own entities.
 ## Event-Driven Architecture
 What does a producer know about its consumers? | Nothing | Their addresses | Their database | Their language | That is what keeps them loosely coupled.
-Why should handlers be idempotent? | Events may arrive twice | Events are encrypted | Events are small | Events never repeat | Handling twice must be harmless.
+Why should handlers be idempotent? | Events may arrive twice | Events are encrypted in transit | Events are small | Events never repeat | Handling twice must be harmless.
 What does event sourcing store? | Every change as an event | Only the latest state | Only errors | Only user logins | State is rebuilt from the events.
 ## JUnit & Mockito
-Which annotation runs before each test in JUnit 5? | @BeforeEach | @BeforeAll | @Test | @Disabled | It prepares a fresh state.
+Which annotation runs before each test in JUnit 5? | @BeforeEach | @BeforeAll | @Test | @TestInstance | It prepares a fresh state.
 What does a mock replace? | A dependency | The class under test | The compiler | The test report | Its behaviour is defined in the test.
 What does verify check? | That a call was made | That a file exists | That code compiles | That memory is free | It can also check how many times.
 ## Angular

@@ -33,7 +33,7 @@ What stores files in Hadoop? | HDFS | YARN | Hive | Oozie | Files are split into
 What does YARN manage? | Cluster resources | Table schemas | User passwords | Web pages | It assigns containers to applications.
 Why are blocks replicated? | To survive a failed node | To save space | To sort data | To make every file easier to compress | Copies are kept on other nodes.
 ## ETL Development
-What does the T in ETL stand for? | Transform | Transfer | Test | Trace | Data is shaped for its new use.
+What does the T in ETL stand for? | Transform | Transfer | Test | Transaction | Data is shaped for its new use.
 What does an incremental load read? | Only changed data | All data again | Only errors | Only headers | It uses a watermark or change flag.
 What is a staging area for? | Holding raw data before use | Final reports | User logins | Showing finished reports to the business | It separates extraction from loading.
 ## Informatica
@@ -50,7 +50,7 @@ Who is accountable for a data set's quality? | The data owner | The newest analy
 What does a data catalogue list? | Data sets and their meaning | Server temperatures | Salaries | Servers and the people who run them | People can find and trust data.
 ## Microsoft Excel
 What does a PivotTable do? | Summarises data | Sends mail | Draws maps only | Locks cells | Fields are grouped and totalled.
-Which function finds a value in another column? | XLOOKUP | CONCAT | ROUND | TODAY | It searches one range and returns from another.
+Which function finds a value in another column? | XLOOKUP | TEXTJOIN | ROUND | TODAY | It searches one range and returns from another.
 What does $A$1 keep fixed when copied? | Row and column | Row only | Column only | Nothing | Dollar signs make a reference absolute.
 ## Statistical Analysis
 What does a small p-value suggest? | The result is unlikely by chance | The sample is small | The data is wrong | The result will be the same next time | It does not measure the size of an effect.
@@ -86,10 +86,10 @@ What splits data across servers? | Sharding | Indexing | Journaling | Profiling 
 What does the aggregation pipeline do? | Processes documents in stages | Backs up data | Adds users | Copies documents between two collections | Each stage passes documents on.
 ## Redis
 Where does Redis keep its data while running? | In memory | On tape | In a browser | In a queue server | That is why it is fast.
-What does a TTL set? | When a key expires | Who owns a key | Where a key lives | How a key sorts | Expired keys are removed.
+What does a TTL set? | When a key expires | Who owns a key | Which node a key lives on | How a key sorts | Expired keys are removed.
 Which structure suits a leaderboard? | Sorted set | String | Hash | Stream | Members are ordered by score.
 ## Apache Cassandra
-How are tables designed in Cassandra? | Around the queries | Around joins | Around screens | Around users | Joins are not supported.
+How are tables designed in Cassandra? | Around the queries | Around joins between tables | Around screens | Around users | Joins are not supported.
 What decides which node holds a row? | The partition key | The row size | The user | The time zone | The key is hashed to a token.
 What does a consistency level set? | How many replicas must answer | How fast disks spin | Who may read | How often each table is backed up | Higher levels wait for more replicas.
 ## Elasticsearch
@@ -101,7 +101,7 @@ What proves that a backup works? | Restoring it | Its file size | Its name | Its
 What does an index usually slow down? | Writes | Reads by key | Sorting | Filtering | Each write must update the index.
 What does least privilege mean? | Only the rights that are needed | Rights for everyone | No passwords | Every user gets the rights of a colleague | It limits the damage of a mistake.
 ## Vector Databases
-What does a vector database search by? | Similarity | Alphabet | Date only | File size | Nearby vectors have similar meaning.
+What does a vector database search by? | Similarity | Alphabet | Creation date only | File size | Nearby vectors have similar meaning.
 What turns text into a vector? | An embedding model | A compiler | A hash table | A spell checker | The numbers represent meaning.
 What does an approximate index trade? | A little accuracy for speed | Security for cost | Colour for size | More storage space for a lower price | Exact search is slower on large sets.
 ## Deep Learning
@@ -117,11 +117,11 @@ Which API builds models layer by layer? | Keras | TFLite | TensorBoard | XLA | I
 What does TensorBoard show? | Training progress | Source code | User accounts | Disk usage | It plots metrics and graphs.
 What is TFLite for? | Running models on devices | Cleaning data | Writing SQL | Labelling images for training | Models are made smaller for phones and edge devices.
 ## Computer Vision
-What does object detection return? | Boxes and classes | Only one label | A sound | A text summary | Each object gets a position and class.
+What does object detection return? | Boxes and classes | Only one label | A sound | A text summary of the scene | Each object gets a position and class.
 Which layer type suits images? | Convolutional | Recurrent | Embedding | Softmax only | Filters find local patterns.
 What does augmentation add? | Varied training images | New labels | More layers | Images collected from new customers | Flips and crops help to generalise.
 ## LangChain
-What does LangChain mainly connect? | Models, tools and data | Servers and cables | Phones and tablets | Tables and forms | It composes steps into applications.
+What does LangChain mainly connect? | Models, tools and data | Servers and cables | Phones, tablets and laptops | Tables and forms | It composes steps into applications.
 What does a retriever return? | Relevant documents | A trained model | A user session | A chart | They are added to the prompt.
 What is LangGraph suited to? | Steps with state and loops | Static pages | Image editing | Short prompts with only one model call | Agents can branch and repeat.
 ## Retrieval-Augmented Generation
@@ -141,11 +141,11 @@ What is a token? | A piece of text | A password | A server | A whole sentence | 
 What does temperature control? | Randomness | Speed | Price | Length only | Low values give steadier answers.
 What does fine-tuning change? | The model's weights | The prompt only | The user interface | The database | It trains on new examples.
 ## Scikit-learn
-What does fit do? | Learns from data | Draws a chart | Saves a file | Splits text | predict then uses what was learned.
+What does fit do? | Learns from data | Draws a chart of the results | Saves a file | Splits text | predict then uses what was learned.
 Why split data into train and test sets? | To check on unseen data | To save memory | To sort rows | To let the model train twice as fast | It shows how well the model generalises.
 What does a Pipeline combine? | Preparation and model | Servers and users | Tests and logs | Charts and tables | The same steps run in training and use.
 ## Amazon SageMaker
-What hosts a model for live predictions? | An endpoint | A notebook | A bucket | A VPC | Applications call the endpoint.
+What hosts a model for live predictions? | An endpoint | A notebook | An S3 bucket | A VPC | Applications call the endpoint.
 Where are model artifacts stored? | Amazon S3 | CloudWatch | Route 53 | IAM | Training jobs write there.
 What grants a training job access to data? | An IAM role | A key pair | A subnet | A tag | The job assumes the role.
 ## Vertex AI
@@ -157,7 +157,7 @@ What do you call to use a model? | A deployment | A resource group | A subnet | 
 What checks prompts and answers for harm? | Content filters | Load balancers | Cost alerts | Backup jobs | They run on input and output.
 How can access avoid API keys? | Managed identity | Public links | Shared passwords | Cookies | Entra ID issues the token.
 ## Responsible AI
-What can biased training data cause? | Unfair results | Slow servers | Broken links | Larger fonts | Models learn the patterns in the data.
+What can biased training data cause? | Unfair results | Slower servers in production | Broken links | Larger fonts | Models learn the patterns in the data.
 What does explainability help people understand? | Why a result was given | How to code | Where data is stored | Who pays | It supports trust and appeal.
 Who stays accountable for an AI decision? | People | The model | The GPU | The data set | Responsibility cannot be handed to software.
 ## Time Series Forecasting

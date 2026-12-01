@@ -41,8 +41,8 @@ What stores data in ServiceNow? | Tables | Spreadsheets | Files only | Mailboxes
 Where does a business rule run? | On the server | In the browser | On a phone | In e-mail | Client scripts run in the browser.
 What moves customisations between instances? | Update sets | Knowledge articles | Incidents | Tags | Changes are captured and moved.
 ## Microsoft Dynamics 365
-Where is the data usually stored? | Dataverse | Access | Notepad | SMTP | Tables are shared with Power Platform.
-What extends logic on the server? | A plug-in | A chart | A view | A theme | It runs on events such as create.
+Where is the data usually stored? | Dataverse | Access | SharePoint lists | SMTP | Tables are shared with Power Platform.
+What extends logic on the server? | A plug-in | A dashboard chart | A view | A theme | It runs on events such as create.
 What groups components for moving? | A solution | A lead | A queue | A case | Solutions are exported and imported.
 ## Power Platform
 Which tool automates steps between apps? | Power Automate | Power BI | Power Pages | Word | Flows react to triggers.
