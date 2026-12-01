@@ -15,9 +15,10 @@ export const DEMO_SCRIPT: DemoStep[] = [
     as: "Leadership", title: "The whole company on one page", minutes: 2,
     clicks: [
       "You land on Readiness. Point at Enterprise Readiness Index, then at Deployment pipeline.",
+      "Scroll to Certifications: certification health, and who has one expiring within 90 days.",
       "Scroll to Capability supply against open demand.",
     ],
-    say: "Every number comes from a stored record. What we do not measure yet is marked as not measured.",
+    say: "Every number comes from a stored record. A certification counts only once a manager has verified it, and only until it expires.",
   },
   {
     as: "Manager", title: "From a job description to the right people", minutes: 4,
@@ -49,9 +50,10 @@ export const DEMO_SCRIPT: DemoStep[] = [
     say: "Finishing a course is not enough. A manager must see real work.",
   },
   {
-    as: "Manager", title: "The manager decides", minutes: 2,
+    as: "Manager", title: "The manager decides", minutes: 3,
     clicks: [
       "On Team board, scroll to Pending Workplace Evidence Verification Queue. Write a comment and press Approve Evidence.",
+      "Just above it, in Certifications to verify, write what you checked with the issuer and press Verify.",
       "In the table above it, find Ritu Chatterjee. Press Post-Training GROW Assessment, then Clear for Deployment, then Close Brief.",
     ],
     say: "The manager sees readiness at handoff against readiness now, and signs it off.",

@@ -88,7 +88,8 @@ def test_the_journeys_fill_every_stage_of_the_pipeline(company):
     report = analytics.readiness_index()
     measured = {f["key"]: f["score"] for f in report["factors"]}
     assert measured["videoMcqAssessments"] is not None and measured["managerGrowValidation"] is not None
-    assert report["coverage"] == 85                            # all but certifications
+    assert report["coverage"] == 100                           # every component, certifications included
+    assert 0 < measured["certificationHealth"] < 100           # some sample certifications have expired
 
 
 def test_every_result_of_a_journey_is_what_the_application_works_out(company):

@@ -771,6 +771,67 @@ for i, r in enumerate(open_roles):
     demands.append({c: values[c] for c in DEMAND_COLUMNS})
 
 # --------------------------------------------------------------------------- #
+# Certifications
+#
+# Some of what people hold at level 3 or more comes with a certificate. Most were verified
+# by the person's manager; some have expired since and some expire soon, a few wait for a
+# manager and now and then one was turned down. Every manager with certified people has
+# one to verify. A random generator of its own, so everything above stays as it was.
+# --------------------------------------------------------------------------- #
+
+cert_of: dict[str, list[tuple[str, str, int]]] = {}
+for line in lines(SOURCE / "certifications.txt"):
+    if line.startswith("#"):
+        continue
+    skill, title, issuer, years = parts(line)
+    if skill not in skill_id:
+        stop(f"certifications.txt: unknown skill {skill!r}")
+    cert_of.setdefault(skill_id[skill], []).append((title, issuer, int(years)))
+
+CHECKED = ["Checked the credential ID on the issuer's site. Verified.", "Saw the certificate and its record. Verified.",
+           "Matched the name and date with the issuer's record. Verified."]
+TURNED_DOWN = "The credential ID did not match the issuer's record. Add the verification link and send it again."
+papers = random.Random(20261201)
+certifications: list[dict[str, Any]] = []
+level_of: dict[str, dict[str, int]] = {}
+for s in [*base["user_skills"], *user_skills]:
+    level_of.setdefault(s["userId"], {})[s["skillId"]] = s["currentLevel"]
+holders = [u for u in [*base["users"], *users] if u["role"] == "employee"]
+for u in holders:
+    held = sorted(k for k, lv in level_of.get(u["id"], {}).items() if lv >= 3 and k in cert_of)
+    seen: set[str] = set()
+    for k in held:
+        for title, issuer, years in cert_of[k]:
+            if title in seen or papers.random() >= 0.4:
+                continue
+            seen.add(title)
+            valid = years * 365
+            issued = papers.randint(20, valid + 300) if valid else papers.randint(60, 2200)
+            roll = papers.random()
+            status = "pending" if roll < 0.1 or not u.get("managerId") else "rejected" if roll < 0.14 else "verified"
+            sent = papers.randint(1, min(issued, 14)) if status == "pending" else min(issued, papers.randint(25, 160))
+            seen_on = max(0, sent - papers.randint(1, 6))
+            certifications.append({
+                "id": f"cert_d{len(certifications) + 1:03d}", "userId": u["id"], "name": title, "issuer": issuer,
+                "skillId": k, "credentialId": f"{''.join(w[0] for w in issuer.split() if w[0].isalnum()).upper()}-{papers.randint(1000000, 9999999)}",
+                "credentialUrl": None, "issuedOn": f"@-{issued}d",
+                "expiresOn": f"@{valid - issued:+d}d" if valid else None, "status": status,
+                "submittedAt": f"@-{sent}dT09:30:00Z",
+                "reviewedBy": u["managerId"] if status != "pending" else None,
+                "reviewComment": (TURNED_DOWN if status == "rejected" else CHECKED[len(certifications) % len(CHECKED)])
+                if status != "pending" else None,
+                "reviewedAt": f"@-{seen_on}dT14:00:00Z" if status != "pending" else None,
+            })
+team_of = {u["id"]: u.get("managerId") for u in holders}
+for manager in sorted({team_of[c["userId"]] for c in certifications if team_of[c["userId"]]}):
+    theirs = [c for c in certifications if team_of[c["userId"]] == manager]
+    if not any(c["status"] == "pending" for c in theirs):
+        latest = min((c for c in theirs if c["status"] == "verified"), key=lambda c: int(c["submittedAt"][2:].split("d")[0]),
+                     default=None)
+        if latest:
+            latest.update(status="pending", submittedAt="@-2dT09:30:00Z", reviewedBy=None, reviewComment=None, reviewedAt=None)
+
+# --------------------------------------------------------------------------- #
 # Checks and output
 # --------------------------------------------------------------------------- #
 
@@ -784,7 +845,7 @@ for what, values in (("id", [u["id"] for u in everyone]), ("e-mail", [u["email"]
 out = {
     "users": users, "skills": skills, "target_roles": target_roles, "target_role_skills": target_role_skills,
     "user_skills": user_skills, "courses": courses, "evidences": evidences, "learning_plans": plans,
-    "project_demands": demands,
+    "project_demands": demands, "certifications": certifications,
 }
 dump = lambda value: json.dumps(value, ensure_ascii=False, indent=1) + "\n"
 (SEED / "demo_seed.json").write_text(dump(out), encoding="utf-8", newline="\n")
@@ -804,4 +865,4 @@ for r in roles:
 
 print(f"{len(roles)} roles, {sum(u['role'] == 'employee' for u in users)} employees, {sum(u['role'] == 'manager' for u in users)} managers, {len(skills)} skills, "
       f"{len(user_skills)} skill levels, {len(demands)} demands, {len(courses)} courses, {len(evidences)} evidence, "
-      f"{len(plans)} learning steps, {sum(map(len, quiz.values()))} questions, {sum(sum(map(len, a.values())) for a in aliases.values())} other names")
+      f"{len(plans)} learning steps, {len(certifications)} certifications, {sum(map(len, quiz.values()))} questions, {sum(sum(map(len, a.values())) for a in aliases.values())} other names")

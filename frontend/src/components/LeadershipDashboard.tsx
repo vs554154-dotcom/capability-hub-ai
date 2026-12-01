@@ -7,6 +7,7 @@ import { Meter, PageHeader, SectionCard, StatTile, Tag, scoreTone } from "./ui/P
 import { Verification, VerificationNote } from "./VerificationNote";
 import { Markdown } from "./ui/Markdown";
 import { TrendChart } from "./ui/TrendChart";
+import { CertificationOverview } from "./Certifications";
 
 interface LeadershipDashboardProps {
   analyticsReport: string;
@@ -229,6 +230,9 @@ export const LeadershipDashboard: React.FC<LeadershipDashboardProps> = ({
           ))}
         </div>
       </SectionCard>
+
+      {/* Certification health, and what expires soon */}
+      <CertificationOverview />
 
       {/* 3. Where risk sits, and what to do */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

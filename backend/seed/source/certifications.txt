@@ -1,0 +1,40 @@
+# Certifications people in the demo company may hold. One per line:
+#   skill | certification | issuer | years it is valid (0: it does not expire)
+# The certifications are real ones; who holds them is made up, like everyone in the demo.
+# Someone who holds the skill at level 3 or more may hold its certification.
+AWS | AWS Certified Solutions Architect – Associate | Amazon Web Services | 3
+Cloud Architecture | AWS Certified Solutions Architect – Professional | Amazon Web Services | 3
+Amazon Redshift | AWS Certified Data Engineer – Associate | Amazon Web Services | 3
+Amazon SageMaker | AWS Certified Machine Learning Engineer – Associate | Amazon Web Services | 3
+CI/CD & Cloud Infrastructure | AWS Certified DevOps Engineer – Professional | Amazon Web Services | 3
+Azure | Microsoft Certified: Azure Administrator Associate | Microsoft | 1
+Azure DevOps | Microsoft Certified: DevOps Engineer Expert | Microsoft | 1
+Power BI | Microsoft Certified: Power BI Data Analyst Associate | Microsoft | 1
+Azure OpenAI | Microsoft Certified: Azure AI Engineer Associate | Microsoft | 1
+Google Cloud | Google Cloud Certified Associate Cloud Engineer | Google Cloud | 3
+Google BigQuery | Google Cloud Certified Professional Data Engineer | Google Cloud | 2
+Machine Learning | Google Cloud Certified Professional Machine Learning Engineer | Google Cloud | 2
+Kubernetes | Certified Kubernetes Administrator (CKA) | The Linux Foundation | 2
+Terraform | HashiCorp Certified: Terraform Associate | HashiCorp | 2
+Linux Administration | Red Hat Certified System Administrator (RHCSA) | Red Hat | 3
+Network Administration | Cisco Certified Network Associate (CCNA) | Cisco | 3
+Snowflake | SnowPro Core Certification | Snowflake | 2
+Databricks | Databricks Certified Data Engineer Associate | Databricks | 2
+Apache Kafka | Confluent Certified Developer for Apache Kafka | Confluent | 2
+Java | Oracle Certified Professional: Java SE 17 Developer | Oracle | 0
+Java Core & OOP Principles | Oracle Certified Professional: Java SE 17 Developer | Oracle | 0
+Python | PCAP – Certified Associate in Python Programming | Python Institute | 0
+Salesforce Administration | Salesforce Certified Administrator | Salesforce | 0
+Cloud Security | Certified Cloud Security Professional (CCSP) | ISC2 | 3
+Security Operations | Certified Information Systems Security Professional (CISSP) | ISC2 | 3
+Network Security | CompTIA Security+ | CompTIA | 3
+Penetration Testing | Certified Ethical Hacker (CEH) | EC-Council | 3
+GRC & Compliance | Certified Information Systems Auditor (CISA) | ISACA | 3
+Project Management | Project Management Professional (PMP) | Project Management Institute | 3
+Scrum | Professional Scrum Master I (PSM I) | Scrum.org | 0
+Agile | Certified ScrumMaster (CSM) | Scrum Alliance | 2
+Scaled Agile | SAFe Agilist | Scaled Agile | 1
+Business Analysis | Certified Business Analysis Professional (CBAP) | IIBA | 3
+Manual Testing | ISTQB Certified Tester Foundation Level | ISTQB | 0
+Selenium Automation Framework | ISTQB Certified Tester Foundation Level | ISTQB | 0
+Test Management | ISTQB Certified Tester Advanced Level Test Manager | ISTQB | 0

@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .. import ai
+from . import certifications
 from ..database import transaction
 from ..errors import Invalid, NotFound
 from ..numeric import js_round
@@ -672,7 +673,8 @@ def resume_eligibility(employee_id: str, demand_id: str) -> dict[str, Any]:
 
 def resume_facts(employee: dict[str, Any], demand_id: str, eligibility: dict[str, Any]) -> dict[str, Any]:
     """The verified facts a client resume may state: skills at the verified level for the
-    project, growth since handoff, and approved workplace evidence."""
+    project, growth since handoff, approved workplace evidence, and verified certifications
+    that have not expired."""
     with transaction():
         demand = demands.get_project_demand_by_id(demand_id) or {}
         approved = [e for e in evidence.get_for_user(employee["id"]) if e["status"] == "approved"]
@@ -689,7 +691,18 @@ def resume_facts(employee: dict[str, Any], demand_id: str, eligibility: dict[str
             for g in eligibility["growthDetail"] if g["currentLevel"] > g["baselineLevel"]
         ],
         "evidence": [{"title": e["title"], "description": e["description"]} for e in approved],
+        "certifications": [
+            {"name": c["name"], "issuer": c["issuer"], "expiresOn": c.get("expiresOn")}
+            for c in certifications.current_for(employee["id"])
+        ],
     }
+
+
+def _certificate_lines(facts: dict[str, Any]) -> str:
+    return "\n".join(
+        f"- {c['name']} ({c['issuer']})" + (f", valid until {c['expiresOn']}" if c.get("expiresOn") else "")
+        for c in facts.get("certifications") or []
+    )
 
 
 def _fact_lines(facts: dict[str, Any]) -> tuple[str, str, str, str]:
@@ -710,6 +723,7 @@ def facts_only_resume(facts: dict[str, Any]) -> str:
         f"### Verified project skills\n\n{verified}\n\n"
         f"### Growth during preparation\n\n{growth}\n\n"
         f"### Approved workplace evidence\n\n{proof}\n"
+        + (f"\n### Verified certifications\n\n{_certificate_lines(facts)}\n" if facts.get("certifications") else "")
     )
 
 
@@ -723,7 +737,7 @@ def client_resume(employee: dict[str, Any], demand_id: str, eligibility: dict[st
     prompt = (
         "Generate a client-ready resume summary in Markdown, starting with the candidate's "
         "name. Use ONLY the verified facts below. Do not invent employers, dates, "
-        "certifications or projects.\n"
+        "certifications or projects; name a certification only as it is written below.\n"
         "The candidate is being PROPOSED for the engagement and has NOT worked on it: never "
         "say or imply that they contributed to it or did any of this work for that client. "
         "The evidence is their own earlier work; do not say whom it was for. State each "
@@ -733,5 +747,6 @@ def client_resume(employee: dict[str, Any], demand_id: str, eligibility: dict[st
         f"Verified project skills:\n{verified}\n"
         f"Verified skill growth:\n{growth}\n"
         f"Approved workplace evidence:\n{proof}\n"
+        f"Verified certifications:\n{_certificate_lines(facts) or 'None'}\n"
     )
     return ai.generate(prompt, temperature=0.4) or facts_only_resume(facts)

@@ -4,6 +4,7 @@ import { KnowledgeCheck } from "./KnowledgeCheck";
 import { SkillRadarChart } from "./SkillRadarChart";
 import { PageHeader } from "./ui/Page";
 import { Inbox } from "./Inbox";
+import { MyCertifications } from "./Certifications";
 import { Award, Briefcase, CheckCircle2, AlertCircle, Send, GraduationCap, Clock, ExternalLink, Calendar, CheckSquare, Sparkles, ChevronRight, Zap, BookOpen, Wrench, Edit3, Target, X, Check, FileText, Star, Users } from "lucide-react";
 
 // Demand dates are stored as full ISO timestamps, which render as
@@ -1041,6 +1042,9 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
         </div>
       </div>
+
+      {/* 6. Certifications: recorded here, verified by the manager */}
+      <MyCertifications userId={currentUser.id} skills={skills} />
 
     </div>
   );

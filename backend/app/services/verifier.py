@@ -307,12 +307,17 @@ CERTIFIED = re.compile(r"\bcertif(?:ied|ication|icate)", re.I)
 DID = re.compile(r"\b(worked|delivered|led|built|contributed|implemented|developed|deployed)\b", re.I)
 
 
+def _plain(text: str) -> str:
+    """For comparing names: lower case, any dash a hyphen, single spaces."""
+    return " ".join(re.sub(r"[‐-―−]", "-", text.lower()).split())
+
+
 def client_resume(
     text: str, facts: dict[str, Any], catalogue: list[dict[str, Any]], facts_only: str,
 ) -> tuple[str, Verification]:
     """Every claim in a written resume must be one of the verified facts: the skills and
-    their levels, the years of experience, no other dates, no certificates, and no work
-    for the client it is being proposed to. A resume claiming anything else is replaced
+    their levels, the years of experience, no other dates, only the certifications on
+    record, and no work for the client it is being proposed to. A resume claiming anything else is replaced
     by `facts_only`, the one assembled from the facts alone, and the claims are listed."""
     v = Verification()
     source = json.dumps(facts, ensure_ascii=False)
@@ -354,10 +359,23 @@ def client_resume(
     unsupported += found
     v.add("Experience and dates are the recorded ones", FIXED if found else PASS, "; ".join(found))
 
-    certificates = bool(CERTIFIED.search(text)) and not CERTIFIED.search(source)
+    # A line that speaks of a certification must name one on record: a verified, current
+    # certification, or approved evidence that mentions one. Headings claim nothing.
+    on_record = [_plain(c["name"]) for c in facts.get("certifications") or []] + [
+        _plain(e[part]) for e in facts.get("evidence") or [] for part in ("title", "description")
+        if CERTIFIED.search(e[part])
+    ]
+    certificates = [
+        line.strip(" -*") for line in text.splitlines()
+        if CERTIFIED.search(line) and not line.lstrip().startswith("#")
+        and not any(name in _plain(line) for name in on_record)
+    ]
     if certificates:
-        unsupported.append("a certification, and none is recorded")
-    v.add("No certification is claimed", FIXED if certificates else PASS, unsupported[-1] if certificates else "")
+        unsupported.append(
+            "a certification no record supports" if on_record else "a certification, and none is recorded"
+        )
+    v.add("Certifications are the recorded ones", FIXED if certificates else PASS,
+          unsupported[-1] if certificates else "")
 
     client = facts.get("customerName") or ""
     claims_work = [

@@ -26,6 +26,11 @@ from .schema_sql import SEED_TABLE_ORDER
 
 Rows = dict[str, list[dict[str, Any]]]
 
+# Seeded tables a later migration added, filled after the baseline ones (whose order is
+# frozen with the baseline schema).
+LATER_TABLES = ("certifications",)
+TABLE_ORDER = (*SEED_TABLE_ORDER, *LATER_TABLES)
+
 _RELATIVE = re.compile(r"^@([+-]\d+)d(T[\d:.]+Z)?$")
 # The same inside a text: {{+12d}}, or {{+12d|d/m/yyyy}} for a date written 6/12/2026.
 _IN_TEXT = re.compile(r"\{\{([+-]\d+)d(\|d/m/yyyy)?\}\}")
@@ -71,7 +76,7 @@ def starting_rows(include_demo: bool = True, today: date | None = None) -> Rows:
         base["project_demands"] = [
             r for r in sample_demands(today) if r["id"] in {d["id"] for d in base.get("project_demands", [])}
         ]
-    rows = {t: (base.get(t) or []) + (demo.get(t) or []) for t in SEED_TABLE_ORDER}
+    rows = {t: (base.get(t) or []) + (demo.get(t) or []) for t in TABLE_ORDER}
     if demo and config.SEED_DEMO_JOURNEYS:
         for user_id, journey in journeys(today).items():
             for table in _REPLACED:
@@ -187,7 +192,7 @@ def load_demo(conn: sqlite3.Connection, today: date | None = None) -> dict[str, 
     # on purpose: steps are added only for people with no plan at all.
     planned = {r[0] for r in conn.execute("SELECT DISTINCT userId FROM learning_plans")}
     rows["learning_plans"] = [r for r in rows.get("learning_plans", []) if r["userId"] not in planned]
-    return {t: insert_missing(conn, t, rows[t]) for t in SEED_TABLE_ORDER if rows.get(t)}
+    return {t: insert_missing(conn, t, rows[t]) for t in TABLE_ORDER if rows.get(t)}
 
 
 _DAYS_AHEAD = {"CRITICAL": 12, "HIGH": 20, "MEDIUM": 32, "LOW": 45}

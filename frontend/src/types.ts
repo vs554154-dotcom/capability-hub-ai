@@ -76,6 +76,26 @@ export interface Evidence {
   reviewedAt?: string;
 }
  
+export interface Certification {
+  id: string;
+  userId: string;
+  userName?: string;           // in a list of several people's
+  name: string;
+  issuer: string;
+  skillId?: string;
+  credentialId?: string;
+  credentialUrl?: string;
+  issuedOn: string;            // YYYY-MM-DD
+  expiresOn?: string;          // none: it does not expire
+  status: "pending" | "verified" | "rejected";
+  submittedAt: string;
+  reviewedBy?: string;
+  reviewComment?: string;
+  reviewedAt?: string;
+  validity: "no_expiry" | "current" | "expiring" | "expired";
+  daysLeft?: number;
+}
+
 export interface CapabilityScore {
   overallScore: number | null; // 0 to 100; null when no skill has a target
   skillsBreakdown: {

@@ -14,6 +14,7 @@ from ..repositories import (
     assessments, catalog, demands, evidence, learning, metrics, reminders, skillgap, user_skills, users,
 )
 from ..repositories._common import now_date
+from . import certifications
 from .capability import capability_report, compute_motivation_scores, skill_score
 from .matching import VERIFIED_LEVEL, find_skill
 from .journey import case_progress
@@ -117,9 +118,11 @@ def _factors(
     all_evidence: list[dict[str, Any]],
     post_counts: dict[str, int],
     level1: list[int],
+    certs: dict[str, Any],
 ) -> list[dict[str, Any]]:
     """The eight weighted components of the index, as defined in AGENTS.md. `level1`
-    holds the latest graded SkillGap score of each employee who has one."""
+    holds the latest graded SkillGap score of each employee who has one; `certs` is
+    certifications.health()."""
     n = len(people)
     approved = sum(1 for e in all_evidence if e["status"] == "approved")
     deploy_now = sum(1 for p in people if p["skill"] >= DEPLOY_THRESHOLD and p["will"] >= DEPLOY_THRESHOLD)
@@ -144,8 +147,11 @@ def _factors(
             if all_evidence else "Not measured: no evidence has been submitted.",
         ),
         _factor(
-            "certificationHealth", "Certification health", 15, None,
-            "Not measured: no certification records are kept.",
+            "certificationHealth", "Certification health", 15, certs["score"],
+            f"{certs['current']} of {certs['verified']} verified certifications are current (not expired)"
+            + (f"; {len(certs['expiringSoon'])} expire within {certifications.EXPIRING_DAYS} days."
+               if certs["expiringSoon"] else ".")
+            if certs["verified"] else "Not measured: no certification has been verified yet.",
         ),
         _factor(
             "capabilityReadinessIndex", "Capability readiness (CRI)", 10,
@@ -194,7 +200,8 @@ def readiness_index() -> dict[str, Any]:
     """The Enterprise Readiness Index and its components, computed now."""
     people, all_evidence = _measure_people()
     factors = _factors(
-        people, all_evidence, assessments.post_assessment_status_counts(), _level1_scores(people)
+        people, all_evidence, assessments.post_assessment_status_counts(), _level1_scores(people),
+        certifications.health(),
     )
     eri, coverage = _composite(factors)
     return {
@@ -325,7 +332,8 @@ def leadership_overview() -> dict[str, Any]:
 
     # What closing every open gap would do: Skill proficiency recomputed with each
     # below-target skill at its target, every other component held where it is.
-    factors = _factors(people, all_evidence, post_counts, _level1_scores(people))
+    certs = certifications.health()
+    factors = _factors(people, all_evidence, post_counts, _level1_scores(people), certs)
     eri, coverage = _composite(factors)
     closed_skill = _mean([
         skill_score(
@@ -365,6 +373,17 @@ def leadership_overview() -> dict[str, Any]:
             f"Review {pending_evidence} pending evidence submission(s); each approval "
             "raises a skill level and the evidence component of the index."
         )
+    if certs["expiringSoon"]:
+        soon = len(certs["expiringSoon"])
+        directives.append(
+            f"Plan the renewal of {soon} certification{'' if soon == 1 else 's'} that expire within "
+            f"{certifications.EXPIRING_DAYS} days, so certification health does not fall."
+        )
+    if certs["pending"]:
+        directives.append(
+            f"Verify {certs['pending']} certification{'' if certs['pending'] == 1 else 's'} waiting for a "
+            "manager; only verified ones count toward the index."
+        )
     if unmeasured:
         directives.append(
             f"Start recording {', '.join(f['label'] for f in unmeasured)}: "
@@ -384,6 +403,9 @@ def leadership_overview() -> dict[str, Any]:
             "coverage": coverage,
         },
         "directives": directives,
+        # Counts only: a manager may read this page, and may see only their own team's records.
+        "certifications": {k: certs[k] for k in ("verified", "current", "expired", "pending", "score")}
+        | {"expiring": len(certs["expiringSoon"])},
     }
 
 

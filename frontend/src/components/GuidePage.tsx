@@ -107,7 +107,8 @@ const NUMBERS: { name: string; means: string }[] = [
   { name: "Skill-vs-Will quadrant", means: "Skill and Will both 60+ is Deploy Now; high Will only, Accelerate Learning; high Skill only, Retain & Coach; neither, Intervention Required." },
   { name: "Capability Readiness Score", means: "How close current levels are to what the target role requires, plus up to 15 points for approved evidence." },
   { name: "Match score", means: "How well a person fits a demand: 45% technical, 20% domain, 15% experience, 20% readiness. Skills almost everyone in IT has, such as Git or SQL, count half as much as specialist ones." },
-  { name: "Enterprise Readiness Index", means: "Eight weighted components. Those with no stored data (certifications, and interview assessments until someone finishes one) are shown as not measured and left out, never estimated." },
+  { name: "Enterprise Readiness Index", means: "Eight weighted components. One with no stored data yet (an interview assessment nobody has finished, say) is shown as not measured and left out, never estimated." },
+  { name: "Certification health", means: "Of the certifications a manager has verified, the share that has not expired. One waiting for a manager, or turned down, counts for nothing; one expiring within 90 days is flagged for renewal." },
 ];
 
 export const GuidePage: React.FC<GuidePageProps> = ({ currentUser, onNavigate }) => {

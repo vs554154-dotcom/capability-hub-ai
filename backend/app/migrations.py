@@ -266,6 +266,34 @@ def _agent_jobs(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX idx_agent_jobs_status ON agent_jobs(status, createdAt)")
 
 
+def _certifications(conn: sqlite3.Connection) -> None:
+    """Certifications people hold: what, from whom, when issued and until when valid, and
+    the manager's verification. Certification health in the readiness index is read here."""
+    conn.execute(
+        """CREATE TABLE certifications (
+            id TEXT PRIMARY KEY,
+            userId TEXT NOT NULL,
+            name TEXT NOT NULL,
+            issuer TEXT NOT NULL,
+            skillId TEXT,
+            credentialId TEXT,
+            credentialUrl TEXT,
+            issuedOn TEXT NOT NULL,
+            expiresOn TEXT,
+            status TEXT NOT NULL DEFAULT 'pending',
+            submittedAt TEXT NOT NULL,
+            reviewedBy TEXT,
+            reviewComment TEXT,
+            reviewedAt TEXT,
+            FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (skillId) REFERENCES skills(id) ON DELETE SET NULL,
+            FOREIGN KEY (reviewedBy) REFERENCES users(id) ON DELETE SET NULL
+        )"""
+    )
+    conn.execute("CREATE INDEX idx_certifications_user ON certifications(userId)")
+    conn.execute("CREATE INDEX idx_certifications_status ON certifications(status, expiresOn)")
+
+
 MIGRATIONS: list[Migration] = [
     Migration(
         1,
@@ -283,6 +311,7 @@ MIGRATIONS: list[Migration] = [
     Migration(10, "Case steps: what the orchestrator does by itself, done once", _case_steps),
     Migration(11, "Agent jobs: AI actions people start, done in the background", _agent_jobs),
     Migration(12, "Run reviews: who checked an output marked needs review, before the case moves on", _run_reviews),
+    Migration(13, "Certifications: what people hold, until when, and who verified it", _certifications),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

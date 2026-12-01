@@ -12,6 +12,7 @@ from .. import ai
 from ..database import transaction
 from ..errors import NotFound
 from ..repositories import assessments, catalog, demands, evidence, learning, user_skills, users
+from . import certifications
 from .analytics import org_context
 from .capability import team_rollup
 from .journey import course_lines, gap_line, journey, journey_lines
@@ -69,6 +70,22 @@ def evidence_lines(user_id: str) -> str:
         f"- {e['title']}: "
         + ("✅ Approved Evidence" if e["status"] == "approved" else "⏳ Pending Review")
         for e in items
+    )
+
+
+def certification_lines(user_id: str) -> str:
+    """The person's certifications with their state and expiry, as the records hold them."""
+    items = certifications.for_user(user_id)
+    if not items:
+        return "None recorded."
+    state = {"verified": "verified by a manager", "pending": "waiting for a manager to verify it",
+             "rejected": "turned down by a manager"}
+    validity = {"expired": "expired on {d}", "expiring": "expires on {d}", "current": "valid until {d}",
+                "no_expiry": "does not expire"}
+    return "\n".join(
+        f"- {c['name']} ({c['issuer']}): {state.get(c['status'], c['status'])}; "
+        + validity[c["validity"]].format(d=c.get("expiresOn"))
+        for c in items
     )
 
 
@@ -157,6 +174,7 @@ def orchestrate(
         )
         skills_text = skill_lines(user_id)
         evidence_text = evidence_lines(user_id)
+        certificate_text = certification_lines(user_id)
         current = journey(user) if user else None
         gaps = _focused(current, prompt, skill_id) if current else []
         courses = course_lines(gaps)
@@ -174,6 +192,7 @@ def orchestrate(
         f"Gaps, most urgent first:\n{gap_text}\n"
         f"Skill Levels:\n{skills_text}\n"
         f"Workplace Evidence:\n{evidence_text}\n"
+        f"Certifications:\n{certificate_text}\n"
         f"Catalogue courses for those gaps:\n{course_text}"
     )
     text = ai.generate(

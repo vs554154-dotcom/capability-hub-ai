@@ -18,7 +18,7 @@ from ..deps import (
     visible_user_ids,
 )
 from ..repositories import evidence, learning as learning_plans, reminders, users
-from ..services import analytics, capability, journey, learning, orchestrator, talent
+from ..services import analytics, capability, certifications, journey, learning, orchestrator, talent
 
 router = APIRouter(prefix="/api", tags=["capability"])
 
@@ -103,6 +103,44 @@ def review_evidence(
     # With the proof reviewed, a finished track's post-training check may now be due.
     orchestrator.nudge(submission["userId"])
     return {"success": True, "evidence": reviewed}
+
+
+# --------------------------------------------------------------------------- #
+# Certifications
+# --------------------------------------------------------------------------- #
+
+@router.get("/certifications")
+def list_certifications(userId: str | None = None, session_user: dict = Depends(require_auth)) -> list[dict[str, Any]]:
+    """Certifications the caller may see, each with how long it is still valid. Employees
+    always get their own; a manager their own and their direct reports'."""
+    if session_user["role"] == EMPLOYEE:
+        userId = session_user["id"]
+    if userId:
+        ensure_may_access(session_user, userId, NOT_OWN_DATA)
+        return certifications.for_user(userId)
+    return certifications.for_people(visible_user_ids(session_user))
+
+
+@router.post("/certifications", status_code=201)
+def add_certification(
+    body: dict[str, Any] = Depends(json_body), session_user: dict = Depends(require_self_or_elevated_body)
+) -> dict[str, Any]:
+    """Record a certification for the signed-in person, or for a direct report: it waits
+    for a manager to verify it."""
+    return {"success": True, "certification": certifications.add(body.get("userId") or session_user["id"], body)}
+
+
+@router.post("/certifications/{certification_id}/review")
+def review_certification(
+    certification_id: str,
+    body: dict[str, Any] = Depends(json_body),
+    session_user: dict = Depends(require_manager_or_above),
+) -> dict[str, Any]:
+    """A manager's verdict, recorded under the signed-in reviewer, on a certification of
+    someone they may act on - never their own."""
+    ensure_may_access(session_user, certifications.get(certification_id)["userId"])
+    reviewed = certifications.review(certification_id, session_user, body.get("status"), body.get("comment"))
+    return {"success": True, "certification": reviewed}
 
 
 # --------------------------------------------------------------------------- #

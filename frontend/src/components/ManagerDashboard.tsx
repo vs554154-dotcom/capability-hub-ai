@@ -9,6 +9,7 @@ import { SignInCodeDialog } from "./SignInCodes";
 import { OverrideAsk, OverrideDialog } from "./OverrideDialog";
 import { Verification, VerificationNote } from "./VerificationNote";
 import { WaitingOnYou } from "./WaitingOnYou";
+import { CertificationQueue } from "./Certifications";
 import { AiProgress, usePickUp } from "./AiProgress";
 import { AiJob, fetchInBackground } from "../lib/background";
 
@@ -613,6 +614,9 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
 
       {/* Resource Learning Progress & Flexible Track Assigner */}
       <ResourceLearningTracker onAssigned={onRefreshTeam} />
+
+      {/* Certifications the team recorded, to verify with the issuer */}
+      <CertificationQueue managerId={currentUser.id} />
 
       {/* Validation Queue & Manager Coach Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

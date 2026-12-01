@@ -1,6 +1,6 @@
 # CyBridge demo script
 
-About 16 minutes, one story: from a client's demand to a person who is ready.
+About 17 minutes, one story: from a client's demand to a person who is ready.
 
 This is the printed version of the **Script** tab in the app's Demo panel
 (`frontend/src/components/demoScript.ts`). A test keeps the two in step.
@@ -25,9 +25,10 @@ To change person at any time: **Demo** → **People** → **Switch**.
 As **David Vance (leader)**
 
 - You land on Readiness. Point at Enterprise Readiness Index, then at Deployment pipeline.
+- Scroll to Certifications: certification health, and who has one expiring within 90 days.
 - Scroll to Capability supply against open demand.
 
-> Say: “Every number comes from a stored record. What we do not measure yet is marked as not measured.”
+> Say: “Every number comes from a stored record. A certification counts only once a manager has verified it, and only until it expires.”
 
 ### 2. From a job description to the right people (about 4 min)
 
@@ -61,11 +62,12 @@ As **Ajay Agarwal (employee)**
 
 > Say: “Finishing a course is not enough. A manager must see real work.”
 
-### 5. The manager decides (about 2 min)
+### 5. The manager decides (about 3 min)
 
 As **Olivia Grant (manager)**
 
 - On Team board, scroll to Pending Workplace Evidence Verification Queue. Write a comment and press Approve Evidence.
+- Just above it, in Certifications to verify, write what you checked with the issuer and press Verify.
 - In the table above it, find Ritu Chatterjee. Press Post-Training GROW Assessment, then Clear for Deployment, then Close Brief.
 
 > Say: “The manager sees readiness at handoff against readiness now, and signs it off.”
