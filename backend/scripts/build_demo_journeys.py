@@ -38,8 +38,8 @@ sys.path.insert(0, str(ROOT))
 
 from backend.app.database import query_all, query_one  # noqa: E402
 from backend.app.repositories import (  # noqa: E402
-    agent_runs, assessments, case_steps, demands, evidence, learning as plans, reminders, skillgap as stored,
-    user_skills, users,
+    agent_runs, assessments, case_steps, client_decisions, demands, evidence, learning as plans, reminders,
+    skillgap as stored, user_skills, users,
 )
 from backend.app.services import capability, journey, learning, orchestrator, questions, skillgap, talent  # noqa: E402
 
@@ -99,7 +99,7 @@ def stable_id(prefix: str) -> str:
     return f"{prefix}j{counter[prefix.split('_')[0]]:03d}"
 
 
-for module in (agent_runs, assessments, demands, evidence, plans, reminders, stored, user_skills):
+for module in (agent_runs, assessments, client_decisions, demands, evidence, plans, reminders, stored, user_skills):
     if hasattr(module, "now_iso"):
         module.now_iso = stamp
     if hasattr(module, "now_date"):
@@ -226,6 +226,32 @@ def travel(person: dict[str, Any], demand: dict[str, Any], stage: str, ago: int)
         orchestrator.sign_off(manager, check["id"], stage)
 
 
+# Some cleared people go on: the client has their resume and decides. Most start on the
+# project; one is not selected. A generator of its own, so the journeys above stay as they were.
+DECIDED = {"started": 5, "not_selected": 1}
+NOT_CHOSEN = "The client chose another candidate with more hands-on time on their main platform."
+fate = random.Random(20261202)
+
+
+def decide(chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> list[tuple[dict[str, Any], dict[str, Any], str]]:
+    """Make the client resume for some cleared people, then record the client's decision."""
+    ready = [i for i, (p, _, s) in enumerate(chosen) if s == "cleared" and p["managerId"] != SHOWCASE_MANAGER]
+    outcomes = [o for o, n in DECIDED.items() for _ in range(n)]
+    if len(ready) <= len(outcomes):
+        sys.exit(f"build_demo_journeys: {len(ready)} cleared people, not enough to leave one cleared besides {DECIDED}")
+    for i, outcome in zip(ready, outcomes):
+        person, demand, _ = chosen[i]
+        manager = users.get_user_by_id(person["managerId"])
+        set_day(4, 11)
+        orchestrator.client_resume(manager, person, demand["id"])
+        set_day(fate.randint(1, 3), 10)
+        body = ({"outcome": "started", "startedOn": Clock.moment.date().isoformat()} if outcome == "started"
+                else {"outcome": "not_selected", "note": NOT_CHOSEN})
+        orchestrator.record_decision(manager, person["id"], demand["id"], body)
+        chosen[i] = (person, demand, outcome)
+    return chosen
+
+
 # --------------------------------------------------------------------------- #
 # Who travels
 # --------------------------------------------------------------------------- #
@@ -301,7 +327,7 @@ def export(chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> dict[str
     tables = {
         "skill_baselines": "userId", "skillgap_assessments": "userId", "post_assessments": "employeeId",
         "reminders": "userId", "learning_plans": "userId", "user_skills": "userId", "evidences": "userId",
-        "agent_runs": "userId", "case_steps": "userId",
+        "agent_runs": "userId", "case_steps": "userId", "client_decisions": "userId",
     }
     seeded = {r["id"] for r in json.loads((ROOT / "backend/seed/demo_seed.json").read_text(encoding="utf-8"))["evidences"]}
     people = {}
@@ -334,6 +360,7 @@ def main() -> int:
     for person, demand, stage in chosen:
         low, high = STAGES[stage][1]
         travel(person, demand, stage, rng.randint(low, high))
+    chosen = decide(chosen)
 
     cast = [{"userId": uid, "label": label, "note": note} for (uid, label), note in zip(STAFF, (
         "Opens Readiness: the index, the pipeline and supply against demand.",

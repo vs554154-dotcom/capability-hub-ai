@@ -108,6 +108,8 @@ const NUMBERS: { name: string; means: string }[] = [
   { name: "Capability Readiness Score", means: "How close current levels are to what the target role requires, plus up to 15 points for approved evidence." },
   { name: "Match score", means: "How well a person fits a demand: 45% technical, 20% domain, 15% experience, 20% readiness. Skills almost everyone in IT has, such as Git or SQL, count half as much as specialist ones." },
   { name: "Enterprise Readiness Index", means: "Eight weighted components. One with no stored data yet (an interview assessment nobody has finished, say) is shown as not measured and left out, never estimated." },
+  { name: "Time to readiness", means: "Calendar days from a person's handoff to a client project to the manager's sign-off as cleared. Shown per case, and as the median over the cases that got there." },
+  { name: "Time to deployment", means: "Calendar days from the handoff to the day the person started on the client's project, as the manager recorded the client's decision. A case the client did not select has none." },
   { name: "Certification health", means: "Of the certifications a manager has verified, the share that has not expired. One waiting for a manager, or turned down, counts for nothing; one expiring within 90 days is flagged for renewal." },
 ];
 

@@ -186,7 +186,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2095_1_5nlb9",
+      "id": "plan_E2095_1_1ge13",
       "userId": "E2095",
       "weekNumber": 1,
       "title": "Study: Prompt Engineering",
@@ -210,7 +210,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_2_qbdss",
+      "id": "plan_E2095_2_zw37j",
       "userId": "E2095",
       "weekNumber": 2,
       "title": "Use Prompt Engineering in real work",
@@ -234,7 +234,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_3_c2udw",
+      "id": "plan_E2095_3_sfqx4",
       "userId": "E2095",
       "weekNumber": 3,
       "title": "Study: Retrieval-Augmented Generation",
@@ -258,7 +258,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_4_2ax0t",
+      "id": "plan_E2095_4_e6kom",
       "userId": "E2095",
       "weekNumber": 4,
       "title": "Use Retrieval-Augmented Generation in real work",
@@ -282,7 +282,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_5_129ix",
+      "id": "plan_E2095_5_k13bo",
       "userId": "E2095",
       "weekNumber": 5,
       "title": "Study: LangChain",
@@ -306,7 +306,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_6_fort7",
+      "id": "plan_E2095_6_8euzy",
       "userId": "E2095",
       "weekNumber": 6,
       "title": "Use LangChain in real work",
@@ -330,7 +330,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_7_eiusk",
+      "id": "plan_E2095_7_a0c7a",
       "userId": "E2095",
       "weekNumber": 7,
       "title": "Study: Vector Databases",
@@ -354,7 +354,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_8_kngoj",
+      "id": "plan_E2095_8_bc93k",
       "userId": "E2095",
       "weekNumber": 8,
       "title": "Use Vector Databases in real work",
@@ -378,7 +378,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_9_ilo3k",
+      "id": "plan_E2095_9_sc9oj",
       "userId": "E2095",
       "weekNumber": 9,
       "title": "Study: FastAPI",
@@ -402,7 +402,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2095_10_ppem6",
+      "id": "plan_E2095_10_av33g",
       "userId": "E2095",
       "weekNumber": 10,
       "title": "Use FastAPI in real work",
@@ -816,7 +816,8 @@
       "finishedAt": "@-5dT16:28:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2099": {
@@ -932,7 +933,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2099_1_0znsh",
+      "id": "plan_E2099_1_hzcc0",
       "userId": "E2099",
       "weekNumber": 1,
       "title": "Study: Machine Learning",
@@ -956,7 +957,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2099_2_8356p",
+      "id": "plan_E2099_2_gsd5v",
       "userId": "E2099",
       "weekNumber": 2,
       "title": "Use Machine Learning in real work",
@@ -980,7 +981,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2099_3_iy7on",
+      "id": "plan_E2099_3_8kzx4",
       "userId": "E2099",
       "weekNumber": 3,
       "title": "Study: Docker",
@@ -1004,7 +1005,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2099_4_ndta7",
+      "id": "plan_E2099_4_61sq0",
       "userId": "E2099",
       "weekNumber": 4,
       "title": "Use Docker in real work",
@@ -1028,7 +1029,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2099_5_j9uqd",
+      "id": "plan_E2099_5_f370w",
       "userId": "E2099",
       "weekNumber": 5,
       "title": "Study: TensorFlow",
@@ -1052,7 +1053,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2099_6_z18mr",
+      "id": "plan_E2099_6_s9dqd",
       "userId": "E2099",
       "weekNumber": 6,
       "title": "Use TensorFlow in real work",
@@ -1373,7 +1374,8 @@
       "finishedAt": "@-16dT14:58:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2096": {
@@ -1496,7 +1498,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2096_1_8k33l",
+      "id": "plan_E2096_1_crn4u",
       "userId": "E2096",
       "weekNumber": 1,
       "title": "Study: LangChain",
@@ -1520,7 +1522,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_2_dl6mf",
+      "id": "plan_E2096_2_797i9",
       "userId": "E2096",
       "weekNumber": 2,
       "title": "Use LangChain in real work",
@@ -1544,7 +1546,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_3_pk30n",
+      "id": "plan_E2096_3_hivy8",
       "userId": "E2096",
       "weekNumber": 3,
       "title": "Study: Prompt Engineering",
@@ -1568,7 +1570,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_4_j3f6t",
+      "id": "plan_E2096_4_xxqkm",
       "userId": "E2096",
       "weekNumber": 4,
       "title": "Use Prompt Engineering in real work",
@@ -1592,7 +1594,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_5_hjhx0",
+      "id": "plan_E2096_5_1vm1c",
       "userId": "E2096",
       "weekNumber": 5,
       "title": "Study: FastAPI",
@@ -1616,7 +1618,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_6_32x26",
+      "id": "plan_E2096_6_rfs89",
       "userId": "E2096",
       "weekNumber": 6,
       "title": "Use FastAPI in real work",
@@ -1640,7 +1642,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_7_n61ir",
+      "id": "plan_E2096_7_w15qz",
       "userId": "E2096",
       "weekNumber": 7,
       "title": "Study: Large Language Models",
@@ -1664,7 +1666,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_8_5cgk9",
+      "id": "plan_E2096_8_4etff",
       "userId": "E2096",
       "weekNumber": 8,
       "title": "Use Large Language Models in real work",
@@ -1688,7 +1690,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_9_22lrd",
+      "id": "plan_E2096_9_17nzz",
       "userId": "E2096",
       "weekNumber": 9,
       "title": "Study: Retrieval-Augmented Generation",
@@ -1712,7 +1714,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2096_10_jbyqk",
+      "id": "plan_E2096_10_45tym",
       "userId": "E2096",
       "weekNumber": 10,
       "title": "Use Retrieval-Augmented Generation in real work",
@@ -2027,7 +2029,8 @@
       "finishedAt": "@-9dT14:44:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2102": {
@@ -2317,11 +2320,12 @@
       "finishedAt": "@-1dT09:40:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2132": {
-   "stage": "cleared",
+   "stage": "started",
    "demandId": "OPP-2024",
    "rows": {
     "skill_baselines": [
@@ -2448,7 +2452,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2132_1_yosmn",
+      "id": "plan_E2132_1_vsmaf",
       "userId": "E2132",
       "weekNumber": 1,
       "title": "Study: REST APIs",
@@ -2472,7 +2476,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2132_2_lyg0f",
+      "id": "plan_E2132_2_7rusa",
       "userId": "E2132",
       "weekNumber": 2,
       "title": "Use REST APIs in real work",
@@ -2812,6 +2816,50 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "reviewNote": null
+     },
+     {
+      "id": "run_j310",
+      "agent": "client_resume",
+      "userId": "E2132",
+      "demandId": "OPP-2024",
+      "triggeredBy": "mgr_111",
+      "status": "succeeded",
+      "startedAt": "@-4dT11:30:00.000Z",
+      "finishedAt": "@-4dT11:30:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"characters\": 494}",
+      "message": null,
+      "verdict": "passed",
+      "checks": "[{\"name\": \"Skill levels are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Only verified skills are named\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Experience and dates are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Certifications are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"It claims no work for the client\", \"result\": \"pass\", \"detail\": \"\"}]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
+     },
+     {
+      "id": "run_j311",
+      "agent": "client_decision",
+      "userId": "E2132",
+      "demandId": "OPP-2024",
+      "triggeredBy": "mgr_111",
+      "status": "succeeded",
+      "startedAt": "@-1dT10:50:00.000Z",
+      "finishedAt": "@-1dT10:50:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"outcome\": \"started\", \"timeToDeploymentDays\": 26}",
+      "message": null,
+      "verdict": null,
+      "checks": "[]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
      }
     ],
     "case_steps": [
@@ -2848,11 +2896,23 @@
       "finishedAt": "@-5dT16:30:00.000Z",
       "message": null
      }
+    ],
+    "client_decisions": [
+     {
+      "id": "dec_j001",
+      "userId": "E2132",
+      "demandId": "OPP-2024",
+      "outcome": "started",
+      "startedOn": "@-1d",
+      "note": null,
+      "recordedBy": "mgr_111",
+      "recordedAt": "@-1dT10:50:00.000Z"
+     }
     ]
    }
   },
   "E2005": {
-   "stage": "cleared",
+   "stage": "started",
    "demandId": "OPP-2026",
    "rows": {
     "skill_baselines": [
@@ -2993,7 +3053,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2005_1_felm1",
+      "id": "plan_E2005_1_mnrxs",
       "userId": "E2005",
       "weekNumber": 1,
       "title": "Study: HTML & CSS",
@@ -3017,7 +3077,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2005_2_cmn8i",
+      "id": "plan_E2005_2_8upan",
       "userId": "E2005",
       "weekNumber": 2,
       "title": "Use HTML & CSS in real work",
@@ -3041,7 +3101,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2005_3_9lwvr",
+      "id": "plan_E2005_3_5w211",
       "userId": "E2005",
       "weekNumber": 3,
       "title": "Study: Express.js",
@@ -3065,7 +3125,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2005_4_bv4rh",
+      "id": "plan_E2005_4_90y0k",
       "userId": "E2005",
       "weekNumber": 4,
       "title": "Use Express.js in real work",
@@ -3435,6 +3495,50 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "reviewNote": null
+     },
+     {
+      "id": "run_j312",
+      "agent": "client_resume",
+      "userId": "E2005",
+      "demandId": "OPP-2026",
+      "triggeredBy": "mgr_102",
+      "status": "succeeded",
+      "startedAt": "@-4dT11:45:00.000Z",
+      "finishedAt": "@-4dT11:45:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"characters\": 637}",
+      "message": null,
+      "verdict": "passed",
+      "checks": "[{\"name\": \"Skill levels are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Only verified skills are named\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Experience and dates are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Certifications are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"It claims no work for the client\", \"result\": \"pass\", \"detail\": \"\"}]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
+     },
+     {
+      "id": "run_j313",
+      "agent": "client_decision",
+      "userId": "E2005",
+      "demandId": "OPP-2026",
+      "triggeredBy": "mgr_102",
+      "status": "succeeded",
+      "startedAt": "@-3dT10:08:00.000Z",
+      "finishedAt": "@-3dT10:08:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"outcome\": \"started\", \"timeToDeploymentDays\": 27}",
+      "message": null,
+      "verdict": null,
+      "checks": "[]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
      }
     ],
     "case_steps": [
@@ -3471,11 +3575,23 @@
       "finishedAt": "@-5dT16:08:00.000Z",
       "message": null
      }
+    ],
+    "client_decisions": [
+     {
+      "id": "dec_j002",
+      "userId": "E2005",
+      "demandId": "OPP-2026",
+      "outcome": "started",
+      "startedOn": "@-3d",
+      "note": null,
+      "recordedBy": "mgr_102",
+      "recordedAt": "@-3dT10:08:00.000Z"
+     }
     ]
    }
   },
   "E2104": {
-   "stage": "cleared",
+   "stage": "started",
    "demandId": "OPP-2008",
    "rows": {
     "skill_baselines": [
@@ -3609,7 +3725,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2104_1_l88z0",
+      "id": "plan_E2104_1_qluni",
       "userId": "E2104",
       "weekNumber": 1,
       "title": "Study: REST APIs",
@@ -3633,7 +3749,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2104_2_jw5vw",
+      "id": "plan_E2104_2_j9l4j",
       "userId": "E2104",
       "weekNumber": 2,
       "title": "Use REST APIs in real work",
@@ -3657,7 +3773,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2104_3_na6g2",
+      "id": "plan_E2104_3_vjr64",
       "userId": "E2104",
       "weekNumber": 3,
       "title": "Study: JavaScript",
@@ -3681,7 +3797,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2104_4_of5di",
+      "id": "plan_E2104_4_d8895",
       "userId": "E2104",
       "weekNumber": 4,
       "title": "Use JavaScript in real work",
@@ -4043,6 +4159,50 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "reviewNote": null
+     },
+     {
+      "id": "run_j314",
+      "agent": "client_resume",
+      "userId": "E2104",
+      "demandId": "OPP-2008",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-4dT11:05:00.000Z",
+      "finishedAt": "@-4dT11:05:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"characters\": 652}",
+      "message": null,
+      "verdict": "passed",
+      "checks": "[{\"name\": \"Skill levels are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Only verified skills are named\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Experience and dates are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Certifications are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"It claims no work for the client\", \"result\": \"pass\", \"detail\": \"\"}]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
+     },
+     {
+      "id": "run_j315",
+      "agent": "client_decision",
+      "userId": "E2104",
+      "demandId": "OPP-2008",
+      "triggeredBy": "mgr_109",
+      "status": "succeeded",
+      "startedAt": "@-2dT10:13:00.000Z",
+      "finishedAt": "@-2dT10:13:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"outcome\": \"started\", \"timeToDeploymentDays\": 28}",
+      "message": null,
+      "verdict": null,
+      "checks": "[]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
      }
     ],
     "case_steps": [
@@ -4079,11 +4239,23 @@
       "finishedAt": "@-5dT16:00:00.000Z",
       "message": null
      }
+    ],
+    "client_decisions": [
+     {
+      "id": "dec_j003",
+      "userId": "E2104",
+      "demandId": "OPP-2008",
+      "outcome": "started",
+      "startedOn": "@-2d",
+      "note": null,
+      "recordedBy": "mgr_109",
+      "recordedAt": "@-2dT10:13:00.000Z"
+     }
     ]
    }
   },
   "E2001": {
-   "stage": "cleared",
+   "stage": "started",
    "demandId": "OPP-2017",
    "rows": {
     "skill_baselines": [
@@ -4224,7 +4396,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2001_1_7g6vl",
+      "id": "plan_E2001_1_rwab6",
       "userId": "E2001",
       "weekNumber": 1,
       "title": "Study: Azure",
@@ -4248,7 +4420,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2001_2_49uwv",
+      "id": "plan_E2001_2_nhddf",
       "userId": "E2001",
       "weekNumber": 2,
       "title": "Use Azure in real work",
@@ -4272,7 +4444,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2001_3_lcnoy",
+      "id": "plan_E2001_3_g6t6x",
       "userId": "E2001",
       "weekNumber": 3,
       "title": "Study: Angular",
@@ -4296,7 +4468,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2001_4_dicj0",
+      "id": "plan_E2001_4_ekw99",
       "userId": "E2001",
       "weekNumber": 4,
       "title": "Use Angular in real work",
@@ -4320,7 +4492,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2001_5_pmito",
+      "id": "plan_E2001_5_a4v9y",
       "userId": "E2001",
       "weekNumber": 5,
       "title": "Study: REST APIs",
@@ -4344,7 +4516,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2001_6_4z04g",
+      "id": "plan_E2001_6_25lx1",
       "userId": "E2001",
       "weekNumber": 6,
       "title": "Use REST APIs in real work",
@@ -4714,6 +4886,50 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "reviewNote": null
+     },
+     {
+      "id": "run_j316",
+      "agent": "client_resume",
+      "userId": "E2001",
+      "demandId": "OPP-2017",
+      "triggeredBy": "mgr_101",
+      "status": "succeeded",
+      "startedAt": "@-4dT11:15:00.000Z",
+      "finishedAt": "@-4dT11:15:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"characters\": 649}",
+      "message": null,
+      "verdict": "passed",
+      "checks": "[{\"name\": \"Skill levels are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Only verified skills are named\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Experience and dates are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Certifications are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"It claims no work for the client\", \"result\": \"pass\", \"detail\": \"\"}]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
+     },
+     {
+      "id": "run_j317",
+      "agent": "client_decision",
+      "userId": "E2001",
+      "demandId": "OPP-2017",
+      "triggeredBy": "mgr_101",
+      "status": "succeeded",
+      "startedAt": "@-1dT10:55:00.000Z",
+      "finishedAt": "@-1dT10:55:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"outcome\": \"started\", \"timeToDeploymentDays\": 31}",
+      "message": null,
+      "verdict": null,
+      "checks": "[]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
      }
     ],
     "case_steps": [
@@ -4750,11 +4966,23 @@
       "finishedAt": "@-5dT16:32:00.000Z",
       "message": null
      }
+    ],
+    "client_decisions": [
+     {
+      "id": "dec_j004",
+      "userId": "E2001",
+      "demandId": "OPP-2017",
+      "outcome": "started",
+      "startedOn": "@-1d",
+      "note": null,
+      "recordedBy": "mgr_101",
+      "recordedAt": "@-1dT10:55:00.000Z"
+     }
     ]
    }
   },
   "E2047": {
-   "stage": "cleared",
+   "stage": "started",
    "demandId": "OPP-2021",
    "rows": {
     "skill_baselines": [
@@ -4895,7 +5123,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2047_1_o7cvj",
+      "id": "plan_E2047_1_204pp",
       "userId": "E2047",
       "weekNumber": 1,
       "title": "Study: Identity & Access Management",
@@ -4919,7 +5147,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2047_2_bnbk5",
+      "id": "plan_E2047_2_yhzfh",
       "userId": "E2047",
       "weekNumber": 2,
       "title": "Use Identity & Access Management in real work",
@@ -5289,6 +5517,50 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "reviewNote": null
+     },
+     {
+      "id": "run_j318",
+      "agent": "client_resume",
+      "userId": "E2047",
+      "demandId": "OPP-2021",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-4dT11:57:00.000Z",
+      "finishedAt": "@-4dT11:57:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"characters\": 835}",
+      "message": null,
+      "verdict": "passed",
+      "checks": "[{\"name\": \"Skill levels are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Only verified skills are named\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Experience and dates are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Certifications are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"It claims no work for the client\", \"result\": \"pass\", \"detail\": \"\"}]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
+     },
+     {
+      "id": "run_j319",
+      "agent": "client_decision",
+      "userId": "E2047",
+      "demandId": "OPP-2021",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-3dT10:28:00.000Z",
+      "finishedAt": "@-3dT10:28:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"outcome\": \"started\", \"timeToDeploymentDays\": 30}",
+      "message": null,
+      "verdict": null,
+      "checks": "[]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
      }
     ],
     "case_steps": [
@@ -5325,11 +5597,23 @@
       "finishedAt": "@-5dT16:23:00.000Z",
       "message": null
      }
+    ],
+    "client_decisions": [
+     {
+      "id": "dec_j005",
+      "userId": "E2047",
+      "demandId": "OPP-2021",
+      "outcome": "started",
+      "startedOn": "@-3d",
+      "note": null,
+      "recordedBy": "mgr_105",
+      "recordedAt": "@-3dT10:28:00.000Z"
+     }
     ]
    }
   },
   "E2052": {
-   "stage": "cleared",
+   "stage": "not_selected",
    "demandId": "OPP-2010",
    "rows": {
     "skill_baselines": [
@@ -5477,7 +5761,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2052_1_drxzd",
+      "id": "plan_E2052_1_ij85i",
       "userId": "E2052",
       "weekNumber": 1,
       "title": "Study: Git & Version Control",
@@ -5501,7 +5785,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2052_2_9bhj4",
+      "id": "plan_E2052_2_uo8is",
       "userId": "E2052",
       "weekNumber": 2,
       "title": "Use Git & Version Control in real work",
@@ -5525,7 +5809,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2052_3_xyz5l",
+      "id": "plan_E2052_3_awz0e",
       "userId": "E2052",
       "weekNumber": 3,
       "title": "Study: Terraform",
@@ -5549,7 +5833,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2052_4_be8m1",
+      "id": "plan_E2052_4_u2dgw",
       "userId": "E2052",
       "weekNumber": 4,
       "title": "Use Terraform in real work",
@@ -5573,7 +5857,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2052_5_pky2v",
+      "id": "plan_E2052_5_6g24c",
       "userId": "E2052",
       "weekNumber": 5,
       "title": "Study: Shell Scripting",
@@ -5597,7 +5881,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2052_6_0aewc",
+      "id": "plan_E2052_6_07gdk",
       "userId": "E2052",
       "weekNumber": 6,
       "title": "Use Shell Scripting in real work",
@@ -5975,6 +6259,50 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "reviewNote": null
+     },
+     {
+      "id": "run_j320",
+      "agent": "client_resume",
+      "userId": "E2052",
+      "demandId": "OPP-2010",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-4dT11:30:00.000Z",
+      "finishedAt": "@-4dT11:30:00.000Z",
+      "aiCalls": 1,
+      "aiAnswered": 0,
+      "usedFallback": 1,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"characters\": 658}",
+      "message": null,
+      "verdict": "passed",
+      "checks": "[{\"name\": \"Skill levels are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Only verified skills are named\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Experience and dates are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"Certifications are the recorded ones\", \"result\": \"pass\", \"detail\": \"\"}, {\"name\": \"It claims no work for the client\", \"result\": \"pass\", \"detail\": \"\"}]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
+     },
+     {
+      "id": "run_j321",
+      "agent": "client_decision",
+      "userId": "E2052",
+      "demandId": "OPP-2010",
+      "triggeredBy": "mgr_105",
+      "status": "succeeded",
+      "startedAt": "@-1dT10:32:00.000Z",
+      "finishedAt": "@-1dT10:32:00.000Z",
+      "aiCalls": 0,
+      "aiAnswered": 0,
+      "usedFallback": 0,
+      "overrideReason": null,
+      "input": "{}",
+      "output": "{\"outcome\": \"not_selected\", \"timeToDeploymentDays\": null}",
+      "message": null,
+      "verdict": null,
+      "checks": "[]",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "reviewNote": null
      }
     ],
     "case_steps": [
@@ -6010,6 +6338,18 @@
       "startedAt": "@-5dT16:03:00.000Z",
       "finishedAt": "@-5dT16:03:00.000Z",
       "message": null
+     }
+    ],
+    "client_decisions": [
+     {
+      "id": "dec_j006",
+      "userId": "E2052",
+      "demandId": "OPP-2010",
+      "outcome": "not_selected",
+      "startedOn": null,
+      "note": "The client chose another candidate with more hands-on time on their main platform.",
+      "recordedBy": "mgr_105",
+      "recordedAt": "@-1dT10:32:00.000Z"
      }
     ]
    }
@@ -6149,7 +6489,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2113_1_oybw5",
+      "id": "plan_E2113_1_11crp",
       "userId": "E2113",
       "weekNumber": 1,
       "title": "Study: AWS",
@@ -6173,7 +6513,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2113_2_0s9do",
+      "id": "plan_E2113_2_ztaot",
       "userId": "E2113",
       "weekNumber": 2,
       "title": "Use AWS in real work",
@@ -6571,7 +6911,8 @@
       "finishedAt": "@-5dT16:36:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2080": {
@@ -6709,7 +7050,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2080_1_64nyv",
+      "id": "plan_E2080_1_tc8b7",
       "userId": "E2080",
       "weekNumber": 1,
       "title": "Study: Stakeholder Management",
@@ -6733,7 +7074,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2080_2_x2q9d",
+      "id": "plan_E2080_2_c9a89",
       "userId": "E2080",
       "weekNumber": 2,
       "title": "Use Stakeholder Management in real work",
@@ -6757,7 +7098,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2080_3_8enyo",
+      "id": "plan_E2080_3_4r9of",
       "userId": "E2080",
       "weekNumber": 3,
       "title": "Study: Data Modeling",
@@ -6781,7 +7122,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2080_4_wyhso",
+      "id": "plan_E2080_4_jihgv",
       "userId": "E2080",
       "weekNumber": 4,
       "title": "Use Data Modeling in real work",
@@ -7179,7 +7520,8 @@
       "finishedAt": "@-4dT16:21:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2062": {
@@ -7317,7 +7659,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2062_1_vjhfx",
+      "id": "plan_E2062_1_c0853",
       "userId": "E2062",
       "weekNumber": 1,
       "title": "Study: Endpoint Security",
@@ -7341,7 +7683,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2062_2_8pqso",
+      "id": "plan_E2062_2_12mfk",
       "userId": "E2062",
       "weekNumber": 2,
       "title": "Use Endpoint Security in real work",
@@ -7365,7 +7707,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2062_3_fsaq6",
+      "id": "plan_E2062_3_3i28a",
       "userId": "E2062",
       "weekNumber": 3,
       "title": "Study: Network Security",
@@ -7389,7 +7731,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2062_4_5oiaq",
+      "id": "plan_E2062_4_67m13",
       "userId": "E2062",
       "weekNumber": 4,
       "title": "Use Network Security in real work",
@@ -7787,7 +8129,8 @@
       "finishedAt": "@-4dT16:34:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2118": {
@@ -7908,7 +8251,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2118_1_xv4zq",
+      "id": "plan_E2118_1_h35ka",
       "userId": "E2118",
       "weekNumber": 1,
       "title": "Study: SQL",
@@ -7932,7 +8275,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2118_2_vtgkd",
+      "id": "plan_E2118_2_ci9po",
       "userId": "E2118",
       "weekNumber": 2,
       "title": "Use SQL in real work",
@@ -7956,7 +8299,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2118_3_to7hx",
+      "id": "plan_E2118_3_cqfzg",
       "userId": "E2118",
       "weekNumber": 3,
       "title": "Study: SAP Fiori",
@@ -7980,7 +8323,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2118_4_47ajq",
+      "id": "plan_E2118_4_lc1yu",
       "userId": "E2118",
       "weekNumber": 4,
       "title": "Use SAP Fiori in real work",
@@ -8004,7 +8347,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2118_5_cd547",
+      "id": "plan_E2118_5_fsjjf",
       "userId": "E2118",
       "weekNumber": 5,
       "title": "Study: Agile",
@@ -8028,7 +8371,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2118_6_bbkug",
+      "id": "plan_E2118_6_9zqt5",
       "userId": "E2118",
       "weekNumber": 6,
       "title": "Use Agile in real work",
@@ -8349,7 +8692,8 @@
       "finishedAt": "@-24dT14:13:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2159": {
@@ -8477,7 +8821,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2159_1_tf8jy",
+      "id": "plan_E2159_1_v9ynk",
       "userId": "E2159",
       "weekNumber": 1,
       "title": "Study: Linux Administration",
@@ -8501,7 +8845,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2159_2_mwamx",
+      "id": "plan_E2159_2_rdbr6",
       "userId": "E2159",
       "weekNumber": 2,
       "title": "Use Linux Administration in real work",
@@ -8844,7 +9188,8 @@
       "finishedAt": "@-20dT14:43:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2035": {
@@ -8965,7 +9310,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2035_1_wrtet",
+      "id": "plan_E2035_1_j41lj",
       "userId": "E2035",
       "weekNumber": 1,
       "title": "Study: IoT Development",
@@ -8989,7 +9334,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2035_2_8dqo5",
+      "id": "plan_E2035_2_9lan6",
       "userId": "E2035",
       "weekNumber": 2,
       "title": "Use IoT Development in real work",
@@ -9324,7 +9669,8 @@
       "finishedAt": "@-18dT14:45:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2299": {
@@ -9440,7 +9786,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2299_1_da0xr",
+      "id": "plan_E2299_1_tzg47",
       "userId": "E2299",
       "weekNumber": 1,
       "title": "Study: Informatica",
@@ -9464,7 +9810,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2299_2_wxlze",
+      "id": "plan_E2299_2_n425v",
       "userId": "E2299",
       "weekNumber": 2,
       "title": "Use Informatica in real work",
@@ -9488,7 +9834,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2299_3_c4oa6",
+      "id": "plan_E2299_3_0363q",
       "userId": "E2299",
       "weekNumber": 3,
       "title": "Study: Data Governance",
@@ -9512,7 +9858,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2299_4_zg6tl",
+      "id": "plan_E2299_4_9kt1u",
       "userId": "E2299",
       "weekNumber": 4,
       "title": "Use Data Governance in real work",
@@ -9819,7 +10165,8 @@
       "finishedAt": "@-17dT14:00:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2124": {
@@ -9971,7 +10318,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2124_1_p9oj3",
+      "id": "plan_E2124_1_vkxvi",
       "userId": "E2124",
       "weekNumber": 1,
       "title": "Study: Agile",
@@ -9995,7 +10342,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2124_2_btsgc",
+      "id": "plan_E2124_2_zwrf4",
       "userId": "E2124",
       "weekNumber": 2,
       "title": "Use Agile in real work",
@@ -10019,7 +10366,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2124_3_yd3qz",
+      "id": "plan_E2124_3_odprp",
       "userId": "E2124",
       "weekNumber": 3,
       "title": "Study: Jira",
@@ -10043,7 +10390,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2124_4_8mal4",
+      "id": "plan_E2124_4_wcjgn",
       "userId": "E2124",
       "weekNumber": 4,
       "title": "Use Jira in real work",
@@ -10067,7 +10414,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2124_5_mbx3y",
+      "id": "plan_E2124_5_rn8mp",
       "userId": "E2124",
       "weekNumber": 5,
       "title": "Study: Project Management",
@@ -10091,7 +10438,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2124_6_7epl4",
+      "id": "plan_E2124_6_zx0li",
       "userId": "E2124",
       "weekNumber": 6,
       "title": "Use Project Management in real work",
@@ -10115,7 +10462,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2124_7_rain2",
+      "id": "plan_E2124_7_oedhe",
       "userId": "E2124",
       "weekNumber": 7,
       "title": "Study: Change Management",
@@ -10139,7 +10486,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2124_8_pw6e4",
+      "id": "plan_E2124_8_yaoc7",
       "userId": "E2124",
       "weekNumber": 8,
       "title": "Use Change Management in real work",
@@ -10559,7 +10906,8 @@
       "finishedAt": "@-5dT18:08:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2295": {
@@ -10697,7 +11045,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2295_1_41zdq",
+      "id": "plan_E2295_1_s9az2",
       "userId": "E2295",
       "weekNumber": 1,
       "title": "Study: Apache Airflow",
@@ -10721,7 +11069,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2295_2_8dohf",
+      "id": "plan_E2295_2_jzx2q",
       "userId": "E2295",
       "weekNumber": 2,
       "title": "Use Apache Airflow in real work",
@@ -11097,7 +11445,8 @@
       "finishedAt": "@-5dT18:26:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2007": {
@@ -11220,7 +11569,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2007_1_saev4",
+      "id": "plan_E2007_1_7hu17",
       "userId": "E2007",
       "weekNumber": 1,
       "title": "Study: Docker",
@@ -11244,7 +11593,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2007_2_7yebx",
+      "id": "plan_E2007_2_eogs6",
       "userId": "E2007",
       "weekNumber": 2,
       "title": "Use Docker in real work",
@@ -11573,7 +11922,8 @@
       "finishedAt": "@-18dT14:05:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2137": {
@@ -11696,7 +12046,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2137_1_9xid8",
+      "id": "plan_E2137_1_9jr8f",
       "userId": "E2137",
       "weekNumber": 1,
       "title": "Study: Cucumber & BDD",
@@ -11720,7 +12070,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2137_2_fle1l",
+      "id": "plan_E2137_2_urd98",
       "userId": "E2137",
       "weekNumber": 2,
       "title": "Use Cucumber & BDD in real work",
@@ -11744,7 +12094,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2137_3_2wo37",
+      "id": "plan_E2137_3_vjode",
       "userId": "E2137",
       "weekNumber": 3,
       "title": "Study: CI/CD Test Automation Pipelines",
@@ -11768,7 +12118,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2137_4_g72y8",
+      "id": "plan_E2137_4_70jdh",
       "userId": "E2137",
       "weekNumber": 4,
       "title": "Use CI/CD Test Automation Pipelines in real work",
@@ -12083,7 +12433,8 @@
       "finishedAt": "@-14dT14:20:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2319": {
@@ -12213,7 +12564,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2319_1_9ylp2",
+      "id": "plan_E2319_1_9gekx",
       "userId": "E2319",
       "weekNumber": 1,
       "title": "Study: Stakeholder Management",
@@ -12237,7 +12588,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2319_2_5u2ap",
+      "id": "plan_E2319_2_2ntqs",
       "userId": "E2319",
       "weekNumber": 2,
       "title": "Use Stakeholder Management in real work",
@@ -12545,7 +12896,8 @@
       "finishedAt": "@-10dT14:59:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2151": {
@@ -12661,7 +13013,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2151_1_x1trh",
+      "id": "plan_E2151_1_3m1gs",
       "userId": "E2151",
       "weekNumber": 1,
       "title": "Study: API Management",
@@ -12685,7 +13037,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2151_2_18ann",
+      "id": "plan_E2151_2_zt967",
       "userId": "E2151",
       "weekNumber": 2,
       "title": "Use API Management in real work",
@@ -12977,7 +13329,8 @@
       "finishedAt": "@-16dT14:51:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2174": {
@@ -13114,7 +13467,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2174_1_oze80",
+      "id": "plan_E2174_1_evz90",
       "userId": "E2174",
       "weekNumber": 1,
       "title": "Study: JavaScript",
@@ -13138,7 +13491,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2174_2_ks84q",
+      "id": "plan_E2174_2_mgk1h",
       "userId": "E2174",
       "weekNumber": 2,
       "title": "Use JavaScript in real work",
@@ -13454,7 +13807,8 @@
       "finishedAt": "@-14dT14:05:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2206": {
@@ -13591,7 +13945,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2206_1_t21tb",
+      "id": "plan_E2206_1_awgnx",
       "userId": "E2206",
       "weekNumber": 1,
       "title": "Study: Apache Kafka",
@@ -13615,7 +13969,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2206_2_rp18s",
+      "id": "plan_E2206_2_7wjop",
       "userId": "E2206",
       "weekNumber": 2,
       "title": "Use Apache Kafka in real work",
@@ -13931,7 +14285,8 @@
       "finishedAt": "@-10dT14:12:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2011": {
@@ -14054,7 +14409,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2011_1_slyyu",
+      "id": "plan_E2011_1_wbmmw",
       "userId": "E2011",
       "weekNumber": 1,
       "title": "Study: Kubernetes",
@@ -14078,7 +14433,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2011_2_r2sfh",
+      "id": "plan_E2011_2_v2391",
       "userId": "E2011",
       "weekNumber": 2,
       "title": "Use Kubernetes in real work",
@@ -14102,7 +14457,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2011_3_rymih",
+      "id": "plan_E2011_3_8ci50",
       "userId": "E2011",
       "weekNumber": 3,
       "title": "Study: Apache Kafka",
@@ -14126,7 +14481,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2011_4_94jn5",
+      "id": "plan_E2011_4_5sg41",
       "userId": "E2011",
       "weekNumber": 4,
       "title": "Use Apache Kafka in real work",
@@ -14426,7 +14781,8 @@
       "finishedAt": "@-9dT14:51:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2287": {
@@ -14549,7 +14905,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2287_1_ov7ia",
+      "id": "plan_E2287_1_5g9o0",
       "userId": "E2287",
       "weekNumber": 1,
       "title": "Study: Platform Engineering",
@@ -14573,7 +14929,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2287_2_w9yhh",
+      "id": "plan_E2287_2_f8sx7",
       "userId": "E2287",
       "weekNumber": 2,
       "title": "Use Platform Engineering in real work",
@@ -14597,7 +14953,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2287_3_la7uh",
+      "id": "plan_E2287_3_kkfav",
       "userId": "E2287",
       "weekNumber": 3,
       "title": "Study: Docker",
@@ -14621,7 +14977,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2287_4_2quqa",
+      "id": "plan_E2287_4_6rbnm",
       "userId": "E2287",
       "weekNumber": 4,
       "title": "Use Docker in real work",
@@ -14645,7 +15001,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2287_5_srv9i",
+      "id": "plan_E2287_5_mxnp8",
       "userId": "E2287",
       "weekNumber": 5,
       "title": "Study: Argo CD",
@@ -14669,7 +15025,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2287_6_ko1be",
+      "id": "plan_E2287_6_cfs1j",
       "userId": "E2287",
       "weekNumber": 6,
       "title": "Use Argo CD in real work",
@@ -14969,7 +15325,8 @@
       "finishedAt": "@-13dT09:24:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2065": {
@@ -15085,7 +15442,7 @@
     ],
     "learning_plans": [
      {
-      "id": "plan_E2065_1_3vjxk",
+      "id": "plan_E2065_1_4alqv",
       "userId": "E2065",
       "weekNumber": 1,
       "title": "Study: Linux Administration",
@@ -15109,7 +15466,7 @@
       "purpose": "project_hiring"
      },
      {
-      "id": "plan_E2065_2_fzwks",
+      "id": "plan_E2065_2_9rtvg",
       "userId": "E2065",
       "weekNumber": 2,
       "title": "Use Linux Administration in real work",
@@ -15401,7 +15758,8 @@
       "finishedAt": "@-11dT14:14:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2302": {
@@ -15803,7 +16161,8 @@
       "finishedAt": "@-6dT14:18:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2122": {
@@ -16190,7 +16549,8 @@
       "finishedAt": "@-7dT14:01:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2189": {
@@ -16622,7 +16982,8 @@
       "finishedAt": "@-3dT14:33:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2169": {
@@ -17009,7 +17370,8 @@
       "finishedAt": "@-5dT14:43:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2269": {
@@ -17450,7 +17812,8 @@
       "finishedAt": "@-4dT14:35:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2027": {
@@ -17861,7 +18224,8 @@
       "finishedAt": "@-7dT14:41:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2180": {
@@ -18223,7 +18587,8 @@
       "finishedAt": "@-3dT14:15:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2289": {
@@ -18492,7 +18857,8 @@
       "finishedAt": "@-3dT09:17:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2376": {
@@ -18722,7 +19088,8 @@
       "finishedAt": "@-4dT09:31:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2170": {
@@ -19030,7 +19397,8 @@
       "finishedAt": "@-2dT09:52:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2090": {
@@ -19315,7 +19683,8 @@
       "finishedAt": "@-3dT09:02:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2160": {
@@ -19602,7 +19971,8 @@
       "finishedAt": "@-4dT09:55:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   },
   "E2126": {
@@ -19855,7 +20225,8 @@
       "finishedAt": "@-3dT09:22:00.000Z",
       "message": null
      }
-    ]
+    ],
+    "client_decisions": []
    }
   }
  }

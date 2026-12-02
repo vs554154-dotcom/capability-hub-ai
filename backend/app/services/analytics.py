@@ -14,7 +14,7 @@ from ..repositories import (
     assessments, catalog, demands, evidence, learning, metrics, reminders, skillgap, user_skills, users,
 )
 from ..repositories._common import now_date
-from . import certifications
+from . import certifications, deployment
 from .capability import capability_report, compute_motivation_scores, skill_score
 from .matching import VERIFIED_LEVEL, find_skill
 from .journey import case_progress
@@ -253,12 +253,16 @@ def _skill_gaps(people: list[dict[str, Any]], names: dict[str, str]) -> list[dic
     )
 
 
-def deployment_pipeline() -> dict[str, int]:
-    """How many people are at each stage between handoff and a client resume, counted
-    per person and demand from what each agent stored (journey.case_progress, which the
-    orchestrator reads too)."""
+def _all_cases() -> list[dict[str, Any]]:
+    """Every case's progress (journey.case_progress, which the orchestrator reads too)."""
     with transaction():
-        cases = [case_progress(u, d) for u, d in assessments.handed_off_pairs()]
+        return [case_progress(u, d) for u, d in assessments.handed_off_pairs()]
+
+
+def deployment_pipeline(cases: list[dict[str, Any]] | None = None) -> dict[str, int]:
+    """How many people are at each stage between handoff and starting on the client's
+    project, counted per person and demand from what each agent stored."""
+    cases = _all_cases() if cases is None else cases
     return {
         "handedOff": len(cases),
         "assessed": sum(c["assessedAt"] is not None for c in cases),
@@ -266,6 +270,7 @@ def deployment_pipeline() -> dict[str, int]:
         "trained": sum(c["trained"] for c in cases),
         "cleared": sum((c["check"] or {}).get("status") == "cleared" for c in cases),
         "resumeReady": sum(c["eligible"] for c in cases),
+        "started": sum((c.get("decision") or {}).get("outcome") == "started" for c in cases),
     }
 
 
@@ -282,13 +287,14 @@ def _strategy(ready: int, developing: int, demand: int) -> str:
 
 def leadership_overview() -> dict[str, Any]:
     """Skill-gap risk, supply against open demand, the effect of closing every open
-    gap, and the directives that follow from them."""
+    gap, the pipeline and how long its cases took, and the directives that follow."""
     people, all_evidence = _measure_people()
     with transaction():
         skills = catalog.get_skills()
         open_demands = [d for d in demands.get_project_demands() if d["status"] == "OPEN"]
         post_counts = assessments.post_assessment_status_counts()
     names = {s["id"]: s["name"] for s in skills}
+    cases = _all_cases()
 
     # Risk: the skills with the most people still below target.
     risk = _skill_gaps(people, names)[:5]
@@ -394,7 +400,9 @@ def leadership_overview() -> dict[str, Any]:
         "success": True,
         "riskRadar": risk,
         "supplyDemand": supply[:8],
-        "pipeline": deployment_pipeline(),
+        "pipeline": deployment_pipeline(cases),
+        # Counts and days only, no names: a manager may read this page too.
+        "times": deployment.summary(cases),
         "projection": {
             "openGaps": open_gaps,
             "employeesWithGaps": people_with_gaps,
@@ -536,7 +544,17 @@ def org_context() -> str:
             ("handedOff", "handed off"), ("assessed", "Level-1 assessed"),
             ("trackAssigned", "track assigned"), ("trained", "training complete"),
             ("cleared", "cleared by manager"), ("resumeReady", "resume ready"),
+            ("started", "started on the client's project"),
         )) + ".",
+        *(
+            f"{label}: median {t['medianDays']} days over {t['cases']} case{'' if t['cases'] == 1 else 's'} "
+            f"(fastest {t['fastestDays']}, slowest {t['slowestDays']})."
+            if t["cases"] else f"{label}: not measured, no case has reached that point."
+            for label, t in (("Time to readiness (handoff to sign-off as cleared)", overview["times"]["readiness"]),
+                             ("Time to deployment (handoff to starting on the project)", overview["times"]["deployment"]))
+        ),
+        f"Client decisions: {overview['times']['decisions']['started']} started on the project, "
+        f"{overview['times']['decisions']['notSelected']} not selected.",
         "\nLargest skill gaps:\n",
         *(
             f"- {r['skillName']}: {r['belowTarget']} of {r['employeesTargeting']} below target"

@@ -171,7 +171,8 @@ def test_the_resume_comes_only_after_its_three_checks(saved_database, manager):
 # A journey that ends trained has its post-training check drafted by the orchestrator, unless
 # proof still waits for review.
 STAGE_OF_JOURNEY = {"handed_off": "handed_off", "assessed": "assessed", "training": "learning", "trained": "trained",
-                    "awaiting_signoff": "awaiting_signoff", "not_ready": "not_ready", "cleared": "resume_ready"}
+                    "awaiting_signoff": "awaiting_signoff", "not_ready": "not_ready", "cleared": "resume_ready",
+                    "started": "started", "not_selected": "not_selected"}
 
 
 def test_each_journey_is_a_case_at_its_stage_and_the_pipeline_counts_the_same(company):  # noqa: F811
@@ -185,12 +186,13 @@ def test_each_journey_is_a_case_at_its_stage_and_the_pipeline_counts_the_same(co
     assert {s["key"]: s["count"] for s in listed["stages"]} == {k: counts.get(k, 0) for k, _ in orchestrator.STAGES}
 
     reached = lambda *keys: sum(counts[k] for k in keys)  # noqa: E731
+    after = ("resume_ready", "started", "not_selected")
     assert analytics.deployment_pipeline() == {
         "handedOff": len(stages),
-        "assessed": reached("assessed", "learning", "trained", "awaiting_signoff", "not_ready", "resume_ready"),
-        "trackAssigned": reached("learning", "trained", "awaiting_signoff", "not_ready", "resume_ready"),
-        "trained": reached("trained", "awaiting_signoff", "not_ready", "resume_ready"),
-        "cleared": reached("resume_ready"), "resumeReady": reached("resume_ready"),
+        "assessed": reached("assessed", "learning", "trained", "awaiting_signoff", "not_ready", *after),
+        "trackAssigned": reached("learning", "trained", "awaiting_signoff", "not_ready", *after),
+        "trained": reached("trained", "awaiting_signoff", "not_ready", *after),
+        "cleared": reached(*after), "resumeReady": reached(*after), "started": reached("started"),
     }
 
 
@@ -240,6 +242,10 @@ def test_every_stage_has_a_label_and_a_next_action(stage):
         "not_ready": {"check": {"status": "not_ready", "signedOffAt": "x"}},
         "cleared": {"check": {"status": "cleared", "signedOffAt": "x"}, "reasons": ["No measurable skill growth"]},
         "resume_ready": {"check": {"status": "cleared", "signedOffAt": "x"}, "eligible": True},
+        "started": {"check": {"status": "cleared", "signedOffAt": "x"}, "eligible": True,
+                    "decision": {"outcome": "started", "startedOn": "2026-11-20"}},
+        "not_selected": {"check": {"status": "cleared", "signedOffAt": "x"}, "eligible": True,
+                         "decision": {"outcome": "not_selected", "recordedAt": "x"}},
     }
     situation = {**progress, **situations[stage]}
     if stage == "handed_off":

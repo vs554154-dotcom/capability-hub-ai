@@ -103,7 +103,7 @@ def test_every_result_of_a_journey_is_what_the_application_works_out(company):
     assert scores and min(scores) >= 60
     for user_id, j in seed_data.journeys().items():
         eligible = talent.resume_eligibility(user_id, j["demandId"])["eligible"]
-        assert eligible == (j["stage"] == "cleared"), (user_id, j["stage"])
+        assert eligible == (j["stage"] in ("cleared", "started", "not_selected")), (user_id, j["stage"])
 
 
 def test_each_journey_happens_in_order_and_after_the_demand(company):

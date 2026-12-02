@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from ..database import execute, query_all
+from ..database import execute, query_all, query_one
 from ._common import random_id
 
 
@@ -54,6 +54,13 @@ def for_case(user_id: str, demand_id: str) -> list[dict[str, Any]]:
     rows = query_all(f"{_SELECT} WHERE r.userId = ? AND r.demandId = ? ORDER BY r.startedAt DESC, r.rowid DESC",
                      (user_id, demand_id))
     return [_map(r) for r in rows]
+
+
+def first_success(user_id: str, demand_id: str, agent: str) -> str | None:
+    """When `agent` first succeeded on the case, if it has."""
+    row = query_one("SELECT MIN(startedAt) AS at FROM agent_runs WHERE userId = ? AND demandId = ? "
+                    "AND agent = ? AND status = 'succeeded'", (user_id, demand_id, agent))
+    return row["at"] if row else None
 
 
 def recent(since: str, limit: int = 500) -> list[dict[str, Any]]:

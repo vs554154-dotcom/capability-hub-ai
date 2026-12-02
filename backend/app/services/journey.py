@@ -8,7 +8,10 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ..repositories import agent_runs, assessments, catalog, demands, evidence, learning, reminders, skillgap as stored, user_skills
+from ..repositories import (
+    agent_runs, assessments, catalog, client_decisions, demands, evidence, learning, reminders, skillgap as stored,
+    user_skills,
+)
 from . import skillgap
 from .matching import VERIFIED_LEVEL, courses_for
 from .talent import active_shortlist, project_readiness, resume_eligibility
@@ -121,7 +124,8 @@ def case_progress(user_id: str, demand_id: str) -> dict[str, Any]:
     `lastCapturedAt` is when the levels were last saved for the project: at the handoff,
     and again when a track for it is given; `handedOffAt` is the first time.
     `toldOfHandoff`: the person has had the handoff notice for this project (it carries
-    the project's name), from the orchestrator or, before it sent them, the handoff."""
+    the project's name), from the orchestrator or, before it sent them, the handoff.
+    `decision`: the client's, once it has the resume (started on the project, or not)."""
     baselines = assessments.get_baselines(user_id, demand_id)
     demand = demands.get_project_demand_by_id(demand_id)
     assessed = stored.latest_completed(user_id, demand_id)
@@ -157,6 +161,9 @@ def case_progress(user_id: str, demand_id: str) -> dict[str, Any]:
         # When proof was last approved: a post-training check older than that is out of date.
         "lastProofAt": max((e.get("reviewedAt") or "" for e in evidence.get_for_user(user_id)
                             if e["status"] == "approved"), default="") or None,
+        # When the client resume was first made, and what the client decided once they had it.
+        "resumeAt": agent_runs.first_success(user_id, demand_id, "client_resume") if baselines else None,
+        "decision": client_decisions.get(user_id, demand_id) if baselines else None,
     }
 
 

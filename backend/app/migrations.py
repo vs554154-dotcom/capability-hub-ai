@@ -294,6 +294,28 @@ def _certifications(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX idx_certifications_status ON certifications(status, expiresOn)")
 
 
+def _client_decisions(conn: sqlite3.Connection) -> None:
+    """The client's decision on a case once it has the resume: the person started on the
+    project (and on which day), or was not selected. One per case. Time to deployment is
+    read from here."""
+    conn.execute(
+        """CREATE TABLE client_decisions (
+            id TEXT PRIMARY KEY,
+            userId TEXT NOT NULL,
+            demandId TEXT NOT NULL,
+            outcome TEXT NOT NULL,
+            startedOn TEXT,
+            note TEXT,
+            recordedBy TEXT,
+            recordedAt TEXT NOT NULL,
+            UNIQUE (userId, demandId),
+            FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (demandId) REFERENCES project_demands(id) ON DELETE CASCADE,
+            FOREIGN KEY (recordedBy) REFERENCES users(id) ON DELETE SET NULL
+        )"""
+    )
+
+
 MIGRATIONS: list[Migration] = [
     Migration(
         1,
@@ -312,6 +334,8 @@ MIGRATIONS: list[Migration] = [
     Migration(11, "Agent jobs: AI actions people start, done in the background", _agent_jobs),
     Migration(12, "Run reviews: who checked an output marked needs review, before the case moves on", _run_reviews),
     Migration(13, "Certifications: what people hold, until when, and who verified it", _certifications),
+    Migration(14, "Client decisions: started on the project, or not selected, once the client has the resume",
+              _client_decisions),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

@@ -13,6 +13,10 @@ const LABEL = "block text-[12px] font-semibold mb-1";
 const dim: React.CSSProperties = { color: "var(--text-dim)" };
 const mute: React.CSSProperties = { color: "var(--text-mute)" };
 
+/** Today where the viewer is, as YYYY-MM-DD (toISOString would give the day in UTC). */
+export const localDay = (moment: Date = new Date()) =>
+  new Date(moment.getTime() - moment.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
 const shortDate = (d?: string) => {
   if (!d) return "";
   const parsed = new Date(d.length === 10 ? `${d}T00:00:00` : d);
@@ -92,7 +96,7 @@ export const MyCertifications: React.FC<{ userId: string; skills: Skill[] }> = (
   const [err, setErr] = useState("");
   const [saved, setSaved] = useState("");
   const skillName = (id?: string) => skills.find(s => s.id === id)?.name;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
 
   const load = useCallback(() => {
     fetch(`/api/certifications?userId=${encodeURIComponent(userId)}`)

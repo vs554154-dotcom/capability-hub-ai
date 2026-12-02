@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { PageHeader, SectionCard, StatTile, Tag, Tone } from "./ui/Page";
 import { Verification, VerdictTag } from "./VerificationNote";
+import { localDay } from "./Certifications";
 
 /* The orchestrator's view: every case (one person handed off to one client project),
    the stage the agents' records put it at, who it waits for, and every agent run. */
@@ -12,10 +13,17 @@ interface Case {
   userId: string; name: string; title: string; avatar: string; managerName: string | null;
   demandId: string; projectName: string; customerName: string; interviewDate: string | null;
   stage: string; stageLabel: string; since: string | null; daysInStage: number | null;
-  waitingFor: "employee" | "manager"; waitingName: string | null; nextAction: string;
+  waitingFor: "employee" | "manager" | "nobody"; waitingName: string | null; nextAction: string;
   notes: string[]; runs: number; problems: number; lastRunAt: string | null; toReview: number;
   /** Outputs marked Needs review that hold this case's next step until someone checks them. */
   held?: string[];
+  /** Days from the handoff to the sign-off as cleared, and to starting on the project, once reached. */
+  timeToReadinessDays: number | null; timeToDeploymentDays: number | null;
+  decision?: Decision | null;
+}
+
+interface Decision {
+  outcome: "started" | "not_selected"; startedOn?: string; note?: string; recordedBy?: string; recordedAt: string;
 }
 
 interface Run {
@@ -31,6 +39,8 @@ interface CaseDetail {
   steps: Step[];
   case: Case;
   timeline: { label: string; at: string | null; reached: boolean }[];
+  times: { timeToReadinessDays: number | null; timeToDeploymentDays: number | null };
+  decision: Decision | null;
   reasons: string[];
   overrides: { agent: string; reason: string; by: string | null; at: string }[];
   runs: Run[];
@@ -126,11 +136,13 @@ const MarkChecked: React.FC<{ run: Run; onDone: () => void }> = ({ run, onDone }
 
 const STAGE_TONE: Record<string, Tone | undefined> = {
   handed_off: undefined, assessed: undefined, learning: "accent", trained: "accent",
-  awaiting_signoff: "warn", not_ready: "risk", cleared: "ok", resume_ready: "ok",
+  awaiting_signoff: "warn", not_ready: "risk", cleared: "ok", resume_ready: "ok", started: "ok", not_selected: "warn",
 };
 
+// A bare day (a start date) is read as that day where the viewer is, not as midnight UTC.
 const date = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "Not recorded";
+  iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso)
+    .toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "Not recorded";
 const moment = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const days = (n: number | null) => (n === null ? "–" : n === 0 ? "today" : `${n} day${n === 1 ? "" : "s"}`);
@@ -162,19 +174,102 @@ async function getJson<T>(url: string): Promise<T> {
   return data as T;
 }
 
-const CaseDialog: React.FC<{ target: Case | null; onClose: () => void }> = ({ target, onClose }) => {
+const daysText = (n: number | null) => (n === null ? "Not reached yet" : `${n} day${n === 1 ? "" : "s"}`);
+
+/** Time to readiness and time to deployment for one case, counted from its records. */
+const CaseTimes: React.FC<{ times: CaseDetail["times"]; decision: Decision | null }> = ({ times, decision }) => (
+  <div className="grid gap-3 sm:grid-cols-2" id="case-times">
+    <StatTile label="Time to readiness" value={daysText(times.timeToReadinessDays)} hint="from the handoff to the sign-off as cleared" />
+    <StatTile
+      label="Time to deployment" value={daysText(times.timeToDeploymentDays)}
+      hint={decision?.outcome === "not_selected" ? "the client did not select them" : "from the handoff to starting on the project"}
+    />
+  </div>
+);
+
+/** The client's decision once it has the resume: started on the project (on which day), or not selected. */
+const DecisionForm: React.FC<{ userId: string; demandId: string; earliest: string | null; onDone: () => void }> = ({
+  userId, demandId, earliest, onDone,
+}) => {
+  const today = localDay();
+  const [outcome, setOutcome] = useState<"started" | "not_selected" | "">("");
+  const [startedOn, setStartedOn] = useState(today);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const ready = outcome === "started" ? !!startedOn : outcome === "not_selected" ? note.trim().length > 0 : false;
+  const send = async () => {
+    setBusy(true); setErr("");
+    try {
+      const res = await fetch(`/api/workflow/cases/${encodeURIComponent(userId)}/${encodeURIComponent(demandId)}/decision`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ outcome, startedOn: outcome === "started" ? startedOn : undefined, note }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setErr(data.error || `The server answered ${res.status}.`); return; }
+      onDone();
+    } catch {
+      setErr("The server could not be reached.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const field = { background: "var(--surface-2)", border: "1px solid var(--line)", color: "var(--text)" };
+  return (
+    <section className="stat-tile space-y-3" style={{ padding: 14 }} id="decision-form">
+      <fieldset className="space-y-2">
+        <legend className="stat-label mb-1">The client's decision</legend>
+        {([["started", "Started on the project"], ["not_selected", "Not selected"]] as const).map(([value, label]) => (
+          <label key={value} className="flex items-center gap-2 text-[13px]" style={{ color: "var(--text)" }}>
+            <input type="radio" name="decision-outcome" value={value} checked={outcome === value}
+                   onChange={() => setOutcome(value)} id={`decision-${value}`} />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      {outcome === "started" && (
+        <label className="block text-[12.5px]" style={{ color: "var(--text-dim)" }}>
+          The day they started
+          <input type="date" id="decision-started-on" value={startedOn} max={today} min={earliest ?? undefined}
+                 onChange={e => setStartedOn(e.target.value)}
+                 className="mt-1 block w-full sm:w-56 rounded-lg px-3 py-2 text-[13px] focus:outline-none" style={field} />
+        </label>
+      )}
+      {outcome && (
+        <label className="block text-[12.5px]" style={{ color: "var(--text-dim)" }}>
+          {outcome === "not_selected" ? "What the client said *" : "Note (optional)"}
+          <textarea id="decision-note" rows={2} value={note} onChange={e => setNote(e.target.value)}
+                    className="mt-1 w-full rounded-lg px-3 py-2 text-[13px] focus:outline-none" style={field} />
+        </label>
+      )}
+      {err && <p role="alert" className="text-[12.5px]" style={{ color: "var(--risk)" }}>{err}</p>}
+      <button type="button" className="header-btn header-btn-primary" id="decision-send" disabled={busy || !ready} onClick={send}>
+        {busy ? "Saving..." : "Record the decision"}
+      </button>
+    </section>
+  );
+};
+
+const CaseDialog: React.FC<{ target: Case | null; onClose: () => void; onChanged?: () => void }> = ({ target, onClose, onChanged }) => {
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [error, setError] = useState("");
+  const load = () => {
+    if (!target) return;
+    getJson<CaseDetail>(`/api/workflow/cases/${encodeURIComponent(target.userId)}/${encodeURIComponent(target.demandId)}`)
+      .then(setDetail).catch(err => setError(err.message));
+  };
   useEffect(() => {
     if (!target) return;
     setDetail(null); setError("");
-    getJson<CaseDetail>(`/api/workflow/cases/${encodeURIComponent(target.userId)}/${encodeURIComponent(target.demandId)}`)
-      .then(setDetail).catch(err => setError(err.message));
+    load();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [target]);
   if (!target) return null;
+  const current = detail?.case ?? target;
+  const signedOff = detail?.timeline.find(t => t.label.startsWith("Signed off"))?.at?.slice(0, 10) ?? null;
+  const resumeReady = detail?.timeline.find(t => t.label === "Client resume ready")?.reached ?? false;
   const dim = { color: "var(--text-dim)" };
   return (
     <div className="modal-backdrop fixed inset-0 z-50 bg-black/60 flex items-start justify-center p-3 sm:p-6 overflow-y-auto" onClick={onClose}>
@@ -187,19 +282,27 @@ const CaseDialog: React.FC<{ target: Case | null; onClose: () => void }> = ({ ta
           <div className="min-w-0">
             <h2 className="text-lg font-extrabold">{target.name} · {target.projectName}</h2>
             <p className="text-[12.5px] mt-0.5" style={dim}>
-              {target.customerName} · interview {date(target.interviewDate)} · <Tag tone={STAGE_TONE[target.stage]}>{target.stageLabel}</Tag>
+              {target.customerName} · interview {date(target.interviewDate)} · <Tag tone={STAGE_TONE[current.stage]}>{current.stageLabel}</Tag>
             </p>
           </div>
           <button type="button" onClick={onClose} className="header-btn" aria-label="Close"><X className="h-4 w-4" aria-hidden="true" /></button>
         </div>
-        <p className="text-[13px]" style={dim}>
-          <strong style={{ color: "var(--text)" }}>Next:</strong> {target.nextAction}
-          {target.waitingName && <> (waiting on {target.waitingName}, {target.waitingFor})</>}
+        <p className="text-[13px]" style={dim} id="case-next">
+          <strong style={{ color: "var(--text)" }}>Next:</strong> {current.nextAction}
+          {current.waitingName && <> (waiting on {current.waitingName}, {current.waitingFor})</>}
         </p>
         {error && <p role="alert"><Tag tone="risk">{error}</Tag></p>}
         {!detail && !error && <div className="skeleton h-40" aria-busy="true" />}
         {detail && (
           <>
+            <CaseTimes times={detail.times} decision={detail.decision} />
+            {detail.decision?.note && (
+              <p className="text-[12.5px]" style={dim}><strong style={{ color: "var(--text)" }}>The client:</strong> {detail.decision.note}</p>
+            )}
+            {current.stage === "resume_ready" && !(current.held && current.held.length) && (
+              <DecisionForm userId={target.userId} demandId={target.demandId} earliest={signedOff}
+                            onDone={() => { load(); onChanged?.(); }} />
+            )}
             <section>
               <h3 className="stat-label mb-2">Timeline</h3>
               <ol className="space-y-1.5" id="case-timeline">
@@ -239,7 +342,7 @@ const CaseDialog: React.FC<{ target: Case | null; onClose: () => void }> = ({ ta
                 </ul>
               </section>
             )}
-            {!detail.timeline[detail.timeline.length - 1].reached && detail.reasons.length > 0 && (
+            {!resumeReady && detail.reasons.length > 0 && (
               <section>
                 <h3 className="stat-label mb-2">What still blocks the client resume</h3>
                 <ul className="list-disc pl-5 space-y-1 text-[12.5px]" style={dim}>{detail.reasons.map(r => <li key={r}>{r}</li>)}</ul>
@@ -410,7 +513,7 @@ export const WorkflowPage: React.FC = () => {
                           <span className="block text-[11.5px]">{c.customerName} · interview {date(c.interviewDate)}</span>
                         </td>
                         <td><Tag tone={STAGE_TONE[c.stage]}>{c.stageLabel}</Tag></td>
-                        <td>{c.waitingName ?? "–"}<span className="block text-[11.5px]">{c.waitingFor}</span></td>
+                        <td>{c.waitingName ?? "–"}<span className="block text-[11.5px]">{c.waitingFor === "nobody" ? "nothing left to do" : c.waitingFor}</span></td>
                         <td className="max-w-[280px]">
                           {c.nextAction}
                           {c.notes.map(n => <span key={n} className="block text-[11.5px]" style={{ color: "var(--warn)" }}>{n}</span>)}
@@ -558,7 +661,7 @@ export const WorkflowPage: React.FC = () => {
         )}
       </SectionCard>
 
-      <CaseDialog target={open} onClose={() => setOpen(null)} />
+      <CaseDialog target={open} onClose={() => setOpen(null)} onChanged={load} />
     </div>
   );
 };

@@ -1,6 +1,6 @@
 # CyBridge demo script
 
-About 17 minutes, one story: from a client's demand to a person who is ready.
+About 18 minutes, one story: from a client's demand to a person who is ready.
 
 This is the printed version of the **Script** tab in the app's Demo panel
 (`frontend/src/components/demoScript.ts`). A test keeps the two in step.
@@ -72,13 +72,14 @@ As **Olivia Grant (manager)**
 
 > Say: “The manager sees readiness at handoff against readiness now, and signs it off.”
 
-### 6. The client resume unlocks (about 1 min)
+### 6. The client resume unlocks (about 2 min)
 
 As **Olivia Grant (manager)**
 
 - Open Demand to deploy, search for Visual Quality Inspection and find Ritu Chatterjee in the ranking.
 - On that card press Client Resume Readiness. All three checks are green: press Generate Client Resume.
 - Point at the note above the resume: the verifier checked every claim in it against the records.
+- Press Close Window, open Workflow, search for Ritu Chatterjee and press Open. Under The client's decision choose Started on the project, keep today's date and press Record the decision: her time to readiness and time to deployment appear.
 
 > Say: “It is written only from verified facts, and only after these three checks. A resume that claims more is replaced by one built from the facts alone.”
 
@@ -86,7 +87,7 @@ As **Olivia Grant (manager)**
 
 As **David Vance (leader)**
 
-- On Readiness, show that Cleared and Resume ready have each gone up by one.
+- On Readiness, show that Cleared, Resume ready and On the project have each gone up by one, then point at Time to readiness and deployment.
 - Open Workflow, search for Ritu Chatterjee and press Open: every step of the case, and every agent run, with who started it.
 - Press Awaiting sign-off: the orchestrator drafted these checks by itself when training finished, and told each person.
 - Scroll to For a person to check: anything the verifier marks holds its case until someone presses Mark as checked and writes what they checked. Search for Nakul Tiwari and press Open: the run list shows the flagged test, who checked it and their note.

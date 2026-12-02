@@ -12,7 +12,8 @@ What may happen in which order is decided here, not inside the agents:
       gives a reason (an interview days away, say);
     * the post-training check only after every step of that track, again unless a
       reason is given;
-    * the client resume only when its three checks pass (talent.resume_eligibility).
+    * the client resume only when its three checks pass (talent.resume_eligibility);
+    * the client's decision (started on the project, or not selected) only after that.
 A reason that sets a rule aside is kept with the run. Agents still check that their
 own inputs make sense.
 
@@ -53,7 +54,7 @@ from ..repositories import (
     user_skills, users,
 )
 from ..repositories._common import iso
-from . import copilot, jobs, journey, learning, second_opinion, skillgap, talent, verifier
+from . import copilot, deployment, jobs, journey, learning, second_opinion, skillgap, talent, verifier
 from .verifier import Verification
 
 logger = logging.getLogger("cybridge.orchestrator")
@@ -107,6 +108,8 @@ AGENTS: dict[str, Agent] = {a.key: a for a in (
           "Answers leadership questions from the organisation's computed figures."),
     Agent("client_resume", "Client resume", DEMAND, "ai",
           "Writes the client resume from verified facts once its three checks pass."),
+    Agent("client_decision", "Client decision", DEMAND, "decision",
+          "The client's decision once it has the resume: started on the project (on which day), or not selected."),
     Agent("next_step", "Next step", FLOW, "rules",
           "Moves a case on by itself: drafts what comes next and tells the person what happens now."),
 )}
@@ -146,7 +149,8 @@ CHAT = {"skill_gap": "skillgap_chat", "concierge": "concierge_chat", "coach": "c
 STAGES = [
     ("handed_off", "Handed off"), ("assessed", "Assessed"), ("learning", "Learning"),
     ("trained", "Trained"), ("awaiting_signoff", "Awaiting sign-off"), ("not_ready", "Not ready"),
-    ("cleared", "Cleared"), ("resume_ready", "Resume ready"),
+    ("cleared", "Cleared"), ("resume_ready", "Resume ready"), ("started", "On the project"),
+    ("not_selected", "Not selected"),
 ]
 STAGE_LABEL = dict(STAGES)
 MIN_REASON = 10
@@ -161,6 +165,7 @@ REVIEWED_BEFORE: dict[str, tuple[str, ...]] = {
     "post_check": (*_BEFORE_TRACK, "track_assigner"),
     "sign_off": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
     "resume": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
+    "decision": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
 }
 # The step each stage waits to take next, and the orchestrator's own steps that are held.
 STAGE_NEXT = {"handed_off": "assessment", "assessed": "track", "trained": "post_check", "not_ready": "post_check",
@@ -730,6 +735,28 @@ def client_resume(actor: dict[str, Any], employee: dict[str, Any], demand_id: st
                summary=lambda r: {"characters": len(r["resume"])}, verify=verify)
 
 
+def record_decision(actor: dict[str, Any], user_id: str, demand_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """Rule: the client's decision only once the client resume can be made (its three
+    checks pass) and nothing it builds on waits for a person's check. No reason sets this
+    aside: a client cannot have decided on a resume it could not have had."""
+    def work() -> dict[str, Any]:
+        if user_id == actor["id"]:
+            raise Forbidden("Someone else records the client's decision on your own case.")
+        with transaction():
+            progress = journey.case_progress(user_id, demand_id)
+        if not progress["handedOff"]:
+            raise NotFound("No such case: this person has not been handed off to this project.")
+        if not progress["eligible"]:
+            raise Invalid("Not yet: the client's decision comes after the client resume, once its three checks pass.")
+        _hold(user_id, demand_id, "decision", "the client's decision can be recorded")
+        decision = deployment.record(user_id, demand_id, actor["id"], body, progress)
+        return {"decision": decision, **deployment.times({**progress, "decision": decision})}
+
+    return run("client_decision", actor, work, user_id=user_id, demand_id=demand_id,
+               summary=lambda r: {"outcome": r["decision"]["outcome"],
+                                  "timeToDeploymentDays": r["timeToDeploymentDays"]})
+
+
 def _verify_chat(field: str) -> Callable[[dict[str, Any]], tuple[dict[str, Any], Verification | None]]:
     """A chat answer the model wrote, checked against the records it was given: by rules
     (its figures, dates and names), and - when the second opinion is on - by a second
@@ -783,8 +810,17 @@ def stage_of(progress: dict[str, Any]) -> dict[str, Any]:
     check = progress["check"] or {}
     status = check.get("status")
     done, steps = progress["stepsDone"], progress["steps"]
-    if progress["eligible"]:
-        key, since, waiting, step = "resume_ready", check.get("signedOffAt"), "manager", "Generate the client resume"
+    decision = progress.get("decision") or {}
+    if decision.get("outcome") == "started":
+        key, since, waiting = "started", decision.get("startedOn"), "nobody"
+        step = f"On the project since {decision.get('startedOn')}: nothing more to do on this case"
+    elif decision.get("outcome") == "not_selected":
+        key, since, waiting = "not_selected", decision.get("recordedAt"), "nobody"
+        step = "The client did not select them: hand them off to another project when one fits"
+    elif progress["eligible"]:
+        key, since, waiting = "resume_ready", check.get("signedOffAt"), "manager"
+        step = ("Record the client's decision: started on the project, or not selected"
+                if progress.get("resumeAt") else "Generate the client resume")
     elif status == "cleared":
         key, since, waiting = "cleared", check.get("signedOffAt"), "manager"
         step = progress["reasons"][0] if progress["reasons"] else "Check what still blocks the client resume"
@@ -845,7 +881,7 @@ def _row(user_id: str, demand_id: str, people: dict[str, dict[str, Any]],
     if progress["pendingEvidence"] and state["stage"] in ("learning", "trained"):
         n = progress["pendingEvidence"]
         notes.append(f"{n} piece{'' if n == 1 else 's'} of proof waiting for the manager")
-    if talent.has_passed(demand.get("clientInterviewDate")):
+    if talent.has_passed(demand.get("clientInterviewDate")) and state["waitingFor"] != "nobody":
         notes.append("The interview date has passed")
     tally = runs.get((user_id, demand_id), {})
     if tally.get("toReview"):
@@ -857,9 +893,12 @@ def _row(user_id: str, demand_id: str, people: dict[str, dict[str, Any]],
         "demandId": demand_id, "projectName": demand["projectName"], "customerName": demand["customerName"],
         "interviewDate": demand.get("clientInterviewDate"),
         **state,
-        "waitingName": person["name"] if state["waitingFor"] == "employee" else (manager["name"] if manager else None),
+        "waitingName": (person["name"] if state["waitingFor"] == "employee" else None if state["waitingFor"] == "nobody"
+                        else manager["name"] if manager else None),
         "daysInStage": _days_since(state["since"]),
         "notes": notes,
+        "decision": progress.get("decision"),
+        **deployment.times(progress),
         "runs": tally.get("runs", 0), "problems": tally.get("problems") or 0, "lastRunAt": tally.get("lastRunAt"),
         "toReview": tally.get("toReview") or 0,
     }
@@ -911,10 +950,20 @@ def case_detail(user_id: str, demand_id: str) -> dict[str, Any]:
         ("Signed off" + (f": {check['status'].replace('_', ' ')}" if check.get("signedOffAt") else ""),
          check.get("signedOffAt"), bool(check.get("signedOffAt"))),
         ("Client resume ready", None, progress["eligible"]),
+        ("Client resume made", progress.get("resumeAt"), bool(progress.get("resumeAt"))),
     ]
+    decision = progress.get("decision") or {}
+    if decision.get("outcome") == "started":
+        steps.append(("Started on the project", decision.get("startedOn"), True))
+    elif decision.get("outcome") == "not_selected":
+        steps.append(("Not selected by the client", decision.get("recordedAt"), True))
+    else:
+        steps.append(("Client decision", None, False))
     return {
         "case": row,
         "timeline": [{"label": label, "at": at, "reached": reached} for label, at, reached in steps],
+        "times": deployment.times(progress),
+        "decision": progress.get("decision"),
         "reasons": progress["reasons"],
         "overrides": [
             {"agent": AGENTS[r["agent"]].label if r["agent"] in AGENTS else r["agent"], "reason": r["overrideReason"],

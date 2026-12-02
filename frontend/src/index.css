@@ -469,8 +469,9 @@ button, a, select, input, textarea, summary, [role="button"] {
     opacity 0.22s ease;
 }
 
-button:not(:disabled):not(.no-lift):hover { transform: translateY(-1px); }
-button:not(:disabled):not(.no-lift):active { transform: translateY(0) scale(0.985); }
+/* No lift on hover: a button that moves when the cursor reaches it slides out from under a
+   cursor resting on its edge, then back, and flickers. The press still answers the click. */
+button:not(:disabled):not(.no-lift):active { transform: scale(0.985); }
 
 input, textarea, select { caret-color: var(--accent); }
 input:focus, textarea:focus, select:focus {

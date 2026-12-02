@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
-  AlertTriangle, CheckCircle2, CircleDashed, Compass, Cpu, Gauge, Info, LineChart,
+  AlertTriangle, CheckCircle2, CircleDashed, Clock, Compass, Cpu, Gauge, Info, LineChart,
   ListChecks, Scale, ShieldAlert, Sparkles, Target, TrendingUp,
 } from "lucide-react";
 import { Meter, PageHeader, SectionCard, StatTile, Tag, scoreTone } from "./ui/Page";
@@ -43,6 +43,12 @@ interface Overview {
   }[];
   pipeline: {
     handedOff: number; assessed: number; trackAssigned: number; trained: number; cleared: number; resumeReady: number;
+    started: number;
+  };
+  /** Days per case, over the cases that reached the point: counts and days, never names. */
+  times: {
+    readiness: Spread; deployment: Spread;
+    decisions: { started: number; notSelected: number };
   };
   projection: {
     openGaps: number; employeesWithGaps: number;
@@ -50,6 +56,11 @@ interface Overview {
   };
   directives: string[];
 }
+
+interface Spread { cases: number; medianDays: number | null; fastestDays: number | null; slowestDays: number | null }
+
+const spreadHint = (s: Spread, counted: string, none: string) =>
+  s.cases ? `median over ${s.cases} ${counted}; fastest ${s.fastestDays}, slowest ${s.slowestDays} days` : none;
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -194,13 +205,40 @@ export const LeadershipDashboard: React.FC<LeadershipDashboardProps> = ({
         subtitle="People handed off to client projects, and how far each stage has got. Counted per person and project."
         icon={Target}
       >
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
           <StatTile label="Handed off" value={overview.pipeline.handedOff} hint="to a project" />
           <StatTile label="Assessed" value={overview.pipeline.assessed} hint="Level-1 taken for it" />
           <StatTile label="Track assigned" value={overview.pipeline.trackAssigned} hint="for the project" />
           <StatTile label="Trained" value={overview.pipeline.trained} hint="every step completed" />
           <StatTile label="Cleared" value={overview.pipeline.cleared} hint="by their manager" />
           <StatTile label="Resume ready" value={overview.pipeline.resumeReady} hint="all checks passed" />
+          <StatTile label="On the project" value={overview.pipeline.started} hint="started with the client" />
+        </div>
+      </SectionCard>
+
+      {/* How long the cases took, from what was recorded */}
+      <SectionCard
+        title="Time to readiness and deployment"
+        subtitle="Calendar days from the handoff, over the cases that got that far: to the manager's sign-off as cleared, and to starting on the client's project. A case still under way is not counted."
+        icon={Clock}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" id="deployment-times">
+          <StatTile
+            label="Time to readiness"
+            value={overview.times.readiness.medianDays === null ? "Not measured" : `${overview.times.readiness.medianDays} days`}
+            hint={spreadHint(overview.times.readiness, "cleared cases", "no case has been cleared yet")}
+          />
+          <StatTile
+            label="Time to deployment"
+            value={overview.times.deployment.medianDays === null ? "Not measured" : `${overview.times.deployment.medianDays} days`}
+            hint={spreadHint(overview.times.deployment, "cases on the project", "nobody has started on a project yet")}
+          />
+          <StatTile
+            label="Client decisions"
+            value={`${overview.times.decisions.started} of ${overview.times.decisions.started + overview.times.decisions.notSelected}`}
+            hint={overview.times.decisions.started + overview.times.decisions.notSelected
+              ? "started on the project, of the decisions recorded" : "no decision recorded yet"}
+          />
         </div>
       </SectionCard>
 

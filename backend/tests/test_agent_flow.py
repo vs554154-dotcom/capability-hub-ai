@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -644,10 +645,20 @@ def test_the_whole_flow_from_demand_to_resume_and_analytics(manager, neha, leade
     assert "Next.js App Architecture: level 1 to 3" in resume
     assert "Gemini API Integration" not in resume               # still open, so not claimed
 
+    # The client has the resume; the manager records that she started on the project today.
+    case = manager.get(f"/api/workflow/cases/{NEHA}/{DEMAND}").json()["case"]
+    assert case["nextAction"].startswith("Record the client's decision")
+    today = date.today().isoformat()
+    decided = manager.post(f"/api/workflow/cases/{NEHA}/{DEMAND}/decision",
+                           json={"outcome": "started", "startedOn": today})
+    assert decided.status_code == 200, decided.text
+    assert decided.json()["timeToReadinessDays"] == decided.json()["timeToDeploymentDays"] == 0
+
     # Analytics sees every stage, and the manager's board shows it.
-    pipeline = leadership.get("/api/analytics/leadership").json()["pipeline"]
-    assert pipeline == {"handedOff": 1, "assessed": 1, "trackAssigned": 1, "trained": 1,
-                        "cleared": 1, "resumeReady": 1}
+    overview = leadership.get("/api/analytics/leadership").json()
+    assert overview["pipeline"] == {"handedOff": 1, "assessed": 1, "trackAssigned": 1, "trained": 1,
+                                    "cleared": 1, "resumeReady": 1, "started": 1}
+    assert overview["times"]["deployment"] == {"cases": 1, "medianDays": 0, "fastestDays": 0, "slowestDays": 0}
     row = next(m for m in manager.get("/api/manager/user_2/team").json() if m["userId"] == NEHA)
     assert row["activeProject"]["id"] == DEMAND and row["postAssessmentStatus"] == "cleared"
     assert row["projectStepsDone"] == row["projectStepsTotal"] == len(plan)

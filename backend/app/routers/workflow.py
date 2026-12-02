@@ -25,6 +25,15 @@ def case(userId: str, demandId: str, session_user: dict = Depends(require_manage
     return orchestrator.case_detail(userId, demandId)
 
 
+@router.post("/cases/{userId}/{demandId}/decision")
+def decision(userId: str, demandId: str, body: dict[str, Any] = Depends(json_body),
+             session_user: dict = Depends(require_manager_or_above)) -> dict[str, Any]:
+    """Record the client's decision on a case: started on the project (with the day), or not
+    selected (with what the client said). Only someone who may act on the person."""
+    ensure_may_access(session_user, userId)
+    return orchestrator.record_decision(session_user, userId, demandId, body)
+
+
 @router.post("/runs/{run_id}/review")
 def review(run_id: str, body: dict[str, Any] = Depends(json_body),
            session_user: dict = Depends(require_manager_or_above)) -> dict[str, Any]:
