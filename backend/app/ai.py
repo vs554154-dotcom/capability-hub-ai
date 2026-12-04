@@ -34,6 +34,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, Sequence, TypeVar
 
+from . import tracing
 from .config import GEMINI_API_KEY, GEMINI_BACKUP_MODELS, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS
 
 logger = logging.getLogger("cybridge.ai")
@@ -296,11 +297,15 @@ class _Turn:
 
 def _ask(turn: _Turn, chat: Any, messages: list[Any], **options: Any) -> Any:
     """One model request through LangChain: the watcher is told before it is sent and once
-    it has answered, and may stop the work at either point."""
+    it has answered, and may stop the work at either point. With Langfuse on, the request
+    is a generation in the current agent run's trace (tracing.py)."""
     _tell(turn.model, turn.attempt)
     seconds = turn.seconds()
     if seconds is not None:
         options["timeout"] = seconds
+    traced = tracing.callbacks()
+    if traced:
+        options["config"] = {"callbacks": traced, "run_name": f"Gemini ({turn.model})"}
     answer = chat.invoke(messages, max_retries=1, **options)
     _tell(turn.model, turn.attempt, answered=True)          # may stop here, before the answer is used
     return answer

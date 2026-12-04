@@ -31,6 +31,7 @@ OUT = ROOT / "backend" / "seed" / "demo_journeys.json"
 TEMP = Path(tempfile.mkdtemp(prefix="cybridge-journeys-"))
 os.environ.update(
     DATABASE_PATH=str(TEMP / "journeys.db"), GEMINI_API_KEY="", SEED_DEMO_DATA="true", SEED_DEMO_JOURNEYS="false",
+    LANGFUSE_PUBLIC_KEY="", LANGFUSE_SECRET_KEY="",   # the sample journeys are never traced
     # The orchestrator takes its own steps as the people travel, on this script's calendar.
     ORCHESTRATOR_BACKGROUND="inline", ORCHESTRATOR_SWEEP_SECONDS="0",
 )

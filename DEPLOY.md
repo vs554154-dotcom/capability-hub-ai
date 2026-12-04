@@ -21,6 +21,8 @@ and the built Vite frontend from `frontend/dist/`. One build, one start command,
 | `GEMINI_BACKUP_MODELS` | no | `gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.1-flash-lite` | Tried in order when the model is busy, out of quota, gone or too slow. Set it to an empty string for none. |
 | `SECOND_OPINION` | no | `off` | `on`: a second model checks AI-written answer keys (a question it answers differently is replaced from the question bank) and the facts in AI chat answers (anything the records do not hold is shown to a person). One more model request per check, so it needs a paid key. |
 | `SECOND_OPINION_MODEL` | no | the first backup model | The model asked for that second opinion. |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | no | — | Both set: every agent run goes to Langfuse as a trace (its model requests, the verifier's verdict and a person's check as scores), with every user's name and every e-mail address replaced first. From your Langfuse project's settings (API keys). Set them in the host's secrets, never in the repository. |
+| `LANGFUSE_BASE_URL` | no | `https://cloud.langfuse.com` | Langfuse Cloud in the EU. `https://us.cloud.langfuse.com` for the US, or the address of your own Langfuse. |
 | `DATABASE_PATH` | no | `capability-hub.db` (cwd) | Path to the SQLite file. Point it at a **mounted, persistent, writable volume** on hosts whose app dir is ephemeral or read-only (see the SQLite note below). |
 | `AUTH_RATE_LIMIT_MAX` | no | `30` | Login attempts allowed per IP per 15 minutes. |
 | `TRUST_PROXY` | no | `true` | Read the client IP from `X-Forwarded-For`. Set `false` if not behind a proxy. |

@@ -316,6 +316,13 @@ def _client_decisions(conn: sqlite3.Connection) -> None:
     )
 
 
+def _run_traces(conn: sqlite3.Connection) -> None:
+    """Where a run is in Langfuse, when tracing was on for it: its trace and its own
+    observation, so the Workflow page can link to it and a person's check is scored on it."""
+    conn.execute("ALTER TABLE agent_runs ADD COLUMN traceId TEXT")
+    conn.execute("ALTER TABLE agent_runs ADD COLUMN traceObservationId TEXT")
+
+
 MIGRATIONS: list[Migration] = [
     Migration(
         1,
@@ -336,6 +343,7 @@ MIGRATIONS: list[Migration] = [
     Migration(13, "Certifications: what people hold, until when, and who verified it", _certifications),
     Migration(14, "Client decisions: started on the project, or not selected, once the client has the resume",
               _client_decisions),
+    Migration(15, "Run traces: where each agent run is in Langfuse, when tracing is on", _run_traces),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

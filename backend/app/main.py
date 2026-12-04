@@ -74,10 +74,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             "DEMO_TOOLS is enabled: someone signed in on this computer can switch between the "
             "sample people and reset the demo. Keep it off on a shared host."
         )
+    from . import tracing
+    tracing.start()                     # nothing when the Langfuse keys are not set
     from .services import orchestrator
     orchestrator.start_background()
     logger.info("CyBridge Python API ready.")
     yield
+    tracing.shutdown()
 
 
 app = FastAPI(title="CyBridge Capability Hub API", version="1.0.0", lifespan=lifespan)

@@ -122,6 +122,7 @@ backend/app/
 ├── schema_sql.py      the frozen version-1 baseline: DDL for all 12 tables
 ├── errors.py          domain errors (NotFound, Invalid)
 ├── ai.py              Gemini through LangChain: free text, fixed shapes, tools
+├── tracing.py         Langfuse: each agent run as a trace, names hidden, the verdict as scores
 ├── security.py        bcrypt hashing
 ├── ratelimit.py       sign-in throttling
 ├── config.py          every environment variable, read once at import
@@ -309,6 +310,7 @@ test fingerprints the file and fails if it changes.
 | 12 | `agent_runs.reviewedBy`, `reviewedAt`, `reviewNote`: who checked an output marked needs review (the hard stop, section 8) |
 | 13 | `certifications` table: what people hold, until when, and who verified it (section 8) |
 | 14 | `client_decisions` table: the client's decision on a case, once it has the resume (section 8) |
+| 15 | `agent_runs.traceId`, `traceObservationId`: where a run is in Langfuse, when tracing is on (section 8) |
 
 ### Seed data
 
@@ -392,7 +394,7 @@ erDiagram
 | `skill_baselines` | Levels captured at handoff, the "before" that growth is measured against. Covers every skill the demand requires, also ones the person has no record of yet (at the level a new record starts at). A repeat handoff moves `capturedAt`, never the level. |
 | `sessions` | Sign-in sessions: who, when it expires, and whether it was ended (section 7). Added by migration 2. |
 | `sign_in_codes` | One-time sign-in codes as SHA-256 digests: whose, who made it, when it runs out and when it was used (section 7). Added by migration 7. |
-| `agent_runs` | Every agent run: which agent, about whom and which project, who started it, succeeded / refused / failed / cancelled (stopped by the person), model answers asked for and got, whether it fell back, a set-aside rule's reason, a short summary of input and output, and the verifier's verdict and checks; for an output marked needs review, who checked it, when and what they found. Added by migrations 8, 9 and 12. |
+| `agent_runs` | Every agent run: which agent, about whom and which project, who started it, succeeded / refused / failed / cancelled (stopped by the person), model answers asked for and got, whether it fell back, a set-aside rule's reason, a short summary of input and output, and the verifier's verdict and checks; for an output marked needs review, who checked it, when and what they found; where it is in Langfuse, when tracing was on. Added by migrations 8, 9, 12 and 15. |
 | `case_steps` | The steps the orchestrator took by itself on a case, one row per step and moment, so none is taken twice: running, done or failed, with attempts. Added by migration 10. |
 | `agent_jobs` | AI actions people started in the background: which action, who started it, about whom, queued / running / succeeded / failed, what it is doing now, and its answer or refusal (with the status the request would have had). Read only by the person who started it; deleted after a day. Added by migration 11. |
 | `rate_limits` | Sign-in attempts per client address in the current 15-minute window. Added by migration 3. |
@@ -801,6 +803,33 @@ not checked again. It is a model too: it can miss what the first got wrong, and 
 agree and both be wrong, so it narrows what reaches a person but does not prove an answer
 right. Each check is one more model request.
 
+**Langfuse** (`tracing.py`, off unless `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are
+set). Each run the orchestrator records is also sent to Langfuse as a trace, so runs can be
+looked at, compared and scored outside the app, with the model requests beside them:
+
+| In Langfuse | From |
+|---|---|
+| An observation named after the agent (type `agent` for AI agents) | `orchestrator.run`: the same input and output summaries `agent_runs` keeps, how it ended, and ids for the person, the project and who started it |
+| A generation for each model request | LangChain's callback in `ai._ask`: the model, the messages, the answer, the tokens, and a request that failed (a busy model and the backup that answered are both there) |
+| Score `verifier` (passed / fixed / needs_review) and `verifier_checks_passed` (0 to 1) | the verifier's verdict and checks on the run, with what did not pass as the comment |
+| Score `fell_back` (true / false) | whether a run that asked the model used its answer from records instead |
+| Score `person_check` | a person marking an output that needed review as checked, with their note |
+
+A run started inside another run is part of that run's trace. A case's runs share a
+Langfuse session, `case:<person id>:<project id>`. The trace's place is stored with the
+run (`agent_runs.traceId`, `traceObservationId`, migration 15), and the Workflow page
+links to it once Langfuse has accepted the keys.
+
+Names do not leave the server. Before Langfuse's SDK sends an input, output, metadata or
+comment, `tracing.mask` replaces every e-mail address with `[email]`, every user's whole
+name (in any capitals) with `[person <id>]`, and each part of a name of three letters or
+more (as written) with `[person]`. The names are read from `users` at most once a minute;
+if they cannot be read, the value is withheld. Trace-level fields (user, session, tags,
+name) carry ids and labels only. Tracing never changes or stops the work: every call is
+guarded, the SDK sends in the background, and a Langfuse that is down or refuses the keys
+is logged and nothing else. `agent_runs` and the verifier's checks stay the record of
+truth; Langfuse is a second place to read them.
+
 A demand names skills by text. `matching.find_skill` resolves a name to the catalogue
 skill of exactly that name or other name (`seed/skill_aliases.json`: "K8s" is Kubernetes),
 ignoring case, and only falls back to containment when there is none, the longest name
@@ -1033,6 +1062,8 @@ Every setting comes from the environment, read once by `config.py`:
 | `GEMINI_MODEL`, `GEMINI_BACKUP_MODELS` | `gemini-3.6-flash`; `gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.1-flash-lite` | The model, and those tried when it is busy |
 | `SECOND_OPINION` | `off` | A second model checks AI-written answer keys and chat answers (one more request each) |
 | `SECOND_OPINION_MODEL` | the first backup model | The model asked for that second opinion; tried first, the others after it |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | unset | Both set: every agent run goes to Langfuse as a trace, names and e-mail addresses hidden (section 8) |
+| `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` | Where: Langfuse Cloud in the EU; `https://us.cloud.langfuse.com` for the US, or your own Langfuse |
 | `DEMO_MODE` | `false` | Password-free sign-in. **Keep off** anywhere shared |
 | `SEED_DEMO_DATA` | `true` | Whether a database that starts empty also gets the demo company |
 | `SEED_DEMO_JOURNEYS` | `true` | Whether the demo company comes with people part-way to a resume |
@@ -1061,7 +1092,7 @@ liveness probe. See `DEPLOY.md` for platform-specific notes.
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 456 tests: the demo data, the question bank (the right option the longest no more often than chance, at each position, never for all three of a skill), the model asked for a question on each skill and options alike in length, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); the handoff notice sent by the orchestrator, once per project, and not to the people the handoff told before it did; chat answers checked by rules (figures off by rounding, dates in words, counts as pairs, names of people outside the records, nothing to check, an answer from records alone not checked); the hard stop (a flagged result holds the track and the orchestrator's draft, a flagged handoff the test, a flagged track the check, a flagged check the sign-off; no reason sets it aside; a note is needed; only someone who may act on the person checks it; a later output replaces a flagged one; a checked output leaves the list and the case moves on); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; the client's decision (only once the resume can be made, held by a flagged output, what is refused and why, once per case, who may record it, never one's own, the stage and the times it gives, counts and days only for leaders) and the two times (calendar days, only where reached, median, fastest and slowest); certifications (what is refused and why, one recorded once, who may record and who may verify, never one's own, who sees whose, health from verified current ones only, expiry counted from today, the chat's view of them, a client resume stating only verified current ones); Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries); the case graph (the same stage, next action and due steps as the rules it replaced on 3,000 generated cases and every sample case; a node per stage; walking only as far as the records show; each step taken once, the case read again after each; a step claimed elsewhere or held not taken; a case gone ending the run; drawn for the Workflow page); LangChain (every request through its chat model on our client and API version; a shape sent whole and checked, one that does not fit kept for the agent to clean; a chat that looks something up first, what it looked up kept as what the answer was written from, a tool that does not exist or fails told to the model, the last request without tools, a busy model handing the conversation on; each tool set reading only what the asker may see) |
+| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 465 tests: the demo data, the question bank (the right option the longest no more often than chance, at each position, never for all three of a skill), the model asked for a question on each skill and options alike in length, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); the handoff notice sent by the orchestrator, once per project, and not to the people the handoff told before it did; chat answers checked by rules (figures off by rounding, dates in words, counts as pairs, names of people outside the records, nothing to check, an answer from records alone not checked); the hard stop (a flagged result holds the track and the orchestrator's draft, a flagged handoff the test, a flagged track the check, a flagged check the sign-off; no reason sets it aside; a note is needed; only someone who may act on the person checks it; a later output replaces a flagged one; a checked output leaves the list and the case moves on); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; the client's decision (only once the resume can be made, held by a flagged output, what is refused and why, once per case, who may record it, never one's own, the stage and the times it gives, counts and days only for leaders) and the two times (calendar days, only where reached, median, fastest and slowest); certifications (what is refused and why, one recorded once, who may record and who may verify, never one's own, who sees whose, health from verified current ones only, expiry counted from today, the chat's view of them, a client resume stating only verified current ones); Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries); the case graph (the same stage, next action and due steps as the rules it replaced on 3,000 generated cases and every sample case; a node per stage; walking only as far as the records show; each step taken once, the case read again after each; a step claimed elsewhere or held not taken; a case gone ending the run; drawn for the Workflow page); LangChain (every request through its chat model on our client and API version; a shape sent whole and checked, one that does not fit kept for the agent to clean; a chat that looks something up first, what it looked up kept as what the answer was written from, a tool that does not exist or fails told to the model, the last request without tools, a busy model handing the conversation on; each tool set reading only what the asker may see); Langfuse against a local stand-in for it (off without keys and nothing changed; a run sent as a trace with its model request as a generation and the verifier's verdict, the share of checks passed and the fallback as scores; a person's check scored on its run and linked from the Workflow page; a run with no model marked as fallen back; names whole and in part and e-mail addresses replaced in everything sent, a name inside a word left; nothing sent when the names cannot be read; Langfuse down not stopping the work) |
 | `backend/scripts/verify_authz_scenarios.py URL` | against a live server | 65 checks across six scenarios: employee features, manager and leadership features, employee → manager access, manager → another team, user-id manipulation, anonymous access |
 
 Run both before merging a backend change. The pytest harness builds a fresh,
@@ -1113,11 +1144,18 @@ It relies on the backend as follows:
 
 These are real and are not yet fixed:
 
-1. **The case graph costs a few milliseconds a case.** Asking LangGraph where a case is
+1. **Langfuse keeps what it is sent, masked by names it knows.** With tracing on, prompts,
+   answers, job descriptions and resume facts go to Langfuse (in the EU by default) with
+   every user's name and every e-mail address replaced. A name that is not a user's (a
+   client contact in a pasted job description, say), a phone number, or a name written
+   with different spelling is not replaced. Langfuse's own retention and access settings
+   apply to what it holds. Traces of runs that ended before the keys were set are not sent
+   later.
+2. **The case graph costs a few milliseconds a case.** Asking LangGraph where a case is
    takes about 3.5 ms (the rules it replaced took next to nothing); the Workflow list of the
    41 sample cases takes about a quarter of a second, a third of it reading the records. Many
    hundreds of cases would want the list cached or paged.
-2. **Background work lives in the server process.** The orchestrator's own steps and the
+3. **Background work lives in the server process.** The orchestrator's own steps and the
    AI actions people start run on worker threads in the server process. A restart drops one
    under way: the sweep takes an orchestrator step up again; an AI action is reported as
    stopped after ten minutes, and the person starts it again. A chat answer or a client
@@ -1138,14 +1176,14 @@ These are real and are not yet fixed:
    against 10 or 11) and left a skill out; asked for options alike, its next test had a
    question on all 7 skills and the right option the longest in 3 of 7. That is one test,
    and the model can still drift, which the verifier catches.
-3. **Deployment is what a manager records.** The app does not hear from the client: a
+4. **Deployment is what a manager records.** The app does not hear from the client: a
    manager records the client's decision and the start date, and time to deployment is
    counted from that date. Both times are actuals over the cases that got that far; nothing
    is predicted for a case still under way.
-4. **Certifications are checked by a person.** The app does not contact an issuer: a
+5. **Certifications are checked by a person.** The app does not contact an issuer: a
    manager checks the credential ID or link and verifies it, and an expiry date is as it
    was entered. Level-1 assessments count from the first one an employee finishes.
-5. **One host.** All shared state (data, sessions and sign-in rate limits) is in
+6. **One host.** All shared state (data, sessions and sign-in rate limits) is in
    the SQLite file, so any number of workers or processes on one host share it;
    two processes on one database were checked live to share sessions and rate
    limits. Several *hosts* would need a networked database, because SQLite on a

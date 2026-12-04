@@ -12,14 +12,16 @@ def record(run: dict[str, Any]) -> str:
     run_id = random_id("run_")
     execute(
         "INSERT INTO agent_runs (id, agent, userId, demandId, triggeredBy, status, startedAt, finishedAt, "
-        "aiCalls, aiAnswered, usedFallback, overrideReason, input, output, message, verdict, checks) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "aiCalls, aiAnswered, usedFallback, overrideReason, input, output, message, verdict, checks, "
+        "traceId, traceObservationId) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             run_id, run["agent"], run.get("userId"), run.get("demandId"), run.get("triggeredBy"),
             run["status"], run["startedAt"], run["finishedAt"], run.get("aiCalls", 0),
             run.get("aiAnswered", 0), int(bool(run.get("usedFallback"))), run.get("overrideReason"),
             json.dumps(run.get("input") or {}), json.dumps(run.get("output") or {}), run.get("message"),
             run.get("verdict"), json.dumps(run.get("checks") or []),
+            run.get("traceId"), run.get("traceObservationId"),
         ),
     )
     return run_id

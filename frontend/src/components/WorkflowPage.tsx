@@ -33,6 +33,8 @@ interface Run {
   verdict: Verification["verdict"] | null; checks: Verification["checks"];
   /** Who checked an output marked Needs review, when, and what they found. */
   reviewedAt?: string | null; reviewedBy?: string | null; reviewNote?: string | null;
+  /** The run in Langfuse, when tracing is on and was on for this run. */
+  traceUrl?: string | null;
 }
 
 interface CaseDetail {
@@ -64,6 +66,8 @@ interface Step {
 interface Overview {
   days: number; agents: AgentRow[]; problems: Run[]; toReview: Run[]; working: Step[]; groups: string[];
   secondOpinion: { on: boolean; model: string };
+  /** Langfuse: whether runs are traced, where to, and whether it has accepted the keys. */
+  tracing?: { on: boolean; where: string | null; connected: boolean };
 }
 
 /** What the verifier found, when something did not simply pass. */
@@ -164,6 +168,12 @@ const RunResult: React.FC<{ run: Run }> = ({ run }) => (
       <Tag tone={run.usedFallback ? "warn" : undefined}>{run.usedFallback ? "fell back to records" : "model answered"}</Tag>
     )}
     {run.overrideReason && <Tag tone="warn">rule set aside</Tag>}
+    {run.traceUrl && (
+      <a href={run.traceUrl} target="_blank" rel="noopener noreferrer" id={`trace-${run.id}`}
+         className="text-[11.5px] font-semibold underline self-center" style={{ color: "var(--accent)" }}>
+        Open in Langfuse
+      </a>
+    )}
   </span>
 );
 
@@ -596,7 +606,7 @@ export const WorkflowPage: React.FC = () => {
 
       <SectionCard
         title="Agents"
-        subtitle={`What each agent did in the last ${overview?.days ?? 30} days${cases.length ? ", for the people you can see" : ""}, and what the verifier checks on its output. Rules agents never ask the AI model; AI agents fall back to an answer from records when the model is unavailable. ${overview ? (overview.secondOpinion.on ? `A second model (${overview.secondOpinion.model}) also checks what rules cannot judge.` : "The second model's opinion is off: SECOND_OPINION turns it on, one more AI request per check.") : ""}`}
+        subtitle={`What each agent did in the last ${overview?.days ?? 30} days${cases.length ? ", for the people you can see" : ""}, and what the verifier checks on its output. Rules agents never ask the AI model; AI agents fall back to an answer from records when the model is unavailable. ${overview ? (overview.secondOpinion.on ? `A second model (${overview.secondOpinion.model}) also checks what rules cannot judge.` : "The second model's opinion is off: SECOND_OPINION turns it on, one more AI request per check.") : ""}${overview?.tracing?.on ? ` Every run also goes to Langfuse (${overview.tracing.where}) with names and e-mail addresses hidden${overview.tracing.connected ? "" : "; Langfuse has not accepted the keys yet"}.` : ""}`}
         icon={Bot}
       >
         {!overview ? <div className="skeleton h-40" aria-busy="true" /> : (

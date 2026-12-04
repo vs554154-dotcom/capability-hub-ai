@@ -68,6 +68,15 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 # more model request, which a free key's daily quota cannot spare.
 SECOND_OPINION = os.getenv("SECOND_OPINION", "off").strip().lower() in ("on", "true", "1", "yes")
 
+# Langfuse (tracing.py): each agent run, its model requests and the verifier's checks as a
+# trace, with every name and e-mail address replaced before it leaves the server. Off
+# unless both keys are set. LANGFUSE_BASE_URL: Langfuse Cloud EU by default; the US region
+# is https://us.cloud.langfuse.com, or the address of your own Langfuse.
+LANGFUSE_PUBLIC_KEY = (os.getenv("LANGFUSE_PUBLIC_KEY") or "").strip()
+LANGFUSE_SECRET_KEY = (os.getenv("LANGFUSE_SECRET_KEY") or "").strip()
+LANGFUSE_BASE_URL = (os.getenv("LANGFUSE_BASE_URL") or os.getenv("LANGFUSE_HOST")
+                     or "https://cloud.langfuse.com").strip().rstrip("/")
+
 
 def _positive_seconds(name: str, default: float) -> float:
     raw = os.getenv(name)

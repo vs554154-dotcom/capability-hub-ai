@@ -45,7 +45,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, TypeVar
 
-from .. import ai, config
+from .. import ai, config, tracing
 from ..database import transaction
 from ..errors import DomainError, Forbidden, Invalid, NeedsOverride, NotFound
 from ..numeric import js_round
@@ -206,17 +206,29 @@ def run(
         "triggeredBy": actor["id"] if actor else None, "overrideReason": override,
         "input": inputs or {}, "startedAt": started,
     }
+    known = AGENTS.get(agent)
+    # In Langfuse (tracing.py), when it is on: the run, its model requests and the verdict.
+    with tracing.agent_run(name=known.label if known else agent, agent=agent, group=known.group if known else None,
+                           kind=known.kind if known else None, actor_id=record["triggeredBy"], user_id=user_id,
+                           demand_id=demand_id, inputs=inputs) as trace:
+        record["traceId"], record["traceObservationId"] = trace.trace_id, trace.observation_id
+        return _work_and_record(agent, record, trace, work, summary, verify)
+
+
+def _work_and_record(agent: str, record: dict[str, Any], trace: tracing.Run, work: Callable[[], T],
+                     summary: Callable[[T], dict[str, Any]] | None,
+                     verify: Callable[[T], tuple[T, Verification | None]] | None) -> T:
     with ai.counting() as tally:
         try:
             result = work()
         except ai.Stop:
-            _store(record, tally, "cancelled", message=STOPPED_BY_PERSON)
+            _store(record, tally, "cancelled", message=STOPPED_BY_PERSON, trace=trace)
             raise
         except DomainError as refused:
-            _store(record, tally, "refused", message=refused.message)
+            _store(record, tally, "refused", message=refused.message, trace=trace)
             raise
         except Exception as error:
-            _store(record, tally, "failed", message=f"Unexpected error ({type(error).__name__}).")
+            _store(record, tally, "failed", message=f"Unexpected error ({type(error).__name__}).", trace=trace)
             raise
         fell_back = tally.calls > tally.answered or (isinstance(result, dict) and bool(result.get("_fallback")))
         checked: Verification | None = None
@@ -227,7 +239,7 @@ def run(
             try:
                 result, checked = verify(result)
             except ai.Stop:
-                _store(record, tally, "cancelled", message=STOPPED_BY_PERSON)
+                _store(record, tally, "cancelled", message=STOPPED_BY_PERSON, trace=trace)
                 raise
             except Exception:                               # a check that breaks must not cost the answer
                 logger.exception("The verifier could not check a %s run.", agent)
@@ -239,7 +251,7 @@ def run(
             output = summary(result)
         except Exception:                                   # a summary must never cost the answer
             logger.exception("Could not summarise a %s run.", agent)
-    _store(record, tally, "succeeded", fallback=fell_back, output=output, verification=checked)
+    _store(record, tally, "succeeded", fallback=fell_back, output=output, verification=checked, trace=trace)
     if checked is not None and isinstance(result, dict):
         result = {**result, "verification": checked.public()}
     return result
@@ -247,7 +259,10 @@ def run(
 
 def _store(record: dict[str, Any], tally: ai.Tally, status: str, *, fallback: bool = False,
            output: dict[str, Any] | None = None, message: str | None = None,
-           verification: Verification | None = None) -> None:
+           verification: Verification | None = None, trace: tracing.Run = tracing.NOT_TRACED) -> None:
+    trace.end(status=status, output=output, message=message, verdict=verification.verdict if verification else None,
+              checks=verification.public()["checks"] if verification else [], ai_calls=tally.calls,
+              ai_answered=tally.answered, fallback=fallback, override=record.get("overrideReason"))
     try:
         # A run about someone or something that does not exist is still recorded, without the link.
         if record["userId"] and not users.get_user_by_id(record["userId"]):
@@ -940,6 +955,7 @@ def _public_run(r: dict[str, Any]) -> dict[str, Any]:
         "output": r["output"], "message": r.get("message"),
         "verdict": r.get("verdict"), "checks": r.get("checks") or [],
         "reviewedAt": r.get("reviewedAt"), "reviewedBy": r.get("reviewedByName"), "reviewNote": r.get("reviewNote"),
+        "traceUrl": tracing.trace_url(r.get("traceId")),
     }
 
 
@@ -961,6 +977,7 @@ def mark_reviewed(actor: dict[str, Any], run_id: str, note: Any) -> dict[str, An
         if len(text) < MIN_REASON:
             raise Invalid(f"Say in at least {MIN_REASON} characters what you checked.")
         agent_runs.mark_reviewed(run_id, actor["id"], _now(), text[:1000])
+        tracing.person_checked(found.get("traceId"), found.get("traceObservationId"), text[:1000])
         if found.get("userId") and found.get("demandId"):
             nudge(found["userId"], found["demandId"])
     return _public_run(review_target(run_id))
@@ -1005,6 +1022,7 @@ def agents_overview(visible: set[str] | None, days: int = 30) -> dict[str, Any]:
         working += jobs.under_way(visible)          # AI actions people started, in the background
     return {"days": days, "agents": listed, "problems": problems, "toReview": to_review, "working": working,
             "secondOpinion": {"on": second_opinion.enabled(), "model": config.SECOND_OPINION_MODEL},
+            "tracing": tracing.status(),
             "groups": [DEMAND, SKILLGAP, CONCIERGE, GROW, ANALYTICS, FLOW]}
 
 
