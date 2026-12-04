@@ -27,7 +27,7 @@ This section describes the product's intent. `ARCHITECTURE.md` describes what is
 
 - **Frontend** (in `frontend/`): React 19, Vite, TypeScript, Tailwind CSS, Lucide Icons, Web Speech API (Speech Recognition & Speech Synthesis), MediaRecorder / MediaDevices API.
 - **Backend**: Python / FastAPI in `backend/app/`, served by Uvicorn. Owns the SQLite schema (versioned migrations) and seed, and serves the built frontend from `frontend/dist/`. It is the only backend.
-- **AI Integration**: Google Gemini (model `gemini-3.6-flash`, with backup models when it is busy) through `google-genai`, called server-side only from `backend/app/ai.py`.
+- **AI Integration**: Google Gemini (model `gemini-3.6-flash`, with backup models when it is busy) through LangChain (`langchain-google-genai` on our own `google-genai` client), called server-side only from `backend/app/ai.py`: free text, answers in a fixed shape (`services/shapes.py`), and chat answers that may call read-only tools first (`services/copilot_tools.py`).
 - **Port**: Binds `0.0.0.0:$PORT`, default `8000`. In development the Vite server (`npm run dev` in `frontend/`, `:5173`) proxies `/api` to it.
 
 ### ARCHITECTURE DECISION — one backend: Python/FastAPI
@@ -157,7 +157,7 @@ not lost.
 ## 6. Agent Instructions & Behavioral Constraints
 
 When modifying or extending this application:
-1. **Server-Side Security**: All Gemini AI calls must strictly remain server-side — in `backend/app/ai.py` for the live backend. Never expose API keys to the browser. Authority comes from the session cookie only; a user id in a URL or body names a target, never the caller.
+1. **Server-Side Security**: All Gemini AI calls must strictly remain server-side — through LangChain in `backend/app/ai.py`, and nowhere else. A tool a copilot may call reads only what the person asking may see, and never changes a record. Never expose API keys to the browser. Authority comes from the session cookie only; a user id in a URL or body names a target, never the caller.
 2. **Camera & Microphone Permissions**: Hardware access (camera/mic) for interview scenarios must be handled gracefully with fallbacks and permission state indicators.
 3. **Schema changes go through migrations**: Append a `Migration` with the next version number in `backend/app/migrations.py`. Never edit `backend/app/schema_sql.py` — it is the frozen version-1 baseline, and a test fails if it changes. Editing it would give new databases a schema that already-deployed ones never receive.
 4. **Consistent, themed UI**: Build pages from the shared primitives in `frontend/src/components/ui/` (`PageHeader` with what the page is for and how to use it, `SectionCard`, `StatTile`, `Meter`, `Tag`) and colour them with the theme tokens in `frontend/src/index.css` (`var(--surface)`, `var(--accent)`, `var(--ok)`…), so all six themes - one light, five dark - apply. Check new screens at phone and desktop width.

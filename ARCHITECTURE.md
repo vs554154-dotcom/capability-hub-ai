@@ -104,6 +104,8 @@ backend/app/
 │   ├── journey.py       one person's project, assessment, gaps and plan, for every agent
 │   ├── learning.py      tracks built from gaps, knowledge checks, deadlines, tracker
 │   ├── copilot.py       the four AI personas and their deterministic fallbacks
+│   ├── copilot_tools.py  the tools the chat copilots may call, each scoped to what the asker may see
+│   ├── shapes.py        the shapes (Pydantic) the agents ask the model to answer in
 │   ├── orchestrator.py  the order of the flow, every agent run recorded, the cases
 │   ├── verifier.py      rule checks on each agent's output before it is kept or used
 │   ├── access.py        sign-in codes
@@ -118,7 +120,7 @@ backend/app/
 ├── migrations.py      versioned schema migrations
 ├── schema_sql.py      the frozen version-1 baseline: DDL for all 12 tables
 ├── errors.py          domain errors (NotFound, Invalid)
-├── ai.py              Gemini client wrapper
+├── ai.py              Gemini through LangChain: free text, fixed shapes, tools
 ├── security.py        bcrypt hashing
 ├── ratelimit.py       sign-in throttling
 ├── config.py          every environment variable, read once at import
@@ -862,6 +864,33 @@ contains only verified facts and instructs the model not to invent any.
 
 ## 9. AI integration (`ai.py`, `services/copilot.py`)
 
+- **Through LangChain, in one place.** Every model request goes through `ai.py`, with
+  LangChain's Gemini chat model (`langchain_google_genai.ChatGoogleGenerativeAI`, one per
+  model) on top of our own `google-genai` client, so the client keeps its trust store,
+  time limit, single attempt and API version (`v1beta`: google-genai 3 changed its
+  default to `v1`, which serves no preview models and no `-latest` names). Three ways to
+  ask: `ai.generate` (free text), `ai.generate_json` (an answer in a fixed shape) and
+  `ai.converse` (a chat answer the model may look things up for first).
+- **Answers in a fixed shape.** The job description reader, the Level-1 test writer,
+  the answer grader and both second-opinion checks pass a Pydantic model from
+  `services/shapes.py` as `schema=`: Gemini is held to it (`response_json_schema`, with
+  its references written out in place) and the answer is checked against it. One that
+  does not fit is kept as sent, and the agent's own clean-up below still applies.
+- **Tools for the chat copilots.** The SkillGap and Concierge chats, the GROW coach and
+  the analytics chat may call tools (`services/copilot_tools.py`, LangChain tools) before
+  they answer, up to `ai.TOOL_ROUNDS` (4) model requests in all, the last without tools.
+  Each set is made for one conversation and reads only what the asker may see: about the
+  person, `search_courses` (the catalogue) and `skill_record` (their level, target,
+  certifications and courses for one skill); for a manager, `team_member` and
+  `who_has_skill`, over their own team only; for those who may see the organisation's
+  figures, `skill_supply`, counts only, never names. What a tool returned is kept with the
+  prompt as what the answer was written from, so the chat check (section 8) and the second
+  opinion check the answer against it too. The tools only read, and the copilots are told
+  they cannot change anything. Each tool call is logged by name (`cybridge.ai`), never
+  with what it returned.
+- **Gemini 3 samples with fixed settings.** As Google advises, LangChain leaves out a
+  temperature for Gemini 3 models, so the temperatures the agents pass apply only to
+  older backup models. Its warning about it is filtered as known.
 - **Server-side only.** `GEMINI_API_KEY` is read from the environment and used in
   this process. It never reaches the browser.
 - **Optional.** The client is created lazily on first use. With no key, or if a call
@@ -913,7 +942,10 @@ contains only verified facts and instructs the model not to invent any.
   so the check reads the same records the answer was written from.
 - **Personas.** `skill_gap`, `concierge`, `coach` and `analytics` each have a
   system instruction in `copilot.PERSONAS`; an unknown persona falls back to a
-  generic orchestrator. Model: `gemini-3.6-flash` by default, through `google-genai` 2.8.
+  generic orchestrator. Model: `gemini-3.6-flash` by default, through `langchain-google-genai`
+  4.5 on `google-genai` 3.7, which sends its requests with `httpx2` (a timeout from either
+  `httpx` or `httpx2` counts as one). `langchain-core` brings `langsmith`, LangChain's
+  tracing service: it stays off, as none of its settings is given.
 
 Because a fallback also returns `200`, a healthy status code does not prove the
 model was reached. Check for the fallback marker instead.
@@ -1001,7 +1033,7 @@ liveness probe. See `DEPLOY.md` for platform-specific notes.
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 420 tests: the demo data, the question bank (the right option the longest no more often than chance, at each position, never for all three of a skill), the model asked for a question on each skill and options alike in length, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); the handoff notice sent by the orchestrator, once per project, and not to the people the handoff told before it did; chat answers checked by rules (figures off by rounding, dates in words, counts as pairs, names of people outside the records, nothing to check, an answer from records alone not checked); the hard stop (a flagged result holds the track and the orchestrator's draft, a flagged handoff the test, a flagged track the check, a flagged check the sign-off; no reason sets it aside; a note is needed; only someone who may act on the person checks it; a later output replaces a flagged one; a checked output leaves the list and the case moves on); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; the client's decision (only once the resume can be made, held by a flagged output, what is refused and why, once per case, who may record it, never one's own, the stage and the times it gives, counts and days only for leaders) and the two times (calendar days, only where reached, median, fastest and slowest); certifications (what is refused and why, one recorded once, who may record and who may verify, never one's own, who sees whose, health from verified current ones only, expiry counted from today, the chat's view of them, a client resume stating only verified current ones); Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries) |
+| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 438 tests: the demo data, the question bank (the right option the longest no more often than chance, at each position, never for all three of a skill), the model asked for a question on each skill and options alike in length, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); the handoff notice sent by the orchestrator, once per project, and not to the people the handoff told before it did; chat answers checked by rules (figures off by rounding, dates in words, counts as pairs, names of people outside the records, nothing to check, an answer from records alone not checked); the hard stop (a flagged result holds the track and the orchestrator's draft, a flagged handoff the test, a flagged track the check, a flagged check the sign-off; no reason sets it aside; a note is needed; only someone who may act on the person checks it; a later output replaces a flagged one; a checked output leaves the list and the case moves on); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; the client's decision (only once the resume can be made, held by a flagged output, what is refused and why, once per case, who may record it, never one's own, the stage and the times it gives, counts and days only for leaders) and the two times (calendar days, only where reached, median, fastest and slowest); certifications (what is refused and why, one recorded once, who may record and who may verify, never one's own, who sees whose, health from verified current ones only, expiry counted from today, the chat's view of them, a client resume stating only verified current ones); Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries); LangChain (every request through its chat model on our client and API version; a shape sent whole and checked, one that does not fit kept for the agent to clean; a chat that looks something up first, what it looked up kept as what the answer was written from, a tool that does not exist or fails told to the model, the last request without tools, a busy model handing the conversation on; each tool set reading only what the asker may see) |
 | `backend/scripts/verify_authz_scenarios.py URL` | against a live server | 65 checks across six scenarios: employee features, manager and leadership features, employee → manager access, manager → another team, user-id manipulation, anonymous access |
 
 Run both before merging a backend change. The pytest harness builds a fresh,

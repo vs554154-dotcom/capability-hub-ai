@@ -31,6 +31,7 @@ def _slow_generate(*_args, **_kwargs):
 
 def test_slow_ai_call_does_not_block_other_requests(monkeypatch):
     monkeypatch.setattr(ai, "generate", _slow_generate)
+    monkeypatch.setattr(ai, "converse", _slow_generate)      # the chat copilots, with their tools
 
     async def scenario() -> tuple[float, float, int]:
         transport = httpx.ASGITransport(app=app)

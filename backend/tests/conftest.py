@@ -62,6 +62,13 @@ from fastapi.testclient import TestClient  # noqa: E402
 from backend.app import ratelimit  # noqa: E402
 from backend.app.main import app  # noqa: E402
 
+
+def pytest_configure(config: pytest.Config) -> None:
+    # As in ai.py: LangChain leaves out a temperature for Gemini 3 models, as Google
+    # advises, and warns on every request; known and documented.
+    config.addinivalue_line("filterwarnings", "ignore:.*uses fixed sampling defaults.*:UserWarning")
+
+
 PASSWORD = "test-pass"
 
 # Accounts open only with a sign-in code. Tests that are not about opening one start

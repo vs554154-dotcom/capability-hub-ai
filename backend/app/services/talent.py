@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .. import ai
-from . import certifications
+from . import certifications, shapes
 from ..database import transaction
 from ..errors import Invalid, NotFound
 from ..numeric import js_round
@@ -445,7 +445,7 @@ def parse_job_description(text: str) -> dict[str, Any]:
         '"location": string, "domain": string, "employmentType": string}'
     )
     # The reader below is good enough not to keep someone waiting two minutes for a model.
-    parsed = ai.generate_json(prompt, temperature=0.3, within=JD_SECONDS)
+    parsed = ai.generate_json(prompt, temperature=0.3, within=JD_SECONDS, schema=shapes.JobDescriptionReading)
     if isinstance(parsed, dict):
         fields = demand_fields(parsed)
         catalogue = catalog.get_skills()

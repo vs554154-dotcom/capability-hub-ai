@@ -26,6 +26,7 @@ class FakeGemini:
         self.mode = "ok"
         self.reply_text = "Hello from the model."
         self.reply_for = None                 # body -> text, to answer each request differently
+        self.replies: list[dict] = []         # answered in turn first: {"text": ...} or {"functionCall": {...}}
         self.delay_seconds = 0.0
         self.busy: dict[str, int] = {}      # model -> the error status it answers with
         self.retry_delay: str | None = None  # what a busy model says about trying again
@@ -56,6 +57,10 @@ class FakeGemini:
                         payload["error"]["details"] = [{"retryDelay": fake.retry_delay}]
                 elif fake.mode == "error":
                     payload, status = {"error": {"code": 500, "message": "boom"}}, 500
+                elif fake.replies:
+                    payload, status = {"candidates": [{
+                        "content": {"role": "model", "parts": [fake.replies.pop(0)]}, "finishReason": "STOP",
+                    }]}, 200
                 else:
                     payload, status = {
                         "candidates": [{

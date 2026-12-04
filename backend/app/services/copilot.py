@@ -12,7 +12,7 @@ from .. import ai
 from ..database import transaction
 from ..errors import NotFound
 from ..repositories import assessments, catalog, demands, evidence, learning, user_skills, users
-from . import certifications
+from . import certifications, copilot_tools
 from .analytics import org_context
 from .capability import team_rollup
 from .journey import course_lines, gap_line, journey, journey_lines
@@ -45,6 +45,13 @@ You are the **Capability Analytics AI** on the Capability Hub AI platform.
 Style instructions: Data-driven, strategic, objective, and authoritative.
 """,
 }
+
+TOOLS_NOTE = (
+    "You have tools that look things up in the company's records. Use one when the records "
+    "below do not already hold what the question needs; do not call a tool for what is already here. "
+    "The tools only read: you cannot change any record, plan or setting, so never offer to; say "
+    "who can (the person, their manager or L&D) and where in the app."
+)
 
 DEFAULT_PERSONA = """
 You are the **Capability Orchestrator** on the Capability Hub AI platform.
@@ -148,14 +155,15 @@ def orchestrate(
     (`org_view`), in those figures."""
     if agent == "analytics" and org_view:
         context = org_context()
-        text = ai.generate(
+        text = ai.converse(
             prompt,
             system_instruction=(
                 f"{PERSONAS['analytics']}\n\n"
-                "Use only the figures below. Where a component is not measured, say so "
-                "rather than estimating it.\n\n"
-                f"=== ORGANISATION METRICS ===\n{context}"
+                "Use only the figures below, and what the tools look up. Where a component is "
+                "not measured, say so rather than estimating it.\n\n"
+                f"{TOOLS_NOTE}\n\n=== ORGANISATION METRICS ===\n{context}"
             ),
+            tools=copilot_tools.for_organisation(),
             temperature=0.7,
         )
         return text or (
@@ -195,12 +203,13 @@ def orchestrate(
         f"Certifications:\n{certificate_text}\n"
         f"Catalogue courses for those gaps:\n{course_text}"
     )
-    text = ai.generate(
+    text = ai.converse(
         prompt,
         system_instruction=(
-            f"{PERSONAS.get(agent, DEFAULT_PERSONA)}\n\n"
+            f"{PERSONAS.get(agent, DEFAULT_PERSONA)}\n\n{TOOLS_NOTE}\n\n"
             f"=== RELEVANT ORGANIZATION DATA CONTEXT ===\n{context}"
         ),
+        tools=copilot_tools.for_person(user_id) if user else [],
         temperature=0.7,
     )
     if text:
@@ -321,12 +330,14 @@ def coach_team(manager: dict[str, Any], prompt: str) -> str:
         + ("\n".join(f"- {gap_line(g)}" for g in journeys[p["id"]]["gaps"]) or "- None on record.")
         for p in named
     )
-    text = ai.generate(
+    text = ai.converse(
         prompt,
         system_instruction=(
-            f"{PERSONAS['coach']}\n\nUse only the records below; say so when something is not recorded.\n\n"
+            f"{PERSONAS['coach']}\n\nUse only the records below, and what the tools look up; say so "
+            f"when something is not recorded.\n\n{TOOLS_NOTE}\n\n"
             f"=== {manager['name']}'s REPORTS ===\n{team_text}\n{detail_text}"
         ),
+        tools=copilot_tools.for_team(people),
         temperature=0.7,
     )
     if text:

@@ -2,9 +2,11 @@
 
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
-pydantic==2.10.4
+pydantic==2.14.4
 itsdangerous==2.2.0          # signed session cookies (Starlette SessionMiddleware)
 bcrypt==4.2.1                # password hashing
 python-dotenv==1.0.1
-google-genai==2.8.0          # Gemini; HttpOptions.timeout bounds every call (see ai.py)
+google-genai==3.7.0          # Gemini; HttpOptions.timeout bounds every call (see ai.py)
+langchain-core==1.9.0        # LangChain: messages, tools, structured output (see ai.py)
+langchain-google-genai==4.5.4  # LangChain's Gemini chat model, on our own google-genai client
 truststore==0.10.4           # verify Gemini's TLS against the OS trust store (see ai.py)
