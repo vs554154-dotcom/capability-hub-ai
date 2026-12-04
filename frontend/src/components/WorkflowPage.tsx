@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle, Bot, CheckCircle2, Circle, Cpu, RefreshCw, Search, UserCheck, Workflow, X,
+  AlertTriangle, Bot, CheckCircle2, ChevronRight, Circle, Cpu, RefreshCw, Search, UserCheck, Workflow, X,
 } from "lucide-react";
 import { PageHeader, SectionCard, StatTile, Tag, Tone } from "./ui/Page";
 import { Verification, VerdictTag } from "./VerificationNote";
@@ -250,6 +250,49 @@ const DecisionForm: React.FC<{ userId: string; demandId: string; earliest: strin
   );
 };
 
+interface FlowMap {
+  stages: { key: string; label: string }[];
+  paths: [string, string][];
+  steps: { step: string; label: string }[];
+}
+
+/** The case graph the orchestrator runs (LangGraph), drawn from the graph itself: each stage
+    in the column of its place in the flow, with how many cases are there now. */
+const CaseGraph: React.FC<{
+  map: FlowMap; counts: Record<string, number>; selected: string | null; onSelect: (stage: string | null) => void;
+}> = ({ map, counts, selected, onSelect }) => {
+  // A stage's column: the longest path to it from the first stage.
+  const depth: Record<string, number> = {};
+  const first = map.stages[0]?.key;
+  if (first) depth[first] = 0;
+  for (let round = 0; round < map.stages.length; round++) {
+    for (const [from, to] of map.paths) {
+      if (depth[from] !== undefined && (depth[to] ?? -1) < depth[from] + 1) depth[to] = depth[from] + 1;
+    }
+  }
+  const columns: { key: string; label: string }[][] = [];
+  for (const s of map.stages) (columns[depth[s.key] ?? 0] ??= []).push(s);
+  return (
+    <div className="flex flex-wrap items-center gap-2" id="case-graph" aria-label="The case graph">
+      {columns.map((column, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <ChevronRight className="h-4 w-4 shrink-0" style={{ color: "var(--text-mute)" }} aria-hidden="true" />}
+          <div className="flex flex-col gap-1.5">
+            {column.map(s => (
+              <button key={s.key} type="button" id={`graph-${s.key}`} aria-pressed={selected === s.key}
+                      onClick={() => onSelect(selected === s.key ? null : s.key)}
+                      className={`header-btn justify-between gap-3 ${selected === s.key ? "header-btn-primary" : ""}`}>
+                <span>{s.label}</span>
+                <strong>{counts[s.key] ?? 0}</strong>
+              </button>
+            ))}
+          </div>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+};
+
 const CaseDialog: React.FC<{ target: Case | null; onClose: () => void; onChanged?: () => void }> = ({ target, onClose, onChanged }) => {
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [error, setError] = useState("");
@@ -388,6 +431,7 @@ export const WorkflowPage: React.FC = () => {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<Case | null>(null);
   const [loading, setLoading] = useState(false);
+  const [graph, setGraph] = useState<FlowMap | null>(null);
 
   const load = () => {
     setLoading(true); setError("");
@@ -395,6 +439,7 @@ export const WorkflowPage: React.FC = () => {
       .then(([c, o]) => { setData(c); setOverview(o); })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false));
+    getJson<FlowMap>("/api/workflow/flow").then(setGraph).catch(() => setGraph(null));
   };
   useEffect(load, []);
 
@@ -450,6 +495,20 @@ export const WorkflowPage: React.FC = () => {
           tone={toReview ? "warn" : undefined} hint="Outputs the verifier marked; each holds its case until someone checks it"
         />
       </div>
+
+      {graph && data && (
+        <SectionCard
+          title="How a case moves"
+          subtitle={<>The orchestrator runs each case through this graph (LangGraph): it reads the case from the records,
+            carries it as far as they show, then takes by itself the steps that need no decision
+            ({graph.steps.map(s => s.label.toLowerCase()).join("; ")}) and stops where a person must act.
+            Select a stage to show its cases.</>}
+          icon={Workflow}
+        >
+          <CaseGraph map={graph} counts={Object.fromEntries(data.stages.map(s => [s.key, s.count]))}
+                     selected={stage} onSelect={setStage} />
+        </SectionCard>
+      )}
 
       <SectionCard title="Cases" subtitle="Longest waiting first within each stage. Select a stage to show only its cases." icon={UserCheck}>
         {!data ? <div className="skeleton h-48" aria-busy="true" /> : (

@@ -54,7 +54,7 @@ from ..repositories import (
     user_skills, users,
 )
 from ..repositories._common import iso
-from . import copilot, deployment, jobs, journey, learning, second_opinion, skillgap, talent, verifier
+from . import copilot, deployment, flow, jobs, journey, learning, second_opinion, skillgap, talent, verifier
 from .verifier import Verification
 
 logger = logging.getLogger("cybridge.orchestrator")
@@ -146,36 +146,13 @@ SECOND_CHECKS: dict[str, str] = {
 CHAT = {"skill_gap": "skillgap_chat", "concierge": "concierge_chat", "coach": "coach_chat",
         "analytics": "analytics_chat"}
 
-STAGES = [
-    ("handed_off", "Handed off"), ("assessed", "Assessed"), ("learning", "Learning"),
-    ("trained", "Trained"), ("awaiting_signoff", "Awaiting sign-off"), ("not_ready", "Not ready"),
-    ("cleared", "Cleared"), ("resume_ready", "Resume ready"), ("started", "On the project"),
-    ("not_selected", "Not selected"),
-]
-STAGE_LABEL = dict(STAGES)
 MIN_REASON = 10
 
-# The hard stop. An output the verifier marked "needs review" holds every later step of
-# its case until a person has checked it (mark_reviewed): each step below waits for the
-# outputs it builds on. There is no going ahead anyway with a reason; the check is the way.
-_BEFORE_TRACK = ("handoff", "assessment_builder", "answer_grader", "assessment_scorer")
-REVIEWED_BEFORE: dict[str, tuple[str, ...]] = {
-    "assessment": ("handoff",),
-    "track": _BEFORE_TRACK,
-    "post_check": (*_BEFORE_TRACK, "track_assigner"),
-    "sign_off": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
-    "resume": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
-    "decision": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
-}
-# The step each stage waits to take next, and the orchestrator's own steps that are held.
-STAGE_NEXT = {"handed_off": "assessment", "assessed": "track", "trained": "post_check", "not_ready": "post_check",
-              "awaiting_signoff": "sign_off", "cleared": "resume", "resume_ready": "resume"}
-STEP_HELD_BY = {"draft_track": "track", "post_check": "post_check"}
-
-
-def held_by(progress: dict[str, Any], step: str | None) -> list[dict[str, Any]]:
-    """The unchecked outputs on a case that hold `step`."""
-    return [r for r in progress.get("toReview") or [] if step and r["agent"] in REVIEWED_BEFORE[step]]
+# The stages, the order rules that hold them and the hard stop belong to the case graph
+# (services/flow.py, LangGraph); they are named here too, for the actions below.
+STAGES, STAGE_LABEL = flow.STAGES, flow.STAGE_LABEL
+REVIEWED_BEFORE, STAGE_NEXT, STEP_HELD_BY = flow.REVIEWED_BEFORE, flow.STAGE_NEXT, flow.STEP_HELD_BY
+held_by = flow.held_by
 
 
 class ReviewFirst(DomainError):
@@ -806,46 +783,11 @@ def manager_insight(actor: dict[str, Any], employee_id: str) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 
 def stage_of(progress: dict[str, Any]) -> dict[str, Any]:
-    """The case's stage, since when, who it waits for and what they should do next."""
-    check = progress["check"] or {}
-    status = check.get("status")
-    done, steps = progress["stepsDone"], progress["steps"]
-    decision = progress.get("decision") or {}
-    if decision.get("outcome") == "started":
-        key, since, waiting = "started", decision.get("startedOn"), "nobody"
-        step = f"On the project since {decision.get('startedOn')}: nothing more to do on this case"
-    elif decision.get("outcome") == "not_selected":
-        key, since, waiting = "not_selected", decision.get("recordedAt"), "nobody"
-        step = "The client did not select them: hand them off to another project when one fits"
-    elif progress["eligible"]:
-        key, since, waiting = "resume_ready", check.get("signedOffAt"), "manager"
-        step = ("Record the client's decision: started on the project, or not selected"
-                if progress.get("resumeAt") else "Generate the client resume")
-    elif status == "cleared":
-        key, since, waiting = "cleared", check.get("signedOffAt"), "manager"
-        step = progress["reasons"][0] if progress["reasons"] else "Check what still blocks the client resume"
-    elif status == "not_ready":
-        key, since, waiting = "not_ready", check.get("signedOffAt"), "manager"
-        step = "Agree more learning, then run a new post-training check"
-    elif status == "pending_signoff":
-        key, since, waiting, step = "awaiting_signoff", check.get("createdAt"), "manager", \
-            "Sign off the post-training check: cleared or not ready"
-    elif progress["trained"]:
-        key, since, waiting, step = "trained", progress["trainedAt"], "manager", "Run the post-training check"
-    elif steps:
-        key, since, waiting = "learning", progress["lastCapturedAt"], "employee"
-        step = f"Finish the learning track: {done} of {steps} step{'' if steps == 1 else 's'} done"
-    elif progress["assessedAt"]:
-        key, since, waiting, step = "assessed", progress["assessedAt"], "manager", "Give a learning track (manager or L&D)"
-    else:
-        key, since, waiting, step = "handed_off", progress["lastCapturedAt"], "employee", "Take the Level-1 assessment"
-    held = held_by(progress, STAGE_NEXT.get(key))
-    if held:
-        waiting = "manager"
-        step = "Check what the verifier marked first: " + ", ".join(
-            sorted({AGENTS[r["agent"]].label for r in held if r["agent"] in AGENTS}))
-    return {"stage": key, "stageLabel": STAGE_LABEL[key], "since": since, "waitingFor": waiting, "nextAction": step,
-            "held": [r["id"] for r in held]}
+    """The case's stage, since when, who it waits for and what they should do next: the
+    case graph's answer (services/flow.py), from progress already read."""
+    state = flow.where(CASE_GRAPH, progress)
+    return {"stage": state["stage"], "stageLabel": STAGE_LABEL[state["stage"]], "since": state["since"],
+            "waitingFor": state["waiting_for"], "nextAction": state["next_action"], "held": state["held"]}
 
 
 def _days_since(moment: str | None) -> int | None:
@@ -921,6 +863,18 @@ def cases(visible: set[str] | None) -> dict[str, Any]:
     return {
         "stages": [{"key": k, "label": label, "count": sum(r["stage"] == k for r in rows)} for k, label in STAGES],
         "cases": rows,
+    }
+
+
+def flow_map() -> dict[str, Any]:
+    """The case graph as LangGraph holds it: its stages, the paths between them, the steps
+    the orchestrator takes by itself, and the graph drawn in Mermaid."""
+    graph = CASE_GRAPH.get_graph()
+    return {
+        "stages": [{"key": k, "label": label} for k, label in STAGES],
+        "paths": [[e.source, e.target] for e in graph.edges if e.source in STAGE_LABEL and e.target in STAGE_LABEL],
+        "steps": [{"step": s, "label": STEP_LABEL[s]} for s in STEPS],
+        "mermaid": graph.draw_mermaid(),
     }
 
 
@@ -1094,24 +1048,9 @@ def _public_step(st: dict[str, Any]) -> dict[str, Any]:
 
 
 def due_steps(progress: dict[str, Any]) -> list[tuple[str, str]]:
-    """The steps due on a case, each with the moment it became due."""
-    told = [] if not progress["handedOff"] or progress.get("toldOfHandoff", True) else \
-        [("handoff_notice", progress.get("handedOffAt") or progress["lastCapturedAt"] or "")]
-    stage = stage_of(progress)["stage"]
-    check = progress["check"] or {}
-    if stage == "assessed":
-        return told + [("draft_track", progress["assessedAt"] or "")]
-    if stage == "trained" and not progress["pendingEvidence"]:
-        return told + [("post_check", progress["trainedAt"] or "")]
-    if (stage == "awaiting_signoff" and not progress["pendingEvidence"] and progress["lastProofAt"]
-            and progress["lastProofAt"] > (check.get("createdAt") or "")):
-        # Proof approved after the check was drafted: draft it again, so it sees the proof.
-        return told + [("post_check", progress["lastProofAt"])]
-    if stage == "resume_ready":
-        return told + [("cleared_notice", check.get("signedOffAt") or "")]
-    if stage == "not_ready":
-        return told + [("not_ready_notice", check.get("signedOffAt") or "")]
-    return told
+    """The steps due on a case, each with the moment it became due: the case graph's
+    `settle` node, from progress already read."""
+    return flow.where(CASE_GRAPH, progress)["due"]
 
 
 def _tell(person: dict[str, Any], demand: dict[str, Any], step: str, title: str, message: str, *,
@@ -1177,28 +1116,39 @@ STEPS: dict[str, Callable[[dict[str, Any], dict[str, Any]], None]] = {
 }
 
 
-def move_on(user_id: str, demand_id: str) -> list[str]:
-    """Take every step that is due on this case, once each. Returns the steps taken."""
-    taken: list[str] = []
+def _read_case(user_id: str, demand_id: str) -> dict[str, Any] | None:
+    """A case's progress for the graph, or None when the person or the project is gone."""
+    if not users.get_user_by_id(user_id) or not demands.get_project_demand_by_id(demand_id):
+        return None
+    return _case(user_id, demand_id)
+
+
+def _take(user_id: str, demand_id: str, step: str, moment: str) -> bool:
+    """Take one step, once: claimed under the moment it became due, so no other worker or
+    sweep takes it too. True if it was taken now."""
+    key = f"{step}:{user_id}:{demand_id}:{moment}"
+    if not case_steps.claim(key, user_id, demand_id, step):
+        return False
     person, demand = users.get_user_by_id(user_id), demands.get_project_demand_by_id(demand_id)
-    if not person or not demand:
-        return taken
-    progress = _case(user_id, demand_id)
-    for step, moment in due_steps(progress):
-        if held_by(progress, STEP_HELD_BY.get(step)):
-            continue                                    # the hard stop: a person checks first
-        key = f"{step}:{user_id}:{demand_id}:{moment}"
-        if not case_steps.claim(key, user_id, demand_id, step):
-            continue
-        try:
-            STEPS[step](person, demand)
-        except Exception as error:
-            logger.exception("The %s step on %s / %s failed.", step, user_id, demand_id)
-            case_steps.finish(key, "failed", f"Unexpected error ({type(error).__name__}).")
-            continue
-        case_steps.finish(key, "done")
-        taken.append(step)
-    return taken
+    try:
+        STEPS[step](person, demand)
+    except Exception as error:
+        logger.exception("The %s step on %s / %s failed.", step, user_id, demand_id)
+        case_steps.finish(key, "failed", f"Unexpected error ({type(error).__name__}).")
+        return False
+    case_steps.finish(key, "done")
+    return True
+
+
+# The case graph (LangGraph): where each case stands, and the steps it takes by itself.
+CASE_GRAPH = flow.build(_read_case, _take, lambda agent: AGENTS[agent].label if agent in AGENTS else agent)
+
+
+def move_on(user_id: str, demand_id: str) -> list[str]:
+    """Take every step that is due on this case, once each, by running the case graph:
+    it reads the case, takes the first step due that is not held, reads it again, and so
+    on until what remains needs a person. Returns the steps taken."""
+    return flow.move_on(CASE_GRAPH, user_id, demand_id)
 
 
 def _quietly(user_id: str, demand_id: str) -> list[str]:

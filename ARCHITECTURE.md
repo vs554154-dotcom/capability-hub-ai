@@ -107,6 +107,7 @@ backend/app/
 │   ├── copilot_tools.py  the tools the chat copilots may call, each scoped to what the asker may see
 │   ├── shapes.py        the shapes (Pydantic) the agents ask the model to answer in
 │   ├── orchestrator.py  the order of the flow, every agent run recorded, the cases
+│   ├── flow.py          the case flow as a LangGraph graph: stages, hard stop, steps taken by itself
 │   ├── verifier.py      rule checks on each agent's output before it is kept or used
 │   ├── access.py        sign-in codes
 │   └── analytics.py     organisation-wide metrics and the deployment pipeline
@@ -537,6 +538,7 @@ graph:
 | GET | `/api/jobs`, `/api/jobs/{id}` · POST `/api/jobs/{id}/cancel` | `require_auth`; a job is read or stopped only by the person who started it (404 for anyone else) |
 | GET | `/api/workflow/cases/{userId}/{demandId}` | manager-or-above + `ensure_may_access` on the person |
 | POST | `/api/workflow/runs/{id}/review` | manager-or-above + `ensure_may_access` on the person the output is about (never one's own case) |
+| GET | `/api/workflow/flow` | manager-or-above: the case graph's stages, paths and steps |
 | POST | `/api/workflow/cases/{userId}/{demandId}/decision` | manager-or-above + `ensure_may_access` on the person (never one's own case); the orchestrator's order rule |
 | GET | `/api/manager/post-assessment/pending/{employeeId}` | manager-or-above + `ensure_may_access` |
 | POST | `/api/agent/generate-jd-assessment`, `/assessment-answer`, `/evaluate-interview-answer`, `/evaluate-interview-answers`, `/complete-skillgap-assessment` | `require_auth`; an assessment is answered only by the person it was made for |
@@ -608,6 +610,32 @@ check, sign-off, resume, the client's decision, the copilots); it calls the serv
 **A case** is one person and one project, opened by the handoff. Its stage is not stored:
 `journey.case_progress` reads it from what the agents stored, and the Workflow page, the
 rules below and `analytics.deployment_pipeline` all use that one reading.
+
+**The case graph** (`services/flow.py`, LangGraph). The flow is one compiled `StateGraph`
+(`orchestrator.CASE_GRAPH`), with a node for each stage and three of its own:
+
+```mermaid
+flowchart LR
+    read --> handed_off --> assessed --> learning --> trained
+    trained --> awaiting_signoff & not_ready & cleared
+    cleared --> resume_ready --> started & not_selected
+    awaiting_signoff & not_ready & started & not_selected --> settle
+    settle -. "a step is due (moving on)" .-> take --> read
+```
+
+`read` reads the case from the records; each stage node says who the case waits for and
+what they should do; its edge carries the case on only as far as the records show it has
+got (`flow.furthest`: a decision wins over the resume, the resume over the sign-off, a
+check over the learning it may have come early to). Every stage node with nothing further
+also goes to `settle`, which applies the hard stop and lists the steps due that need no
+decision. The graph keeps nothing about a case: its state lives for one run. Run to say
+where a case is (`flow.where`, used by `stage_of` and `due_steps`), it stops there. Run to
+move the case on (`flow.move_on`), `take` takes the first due step that is not held,
+claimed once in `case_steps`, and the graph reads the case again, until what remains needs
+a person; LangGraph's saved pauses (checkpoints) are not used, because they would keep a
+second copy of each case beside the records. A test compares the graph with the rules it
+replaced on 3,000 generated cases and every sample case; the Workflow page draws it from
+`GET /api/workflow/flow`, which reads it from LangGraph.
 
 | Stage | Reached when | Waits for |
 |---|---|---|
@@ -1033,7 +1061,7 @@ liveness probe. See `DEPLOY.md` for platform-specific notes.
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 438 tests: the demo data, the question bank (the right option the longest no more often than chance, at each position, never for all three of a skill), the model asked for a question on each skill and options alike in length, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); the handoff notice sent by the orchestrator, once per project, and not to the people the handoff told before it did; chat answers checked by rules (figures off by rounding, dates in words, counts as pairs, names of people outside the records, nothing to check, an answer from records alone not checked); the hard stop (a flagged result holds the track and the orchestrator's draft, a flagged handoff the test, a flagged track the check, a flagged check the sign-off; no reason sets it aside; a note is needed; only someone who may act on the person checks it; a later output replaces a flagged one; a checked output leaves the list and the case moves on); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; the client's decision (only once the resume can be made, held by a flagged output, what is refused and why, once per case, who may record it, never one's own, the stage and the times it gives, counts and days only for leaders) and the two times (calendar days, only where reached, median, fastest and slowest); certifications (what is refused and why, one recorded once, who may record and who may verify, never one's own, who sees whose, health from verified current ones only, expiry counted from today, the chat's view of them, a client resume stating only verified current ones); Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries); LangChain (every request through its chat model on our client and API version; a shape sent whole and checked, one that does not fit kept for the agent to clean; a chat that looks something up first, what it looked up kept as what the answer was written from, a tool that does not exist or fails told to the model, the last request without tools, a busy model handing the conversation on; each tool set reading only what the asker may see) |
+| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 456 tests: the demo data, the question bank (the right option the longest no more often than chance, at each position, never for all three of a skill), the model asked for a question on each skill and options alike in length, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); the handoff notice sent by the orchestrator, once per project, and not to the people the handoff told before it did; chat answers checked by rules (figures off by rounding, dates in words, counts as pairs, names of people outside the records, nothing to check, an answer from records alone not checked); the hard stop (a flagged result holds the track and the orchestrator's draft, a flagged handoff the test, a flagged track the check, a flagged check the sign-off; no reason sets it aside; a note is needed; only someone who may act on the person checks it; a later output replaces a flagged one; a checked output leaves the list and the case moves on); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; the client's decision (only once the resume can be made, held by a flagged output, what is refused and why, once per case, who may record it, never one's own, the stage and the times it gives, counts and days only for leaders) and the two times (calendar days, only where reached, median, fastest and slowest); certifications (what is refused and why, one recorded once, who may record and who may verify, never one's own, who sees whose, health from verified current ones only, expiry counted from today, the chat's view of them, a client resume stating only verified current ones); Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries); the case graph (the same stage, next action and due steps as the rules it replaced on 3,000 generated cases and every sample case; a node per stage; walking only as far as the records show; each step taken once, the case read again after each; a step claimed elsewhere or held not taken; a case gone ending the run; drawn for the Workflow page); LangChain (every request through its chat model on our client and API version; a shape sent whole and checked, one that does not fit kept for the agent to clean; a chat that looks something up first, what it looked up kept as what the answer was written from, a tool that does not exist or fails told to the model, the last request without tools, a busy model handing the conversation on; each tool set reading only what the asker may see) |
 | `backend/scripts/verify_authz_scenarios.py URL` | against a live server | 65 checks across six scenarios: employee features, manager and leadership features, employee → manager access, manager → another team, user-id manipulation, anonymous access |
 
 Run both before merging a backend change. The pytest harness builds a fresh,
@@ -1085,7 +1113,11 @@ It relies on the backend as follows:
 
 These are real and are not yet fixed:
 
-1. **Background work lives in the server process.** The orchestrator's own steps and the
+1. **The case graph costs a few milliseconds a case.** Asking LangGraph where a case is
+   takes about 3.5 ms (the rules it replaced took next to nothing); the Workflow list of the
+   41 sample cases takes about a quarter of a second, a third of it reading the records. Many
+   hundreds of cases would want the list cached or paged.
+2. **Background work lives in the server process.** The orchestrator's own steps and the
    AI actions people start run on worker threads in the server process. A restart drops one
    under way: the sweep takes an orchestrator step up again; an AI action is reported as
    stopped after ten minutes, and the person starts it again. A chat answer or a client
@@ -1106,14 +1138,14 @@ These are real and are not yet fixed:
    against 10 or 11) and left a skill out; asked for options alike, its next test had a
    question on all 7 skills and the right option the longest in 3 of 7. That is one test,
    and the model can still drift, which the verifier catches.
-2. **Deployment is what a manager records.** The app does not hear from the client: a
+3. **Deployment is what a manager records.** The app does not hear from the client: a
    manager records the client's decision and the start date, and time to deployment is
    counted from that date. Both times are actuals over the cases that got that far; nothing
    is predicted for a case still under way.
-3. **Certifications are checked by a person.** The app does not contact an issuer: a
+4. **Certifications are checked by a person.** The app does not contact an issuer: a
    manager checks the credential ID or link and verifies it, and an expiry date is as it
    was entered. Level-1 assessments count from the first one an employee finishes.
-4. **One host.** All shared state (data, sessions and sign-in rate limits) is in
+5. **One host.** All shared state (data, sessions and sign-in rate limits) is in
    the SQLite file, so any number of workers or processes on one host share it;
    two processes on one database were checked live to share sessions and rate
    limits. Several *hosts* would need a networked database, because SQLite on a

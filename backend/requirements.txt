@@ -9,4 +9,5 @@ python-dotenv==1.0.1
 google-genai==3.7.0          # Gemini; HttpOptions.timeout bounds every call (see ai.py)
 langchain-core==1.9.0        # LangChain: messages, tools, structured output (see ai.py)
 langchain-google-genai==4.5.4  # LangChain's Gemini chat model, on our own google-genai client
+langgraph==1.2.25            # LangGraph: the case flow as one graph (services/flow.py)
 truststore==0.10.4           # verify Gemini's TLS against the OS trust store (see ai.py)

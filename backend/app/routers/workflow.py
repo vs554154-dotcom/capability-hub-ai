@@ -19,6 +19,12 @@ def cases(session_user: dict = Depends(require_manager_or_above)) -> dict[str, A
     return orchestrator.cases(visible_user_ids(session_user))
 
 
+@router.get("/flow")
+def case_flow(_: dict = Depends(require_manager_or_above)) -> dict[str, Any]:
+    """The case graph the orchestrator runs (LangGraph): its stages and the paths between them."""
+    return orchestrator.flow_map()
+
+
 @router.get("/cases/{userId}/{demandId}")
 def case(userId: str, demandId: str, session_user: dict = Depends(require_manager_or_above)) -> dict[str, Any]:
     ensure_may_access(session_user, userId, NOT_OWN_DATA)
