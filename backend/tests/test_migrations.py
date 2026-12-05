@@ -80,8 +80,10 @@ def test_an_empty_database_is_built_to_the_latest_version(tmp_path, baseline_col
     assert migrate(conn) == list(range(1, LATEST_VERSION + 1))
     assert migrations.current_version(conn) == LATEST_VERSION
     built = columns(conn)
+    # One later column on a baseline table: when a skill baseline was first captured.
+    assert built["skill_baselines"].pop("firstCapturedAt") == ("TEXT", 0, None, 0)
     assert {t: c for t, c in built.items() if t in baseline_columns} == baseline_columns
-    # Later migrations only add tables on top of the baseline.
+    # Otherwise later migrations only add tables on top of the baseline.
     assert set(built) - set(baseline_columns) == {"sessions", "rate_limits", "eri_snapshots", "skillgap_assessments", "sign_in_codes", "agent_runs", "case_steps", "agent_jobs", "certifications", "client_decisions"}
 
 
@@ -206,6 +208,49 @@ def test_a_database_newer_than_the_code_is_refused(tmp_path):
 
     with pytest.raises(MigrationError, match="newer"):
         migrate(conn)
+
+
+def test_first_captures_are_filled_from_the_first_handoff(tmp_path):
+    """Before migration 16 a learning track or a repeat handoff moved every baseline's
+    capturedAt. The first capture is taken from the case's first successful handoff or
+    project-track run, or the row's own capturedAt when there is none or it is earlier."""
+    conn = connect(tmp_path / "db.sqlite")
+    migrate(conn, [m for m in MIGRATIONS if m.version < 16])
+    conn.executescript("""
+        INSERT INTO users (id, name, email, role, avatar, title, department)
+        VALUES ('E1', 'A', 'a@x', 'employee', 'a.png', 'Engineer', 'QA'),
+               ('E2', 'B', 'b@x', 'employee', 'b.png', 'Engineer', 'QA');
+        INSERT INTO skills (id, name, category, description)
+        VALUES ('sk_1', 'SQL', 'Data', 'd'), ('sk_2', 'Go', 'Code', 'd');
+        INSERT INTO skill_baselines (userId, skillId, demandId, baselineLevel, capturedAt) VALUES
+            ('E1', 'sk_1', 'D1', 2, '2026-11-20T10:00:00.000Z'),   -- handed off 17th, track 20th, again 19th
+            ('E1', 'sk_2', 'D1', 1, '2026-11-20T10:00:00.000Z'),
+            ('E1', 'sk_1', 'D2', 2, '2026-11-25T10:00:00.000Z'),   -- a track on the 22nd, then a handoff
+            ('E1', 'sk_1', 'D3', 3, '2026-11-26T10:00:00.000Z'),   -- no run recorded
+            ('E2', 'sk_1', 'D1', 1, '2026-11-10T10:00:00.000Z');   -- E1's runs are not E2's
+        INSERT INTO agent_runs (id, agent, userId, demandId, status, startedAt, finishedAt) VALUES
+            ('r1', 'handoff', 'E1', 'D1', 'failed', '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:01.000Z'),
+            ('r2', 'handoff', 'E1', 'D1', 'succeeded', '2026-11-17T09:39:00.000Z', '2026-11-17T09:39:01.000Z'),
+            ('r3', 'handoff', 'E1', 'D1', 'succeeded', '2026-11-19T09:00:00.000Z', '2026-11-19T09:00:01.000Z'),
+            ('r4', 'track_assigner', 'E1', 'D1', 'succeeded', '2026-11-20T10:00:00.000Z', '2026-11-20T10:00:01.000Z'),
+            ('r5', 'matcher', 'E1', 'D1', 'succeeded', '2026-11-01T09:00:00.000Z', '2026-11-01T09:00:01.000Z'),
+            ('r6', 'track_assigner', 'E1', 'D2', 'succeeded', '2026-11-22T09:00:00.000Z', '2026-11-22T09:00:01.000Z'),
+            ('r7', 'handoff', 'E1', 'D2', 'succeeded', '2026-11-25T10:00:00.000Z', '2026-11-25T10:00:01.000Z'),
+            ('r8', 'handoff', 'E1', 'D4', 'succeeded', '2026-11-02T09:00:00.000Z', '2026-11-02T09:00:01.000Z'),
+            ('r9', 'handoff', 'E2', 'D1', 'succeeded', '2026-11-03T09:00:00.000Z', '2026-11-03T09:00:01.000Z');
+    """)
+
+    migrate(conn)
+
+    rows = conn.execute("SELECT userId, skillId, demandId, capturedAt, firstCapturedAt FROM skill_baselines "
+                        "ORDER BY userId, demandId, skillId").fetchall()
+    assert rows == [
+        ("E1", "sk_1", "D1", "2026-11-20T10:00:00.000Z", "2026-11-17T09:39:00.000Z"),
+        ("E1", "sk_2", "D1", "2026-11-20T10:00:00.000Z", "2026-11-17T09:39:00.000Z"),
+        ("E1", "sk_1", "D2", "2026-11-25T10:00:00.000Z", "2026-11-22T09:00:00.000Z"),
+        ("E1", "sk_1", "D3", "2026-11-26T10:00:00.000Z", "2026-11-26T10:00:00.000Z"),
+        ("E2", "sk_1", "D1", "2026-11-10T10:00:00.000Z", "2026-11-03T09:00:00.000Z"),
+    ]
 
 
 def test_the_title_fix_changes_only_the_exact_seeded_value(tmp_path):

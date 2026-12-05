@@ -910,7 +910,8 @@ def case_detail(user_id: str, demand_id: str) -> dict[str, Any]:
 
     check = progress["check"] or {}
     steps = [
-        ("Handed off", first("handoff") or (progress["lastCapturedAt"] if not progress["steps"] else None), True),
+        # The day the two times count from: the first capture, which no later one moves.
+        ("Handed off", progress["handedOffAt"], True),
         ("Level-1 assessment taken", progress["assessedAt"], progress["assessedAt"] is not None),
         ("Learning track given", first("track_assigner") or (progress["lastCapturedAt"] if progress["steps"] else None),
          progress["steps"] > 0),

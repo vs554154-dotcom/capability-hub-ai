@@ -323,6 +323,25 @@ def _run_traces(conn: sqlite3.Connection) -> None:
     conn.execute("ALTER TABLE agent_runs ADD COLUMN traceObservationId TEXT")
 
 
+def _first_capture(conn: sqlite3.Connection) -> None:
+    """When each baseline was first captured. `capturedAt` moves on with every later
+    capture (a repeat handoff, a learning track for the project), so the project captured
+    last is a person's active one; `firstCapturedAt` is set when the row is written and
+    never moves, and the time to readiness and the time to deployment count from it.
+
+    Rows already there get the first successful handoff or project-track run of their
+    case, since either one captures the baselines, or their own `capturedAt` when that is
+    earlier or no such run was recorded."""
+    conn.execute("ALTER TABLE skill_baselines ADD COLUMN firstCapturedAt TEXT")
+    conn.execute(
+        """UPDATE skill_baselines SET firstCapturedAt = MIN(capturedAt, COALESCE((
+               SELECT MIN(r.startedAt) FROM agent_runs r
+                WHERE r.userId = skill_baselines.userId AND r.demandId = skill_baselines.demandId
+                  AND r.agent IN ('handoff', 'track_assigner') AND r.status = 'succeeded'
+           ), capturedAt))"""
+    )
+
+
 MIGRATIONS: list[Migration] = [
     Migration(
         1,
@@ -344,6 +363,8 @@ MIGRATIONS: list[Migration] = [
     Migration(14, "Client decisions: started on the project, or not selected, once the client has the resume",
               _client_decisions),
     Migration(15, "Run traces: where each agent run is in Langfuse, when tracing is on", _run_traces),
+    Migration(16, "Baselines: when each was first captured, which the time to readiness and to deployment count from",
+              _first_capture),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

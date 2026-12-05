@@ -122,7 +122,9 @@ def case_progress(user_id: str, demand_id: str) -> dict[str, Any]:
     Workflow page and the deployment pipeline all read this, so they cannot disagree.
 
     `lastCapturedAt` is when the levels were last saved for the project: at the handoff,
-    and again when a track for it is given; `handedOffAt` is the first time.
+    and again when a track for it is given or the person is handed off to it again.
+    `handedOffAt` is the first time, which no later save moves: the time to readiness and
+    the time to deployment count from it.
     `toldOfHandoff`: the person has had the handoff notice for this project (it carries
     the project's name), from the orchestrator or, before it sent them, the handoff.
     `decision`: the client's, once it has the resume (started on the project, or not)."""
@@ -139,7 +141,7 @@ def case_progress(user_id: str, demand_id: str) -> dict[str, Any]:
     trained = bool(steps) and len(done) == len(steps)
     return {
         "handedOff": bool(baselines),
-        "handedOffAt": min((b["capturedAt"] for b in baselines), default=None),
+        "handedOffAt": min((b["firstCapturedAt"] for b in baselines), default=None),
         "lastCapturedAt": max((b["capturedAt"] for b in baselines), default=None),
         "toReview": unchecked_reviews(user_id, demand_id) if baselines else [],
         "toldOfHandoff": bool(baselines and demand) and reminders.has_titled(

@@ -38,7 +38,7 @@ export const VerificationNote: React.FC<{ verification?: Verification | null; wh
         <VerdictTag verdict={verification.verdict} />
         <span>
           {ok
-            ? `${what} was checked against the records: ${verification.checks.length} checks passed.`
+            ? `${what} was checked against the records: ${verification.checks.length} check${verification.checks.length === 1 ? "" : "s"} passed.`
             : verification.verdict === "fixed"
               ? `${what} was checked against the records, and something unsupported was taken off:`
               : `${what} was checked against the records. A person should look at:`}

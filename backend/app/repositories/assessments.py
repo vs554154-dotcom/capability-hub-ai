@@ -82,24 +82,28 @@ def sign_off(assessment_id: str, signed_off_by: str, decision: str) -> None:
 def capture_baselines(user_id: str, current_levels: list[tuple[str, int]], demand_id: str) -> None:
     """Record current levels as the "before" state for this demand. A repeat handoff
     never resets a level - which would silently collapse measured growth to zero - but
-    its date moves on, so the demand handed off last is the active one."""
+    its date moves on, so the demand handed off last is the active one.
+    `firstCapturedAt` is written with the row and never moved: the case's two signature
+    times count from it."""
     captured_at = now_iso()
     for skill_id, level in current_levels:
         execute(
             """
             INSERT INTO skill_baselines
-                (userId, skillId, demandId, baselineLevel, capturedAt)
-            VALUES (?, ?, ?, ?, ?)
+                (userId, skillId, demandId, baselineLevel, capturedAt, firstCapturedAt)
+            VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(userId, skillId, demandId) DO UPDATE SET capturedAt = excluded.capturedAt
             """,
-            (user_id, skill_id, demand_id, level, captured_at),
+            (user_id, skill_id, demand_id, level, captured_at, captured_at),
         )
 
 
 def get_baselines(user_id: str, demand_id: str) -> list[dict[str, Any]]:
+    """A case's baselines. A row put in without its first capture (sample data written
+    before there was one) counts its last capture as its first."""
     return [dict(r) for r in query_all(
-        "SELECT skillId, baselineLevel, capturedAt FROM skill_baselines "
-        "WHERE userId = ? AND demandId = ?",
+        "SELECT skillId, baselineLevel, capturedAt, COALESCE(firstCapturedAt, capturedAt) AS firstCapturedAt "
+        "FROM skill_baselines WHERE userId = ? AND demandId = ?",
         (user_id, demand_id),
     )]
 

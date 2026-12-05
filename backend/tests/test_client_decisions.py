@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 from backend.app import config
 from backend.app.database import execute, query_one
 from backend.app.main import app
-from backend.app.services import analytics, deployment, orchestrator
+from backend.app.repositories import assessments as baselines
+from backend.app.services import analytics, deployment, journey, orchestrator, talent
 
 from .conftest import ACCOUNTS, PASSWORD
 from .test_agent_flow import (  # noqa: F401
@@ -67,13 +68,35 @@ def decide(client, **body):
     return client.post(f"{PATH}/decision", json=body)
 
 
+def at(days_ago: int, time: str = "09:00:00") -> str:
+    return f"{TODAY - timedelta(days=days_ago)}T{time}.000Z"
+
+
 def move_dates(handed_days_ago: int, cleared_days_ago: int) -> None:
     """Put the handoff and the sign-off on earlier days, as if the case had taken that long."""
-    execute("UPDATE skill_baselines SET capturedAt = ? WHERE userId = ? AND demandId = ?",
-            (f"{TODAY - timedelta(days=handed_days_ago)}T09:00:00.000Z", NEHA, DEMAND))
+    execute("UPDATE skill_baselines SET capturedAt = ?, firstCapturedAt = ? WHERE userId = ? AND demandId = ?",
+            (at(handed_days_ago), at(handed_days_ago), NEHA, DEMAND))
+    move_signoff(cleared_days_ago)
+
+
+def move_signoff(days_ago: int) -> None:
     execute("UPDATE post_assessments SET signedOffAt = ?, createdAt = ? WHERE employeeId = ? AND demandId = ?",
-            (f"{TODAY - timedelta(days=cleared_days_ago)}T16:00:00.000Z",
-             f"{TODAY - timedelta(days=cleared_days_ago)}T10:00:00.000Z", NEHA, DEMAND))
+            (at(days_ago, "16:00:00"), at(days_ago, "10:00:00"), NEHA, DEMAND))
+
+
+def dated_captures(monkeypatch, *days_ago: int) -> list[int]:
+    """Each time a person's levels are saved for a project (a handoff, a learning track),
+    date it on the next of `days_ago`. Returns what is left, to check they were all used."""
+    left = list(days_ago)
+    capture = baselines.capture_baselines
+
+    def dated(user_id, levels, demand_id):
+        with monkeypatch.context() as m:
+            m.setattr(baselines, "now_iso", lambda day=left.pop(0): at(day))
+            capture(user_id, levels, demand_id)
+
+    monkeypatch.setattr(baselines, "capture_baselines", dated)
+    return left
 
 
 def test_the_decision_waits_for_the_client_resume(manager, neha):  # noqa: F811
@@ -121,6 +144,44 @@ def test_started_on_the_project_closes_the_case_with_both_times(manager, neha, l
 
     again = decide(manager, outcome="not_selected", note="Changed their mind.")
     assert again.status_code == 400 and "already recorded" in again.text
+
+
+def test_the_times_count_from_the_first_handoff_not_the_track(manager, neha, leadership, monkeypatch):  # noqa: F811
+    """Giving the learning track saves the levels again, days after the handoff. That later
+    save must not move the day the two times count from."""
+    left = dated_captures(monkeypatch, 30, 25)                          # handed off, then the track
+    cleared(manager, neha)
+    assert left == []                                                   # both saves happened
+    move_signoff(9)
+    progress = journey.case_progress(NEHA, DEMAND)
+    assert (progress["handedOffAt"], progress["lastCapturedAt"]) == (at(30), at(25))
+    assert talent.active_shortlist(NEHA)["shortlistedAt"] == at(25)     # the last save still names the active project
+
+    case = manager.get(PATH).json()
+    assert case["times"] == {"timeToReadinessDays": 21, "timeToDeploymentDays": None}
+    assert next(t["at"] for t in case["timeline"] if t["label"] == "Handed off")[:10] == at(30)[:10]
+    manager.post("/api/project-demand/generate-client-resume", json={"employeeId": NEHA, "demandId": DEMAND})
+    made = decide(manager, outcome="started", startedOn=(TODAY - timedelta(days=2)).isoformat())
+    assert made.status_code == 200, made.text
+    assert (made.json()["timeToReadinessDays"], made.json()["timeToDeploymentDays"]) == (21, 28)
+    times = leadership.get("/api/analytics/leadership").json()["times"]
+    assert (times["readiness"]["medianDays"], times["deployment"]["medianDays"]) == (21, 28)
+
+
+def test_a_repeat_handoff_keeps_the_first_day_and_makes_the_project_active(manager, monkeypatch):
+    """Handed off to one project, then another, then the first again: the first project is
+    the active one again, and each project still counts from its own first handoff."""
+    other = "OPP-1001"
+    left = dated_captures(monkeypatch, 30, 20, 10)
+    for demand in (DEMAND, other, DEMAND):
+        answer = manager.post("/api/project-demand/handoff-skillgap", json={"employeeId": NEHA, "demandId": demand})
+        assert answer.status_code == 200, answer.text
+    assert left == []
+    assert talent.active_shortlist(NEHA)["demand"]["id"] == DEMAND
+    assert talent.active_shortlist(NEHA)["shortlistedAt"] == at(10)
+    first, second = journey.case_progress(NEHA, DEMAND), journey.case_progress(NEHA, other)
+    assert (first["handedOffAt"], first["lastCapturedAt"]) == (at(30), at(10))
+    assert (second["handedOffAt"], second["lastCapturedAt"]) == (at(20), at(20))
 
 
 def test_not_selected_needs_what_the_client_said(manager, neha):  # noqa: F811
