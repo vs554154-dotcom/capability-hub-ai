@@ -36,6 +36,24 @@ class JobDescriptionReading(BaseModel):
 
 
 # --------------------------------------------------------------------------- #
+# Demand-to-Deployment: reading a client's feedback on an interview
+# --------------------------------------------------------------------------- #
+
+class InterviewFeedbackReading(BaseModel):
+    outcome: Literal["passed", "not_passed", "unclear"] = Field(
+        description="passed if the client says the candidate cleared the interview or will go ahead; not_passed if "
+                    "they say the candidate did not; unclear if the e-mail does not say.")
+    outcomeQuote: str = Field(description="The exact words of the e-mail that say the result, copied as written; "
+                                          "empty when the outcome is unclear.")
+    heldOn: str = Field(description="The day the interview was held as YYYY-MM-DD, only when the e-mail gives that "
+                                    "date; empty otherwise.")
+    weakSkills: list[str] = Field(description="Skills the client found weak or missing, each a short skill name as "
+                                              "the e-mail names it; empty if none.")
+    summary: str = Field(description="One or two plain sentences on what the client said about the candidate, "
+                                     "without anyone's name; empty if the e-mail says nothing about them.")
+
+
+# --------------------------------------------------------------------------- #
 # SkillGap-to-Growth: the Level-1 test, and grading a spoken answer
 # --------------------------------------------------------------------------- #
 

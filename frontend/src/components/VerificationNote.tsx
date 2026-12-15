@@ -19,8 +19,8 @@ export const VerdictTag: React.FC<{ verdict: Verification["verdict"] | null | un
   verdict ? <Tag tone={verdict === "passed" ? "ok" : "warn"}>{VERDICT_LABEL[verdict]}</Tag> : <Tag>Not checked</Tag>;
 
 /** The verdict and, unless everything passed, what was found. */
-export const VerificationNote: React.FC<{ verification?: Verification | null; what?: string; id?: string }> = ({
-  verification, what = "This", id,
+export const VerificationNote: React.FC<{ verification?: Verification | null; what?: string; against?: string; id?: string }> = ({
+  verification, what = "This", against = "the records", id,
 }) => {
   if (!verification) return null;
   const found = verification.checks.filter(c => c.result !== "pass");
@@ -38,10 +38,10 @@ export const VerificationNote: React.FC<{ verification?: Verification | null; wh
         <VerdictTag verdict={verification.verdict} />
         <span>
           {ok
-            ? `${what} was checked against the records: ${verification.checks.length} check${verification.checks.length === 1 ? "" : "s"} passed.`
+            ? `${what} was checked against ${against}: ${verification.checks.length} check${verification.checks.length === 1 ? "" : "s"} passed.`
             : verification.verdict === "fixed"
-              ? `${what} was checked against the records, and something unsupported was taken off:`
-              : `${what} was checked against the records. A person should look at:`}
+              ? `${what} was checked against ${against}, and something unsupported was taken off:`
+              : `${what} was checked against ${against}. A person should look at:`}
         </span>
       </span>
       {found.length > 0 && (

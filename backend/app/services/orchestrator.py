@@ -13,7 +13,10 @@ What may happen in which order is decided here, not inside the agents:
     * the post-training check only after every step of that track, again unless a
       reason is given;
     * the client resume only when its three checks pass (talent.resume_eligibility);
-    * the client's decision (started on the project, or not selected) only after that.
+    * the client interview (passed or not), as the client tells it, only after that, and
+      before the client's decision;
+    * the client's decision (started on the project, or not selected) only after the
+      resume, and never "started" after an interview recorded as not passed.
 A reason that sets a rule aside is kept with the run. Agents still check that their
 own inputs make sense.
 
@@ -42,7 +45,7 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, TypeVar
 
 from .. import ai, config, tracing
@@ -54,7 +57,7 @@ from ..repositories import (
     user_skills, users,
 )
 from ..repositories._common import iso
-from . import copilot, deployment, flow, jobs, journey, learning, second_opinion, skillgap, talent, verifier
+from . import copilot, deployment, flow, interviews, jobs, journey, learning, second_opinion, skillgap, talent, verifier
 from .verifier import Verification
 
 logger = logging.getLogger("cybridge.orchestrator")
@@ -108,6 +111,10 @@ AGENTS: dict[str, Agent] = {a.key: a for a in (
           "Answers leadership questions from the organisation's computed figures."),
     Agent("client_resume", "Client resume", DEMAND, "ai",
           "Writes the client resume from verified facts once its three checks pass."),
+    Agent("interview_reader", "Interview feedback reader", DEMAND, "ai",
+          "Reads a client's e-mail about an interview into the interview form, for a person to check and save."),
+    Agent("client_interview", "Client interview", DEMAND, "decision",
+          "The client interview, as the client tells it: passed or not, on which day, what they said and found weak."),
     Agent("client_decision", "Client decision", DEMAND, "decision",
           "The client's decision once it has the resume: started on the project (on which day), or not selected."),
     Agent("next_step", "Next step", FLOW, "rules",
@@ -127,6 +134,8 @@ CHECKS: dict[str, str] = {
     "track_assigner": "Every step works on a gap, every course is in the catalogue, and the track ends before the interview.",
     "post_training_check": "The readiness figures match the records, and the brief quotes only recorded figures.",
     "client_resume": "Every claim is a verified fact; a resume claiming more is replaced by the one built from the facts alone.",
+    "interview_reader": "The result is said in the e-mail, in words it holds; every weak skill is named in it; the day is one "
+                        "it gives and not ahead; the summary gives no figure or day the e-mail lacks.",
     **dict.fromkeys(
         ("skillgap_chat", "concierge_chat", "coach_chat", "analytics_chat", "manager_insight"),
         "Every percentage, score, date and person an AI-written answer names is in the records it was written "
@@ -749,6 +758,63 @@ def record_decision(actor: dict[str, Any], user_id: str, demand_id: str, body: d
                                   "timeToDeploymentDays": r["timeToDeploymentDays"]})
 
 
+def _open_case(actor: dict[str, Any], user_id: str, demand_id: str, what: str) -> dict[str, Any]:
+    """The case's progress, for a step a person takes on it: never on their own case, and
+    only once the person has been handed off to the project."""
+    if user_id == actor["id"]:
+        raise Forbidden(f"Someone else records {what} on your own case.")
+    with transaction():
+        progress = journey.case_progress(user_id, demand_id)
+    if not progress["handedOff"]:
+        raise NotFound("No such case: this person has not been handed off to this project.")
+    return progress
+
+
+def read_interview_feedback(actor: dict[str, Any], user_id: str, demand_id: str, text: str) -> dict[str, Any]:
+    """Read the client's e-mail about the interview into the form. Nothing is kept but the
+    run: the person checks the reading, changes what they need, and saves it with
+    `record_interview`, which may name this run as where the entry started."""
+    def work() -> dict[str, Any]:
+        _open_case(actor, user_id, demand_id, "the client interview")
+        return interviews.read_feedback(text)
+
+    reading = run(
+        "interview_reader", actor, work, user_id=user_id, demand_id=demand_id,
+        inputs={"characters": len(text)},
+        summary=lambda r: {"outcome": r["outcome"], "heldOn": bool(r["heldOn"]), "weakSkills": len(r["weakSkills"])},
+        verify=lambda r: verifier.interview_reading(r, text, catalog.get_skills(), interviews.today()),
+    )
+    mine = next((r for r in agent_runs.for_case(user_id, demand_id)
+                 if r["agent"] == "interview_reader" and r["status"] == "succeeded"
+                 and r.get("triggeredBy") == actor["id"]), None)
+    return {**reading, "runId": mine["id"] if mine else None}
+
+
+def record_interview(actor: dict[str, Any], user_id: str, demand_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """Rule: the client interview only once the client resume can be made (its three
+    checks pass), before the client's decision, and when nothing it builds on waits for a
+    person's check. A reading it names must be of this case."""
+    def work() -> dict[str, Any]:
+        progress = _open_case(actor, user_id, demand_id, "the client interview")
+        if not progress["eligible"]:
+            raise Invalid("Not yet: the client interview comes after the client resume, once its three checks pass.")
+        if progress.get("decision"):
+            raise Invalid("The client's decision on this case is already recorded: the interview comes before it.")
+        _hold(user_id, demand_id, "interview", "the client interview can be recorded")
+        read_run_id = body.get("readRunId") or None
+        if read_run_id is not None:
+            reading = agent_runs.get(read_run_id) if isinstance(read_run_id, str) else None
+            if not reading or reading["agent"] != "interview_reader" or reading["status"] != "succeeded" \
+                    or reading.get("userId") != user_id or reading.get("demandId") != demand_id:
+                raise Invalid("That reading of an e-mail is not one of this case.")
+        return {"interview": interviews.record(user_id, demand_id, actor["id"], body, progress, read_run_id)}
+
+    return run("client_interview", actor, work, user_id=user_id, demand_id=demand_id,
+               summary=lambda r: {"outcome": r["interview"]["outcome"],
+                                  "weakSkills": len(r["interview"]["weakSkills"]),
+                                  "fromReading": bool(r["interview"].get("readRunId"))})
+
+
 def _verify_chat(field: str) -> Callable[[dict[str, Any]], tuple[dict[str, Any], Verification | None]]:
     """A chat answer the model wrote, checked against the records it was given: by rules
     (its figures, dates and names), and - when the second opinion is on - by a second
@@ -838,7 +904,12 @@ def _row(user_id: str, demand_id: str, people: dict[str, dict[str, Any]],
     if progress["pendingEvidence"] and state["stage"] in ("learning", "trained"):
         n = progress["pendingEvidence"]
         notes.append(f"{n} piece{'' if n == 1 else 's'} of proof waiting for the manager")
-    if talent.has_passed(demand.get("clientInterviewDate")) and state["waitingFor"] != "nobody":
+    interview = progress.get("interview")
+    if interview:
+        held = date.fromisoformat(interview["heldOn"])
+        notes.append(f"Client interview {'passed' if interview['outcome'] == 'passed' else 'not passed'} "
+                     f"on {held.day} {held.strftime('%b %Y')}")
+    elif talent.has_passed(demand.get("clientInterviewDate")) and state["waitingFor"] != "nobody":
         notes.append("The interview date has passed")
     tally = runs.get((user_id, demand_id), {})
     if tally.get("toReview"):
@@ -854,6 +925,7 @@ def _row(user_id: str, demand_id: str, people: dict[str, dict[str, Any]],
                         else manager["name"] if manager else None),
         "daysInStage": _days_since(state["since"]),
         "notes": notes,
+        "interview": interview,
         "decision": progress.get("decision"),
         **deployment.times(progress),
         "runs": tally.get("runs", 0), "problems": tally.get("problems") or 0, "lastRunAt": tally.get("lastRunAt"),
@@ -922,7 +994,13 @@ def case_detail(user_id: str, demand_id: str) -> dict[str, Any]:
         ("Client resume ready", None, progress["eligible"]),
         ("Client resume made", progress.get("resumeAt"), bool(progress.get("resumeAt"))),
     ]
+    interview = progress.get("interview") or {}
+    if interview:
+        steps.append((f"Client interview: {'passed' if interview['outcome'] == 'passed' else 'not passed'}",
+                      interview.get("heldOn"), True))
     decision = progress.get("decision") or {}
+    if not interview and not decision:
+        steps.append(("Client interview", None, False))
     if decision.get("outcome") == "started":
         steps.append(("Started on the project", decision.get("startedOn"), True))
     elif decision.get("outcome") == "not_selected":
@@ -933,6 +1011,7 @@ def case_detail(user_id: str, demand_id: str) -> dict[str, Any]:
         "case": row,
         "timeline": [{"label": label, "at": at, "reached": reached} for label, at, reached in steps],
         "times": deployment.times(progress),
+        "interview": progress.get("interview"),
         "decision": progress.get("decision"),
         "reasons": progress["reasons"],
         "overrides": [

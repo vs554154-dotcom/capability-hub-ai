@@ -115,7 +115,7 @@ def test_started_on_the_project_closes_the_case_with_both_times(manager, neha, l
     assert case["case"]["stage"] == "resume_ready" and case["case"]["nextAction"] == "Generate the client resume"
     assert case["times"] == {"timeToReadinessDays": 21, "timeToDeploymentDays": None}
     manager.post("/api/project-demand/generate-client-resume", json={"employeeId": NEHA, "demandId": DEMAND})
-    assert manager.get(PATH).json()["case"]["nextAction"].startswith("Record the client's decision")
+    assert manager.get(PATH).json()["case"]["nextAction"] == "Record the client interview, or the client's decision"
 
     started = (TODAY - timedelta(days=2)).isoformat()
     made = decide(manager, outcome="started", startedOn=started)

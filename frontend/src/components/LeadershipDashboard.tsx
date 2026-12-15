@@ -50,12 +50,24 @@ interface Overview {
     readiness: Spread; deployment: Spread;
     decisions: { started: number; notSelected: number };
   };
+  /** Client interviews as managers recorded them: counts only, never names. */
+  interviews: {
+    recorded: number; passed: number; notPassed: number; passRatePct: number | null; notRecorded: number;
+  };
   projection: {
     openGaps: number; employeesWithGaps: number;
     currentEri: number | null; projectedEri: number | null; coverage: number;
   };
   directives: string[];
 }
+
+/** "5 of 6 interviews passed; 2 client resumes with no interview recorded". */
+const interviewHint = (i: Overview["interviews"]) => {
+  const missing = i.notRecorded
+    ? `${i.notRecorded} client resume${i.notRecorded === 1 ? "" : "s"} with no interview recorded` : "";
+  if (!i.recorded) return missing ? `no interview recorded; ${missing}` : "no interview recorded yet";
+  return `${i.passed} of ${i.recorded} interview${i.recorded === 1 ? "" : "s"} passed${missing ? `; ${missing}` : ""}`;
+};
 
 interface Spread { cases: number; medianDays: number | null; fastestDays: number | null; slowestDays: number | null }
 
@@ -219,10 +231,10 @@ export const LeadershipDashboard: React.FC<LeadershipDashboardProps> = ({
       {/* How long the cases took, from what was recorded */}
       <SectionCard
         title="Time to readiness and deployment"
-        subtitle="Calendar days from the handoff, over the cases that got that far: to the manager's sign-off as cleared, and to starting on the client's project. A case still under way is not counted."
+        subtitle="Calendar days from the handoff, over the cases that got that far: to the manager's sign-off as cleared, and to starting on the client's project. A case still under way is not counted. Interview results and decisions are what managers recorded from the client."
         icon={Clock}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" id="deployment-times">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="deployment-times">
           <StatTile
             label="Time to readiness"
             value={overview.times.readiness.medianDays === null ? "Not measured" : `${overview.times.readiness.medianDays} days`}
@@ -238,6 +250,11 @@ export const LeadershipDashboard: React.FC<LeadershipDashboardProps> = ({
             value={`${overview.times.decisions.started} of ${overview.times.decisions.started + overview.times.decisions.notSelected}`}
             hint={overview.times.decisions.started + overview.times.decisions.notSelected
               ? "started on the project, of the decisions recorded" : "no decision recorded yet"}
+          />
+          <StatTile
+            label="Client interview pass rate"
+            value={overview.interviews.passRatePct === null ? "Not recorded" : `${overview.interviews.passRatePct}%`}
+            hint={interviewHint(overview.interviews)}
           />
         </div>
       </SectionCard>

@@ -52,6 +52,7 @@ ACTIONS: dict[str, str] = {
     "post_check": "Running the post-training check",
     "client_resume": "Writing the client resume",
     "grade_answers": "Grading the answers",
+    "read_interview": "Reading the client's e-mail",
 }
 # The actions a second model may check (services/second_opinion.py) when it is on.
 SECOND_OPINION_ACTIONS = {"build_assessment", "chat", "insight"}
@@ -208,7 +209,7 @@ def wait_until_idle(seconds: float = 30) -> bool:
 def limit_seconds(action: str) -> float:
     """How long the model may take on this action, at most: after that, the answer comes
     from the records. A second opinion adds its own bound."""
-    model = JD_SECONDS if action == "read_jd" else config.GEMINI_TIMEOUT_SECONDS
+    model = JD_SECONDS if action in ("read_jd", "read_interview") else config.GEMINI_TIMEOUT_SECONDS
     second = config.SECOND_OPINION_SECONDS if (
         action in SECOND_OPINION_ACTIONS and config.SECOND_OPINION and ai.available()) else 0
     return model + second

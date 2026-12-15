@@ -1,7 +1,9 @@
 """From the client resume to the client's project, and the two signature times.
 
 Once the client has the resume, a manager records the client's decision: the person
-started on the project (on a given day), or was not selected. From the records of a case:
+started on the project (on a given day), or was not selected. When the client interview
+was recorded first (services/interviews.py), the decision follows it: nobody starts after
+an interview they did not pass, or before the interview. From the records of a case:
 
 * time to readiness  - days from the handoff to the manager's sign-off as cleared;
 * time to deployment - days from the handoff to the day the person started on the project.
@@ -21,6 +23,7 @@ from ..errors import Invalid
 from ..numeric import js_round
 from ..repositories import client_decisions as records
 from ..repositories.client_decisions import NOT_SELECTED, STARTED
+from ..repositories.client_interviews import NOT_PASSED
 
 OUTCOMES = (STARTED, NOT_SELECTED)
 NOTE_LIMIT = 1000
@@ -93,6 +96,13 @@ def record(user_id: str, demand_id: str, recorder_id: str, body: dict[str, Any],
         signed = _day((progress.get("check") or {}).get("signedOffAt"))
         if signed and started < signed:
             raise Invalid(f"The start date cannot be before the manager's sign-off on {signed.isoformat()}.")
+        interview = progress.get("interview") or {}
+        if interview.get("outcome") == NOT_PASSED:
+            raise Invalid("The client interview is recorded as not passed, so they cannot have started: "
+                          "record Not selected.")
+        held = _day(interview.get("heldOn"))
+        if held and started < held:
+            raise Invalid(f"The start date cannot be before the client interview on {held.isoformat()}.")
         started_on = started.isoformat()
     elif not note:
         raise Invalid("Write what the client said: a note is needed when they did not select the person.")

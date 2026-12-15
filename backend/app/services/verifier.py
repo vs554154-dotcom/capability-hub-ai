@@ -28,6 +28,7 @@ from datetime import date
 from typing import Any
 
 from ..numeric import js_round
+from .interviews import UNCLEAR, days_in, quoted, said, sentence_of
 from .matching import VERIFIED_LEVEL, find_skill, mentioned_skills, names_word
 
 PASS, FIXED, REVIEW = "pass", "fixed", "review"
@@ -99,6 +100,70 @@ def jd_reading(parsed: dict[str, Any], text: str, catalogue: list[dict[str, Any]
         v.add("The interview date is ahead", REVIEW, f"{interview} has passed: check the date before publishing.")
     else:
         v.add("The interview date is ahead", PASS)
+    return out, v
+
+
+def interview_reading(reading: dict[str, Any], text: str, catalogue: list[dict[str, Any]],
+                      today: date) -> tuple[dict[str, Any], Verification]:
+    """A reading of a client's e-mail about an interview must say only what the e-mail
+    does: the result in words the e-mail holds (and that do not say the opposite), weak
+    skills it names, a day it gives that is not ahead, and a summary with no figure or day
+    the e-mail lacks. What it does not support is taken off, for the person to fill in;
+    nothing here needs a person's check, as nothing is kept until a person saves the form."""
+    v = Verification()
+    out = dict(reading)
+
+    outcome, quote = out.get("outcome"), out.get("outcomeQuote") or ""
+    if outcome == UNCLEAR:
+        v.add("The result is said in the e-mail", PASS, "The e-mail does not say: choose it yourself.")
+    elif not quoted(quote, text):
+        out["outcome"], out["outcomeQuote"] = UNCLEAR, ""
+        v.add("The result is said in the e-mail", FIXED,
+              "Left for you to choose, because the words given for it are not in the e-mail.")
+    elif said(sentence_of(quote, text))[0] not in (outcome, UNCLEAR):
+        out["outcome"], out["outcomeQuote"] = UNCLEAR, ""
+        v.add("The result is said in the e-mail", FIXED,
+              f"Left for you to choose, because the e-mail's words there say the opposite: \"{quote}\".")
+    else:
+        v.add("The result is said in the e-mail", PASS, f"\"{quote}\"")
+
+    named = {s["id"] for s in mentioned_skills(text, catalogue)}
+
+    def supported(name: str) -> bool:
+        skill = find_skill(name, catalogue)
+        return (skill is not None and skill["id"] in named) or names_word(name, text) or name.lower() in text.lower()
+
+    skills = list(out.get("weakSkills") or [])
+    dropped = [s for s in skills if not supported(s)]
+    out["weakSkills"] = [s for s in skills if s not in dropped]
+    if dropped:
+        v.add("Weak skills are named in the e-mail", FIXED,
+              f"Taken off, because the e-mail does not name them: {_names(dropped)}.")
+    else:
+        v.add("Weak skills are named in the e-mail", PASS, f"{len(skills)} checked.")
+
+    held = out.get("heldOn") or ""
+    given = {d.isoformat() for d in days_in(text, today)}
+    if not held:
+        v.add("The day is one the e-mail gives", PASS, "No day read: fill it in.")
+    elif held not in given:
+        out["heldOn"] = ""
+        v.add("The day is one the e-mail gives", FIXED, f"{held} is not a day the e-mail gives, so it was cleared to fill in.")
+    elif held > today.isoformat():
+        out["heldOn"] = ""
+        v.add("The day is one the e-mail gives", FIXED, f"{held} is ahead, so it was cleared to fill in.")
+    else:
+        v.add("The day is one the e-mail gives", PASS, held)
+
+    summary = out.get("summary") or ""
+    figures = [n for n in re.findall(r"\d+(?:[.,]\d+)?", summary) if n not in text]
+    days = [d for d in days_in(summary, today) if d.isoformat() not in given]
+    if summary and (figures or days):
+        out["summary"] = ""
+        v.add("The summary says only what the e-mail does", FIXED,
+              "Taken off, because it gives a figure or a day the e-mail does not: write it yourself.")
+    else:
+        v.add("The summary says only what the e-mail does", PASS)
     return out, v
 
 

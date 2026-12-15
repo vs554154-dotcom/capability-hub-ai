@@ -39,7 +39,8 @@ sys.path.insert(0, str(ROOT))
 
 from backend.app.database import query_all, query_one  # noqa: E402
 from backend.app.repositories import (  # noqa: E402
-    agent_runs, assessments, case_steps, client_decisions, demands, evidence, learning as plans, reminders,
+    agent_runs, assessments, case_steps, client_decisions, client_interviews, demands, evidence, learning as plans,
+    reminders,
     skillgap as stored, user_skills, users,
 )
 from backend.app.services import capability, journey, learning, orchestrator, questions, skillgap, talent  # noqa: E402
@@ -100,7 +101,8 @@ def stable_id(prefix: str) -> str:
     return f"{prefix}j{counter[prefix.split('_')[0]]:03d}"
 
 
-for module in (agent_runs, assessments, client_decisions, demands, evidence, plans, reminders, stored, user_skills):
+for module in (agent_runs, assessments, client_decisions, client_interviews, demands, evidence, plans, reminders, stored,
+               user_skills):
     if hasattr(module, "now_iso"):
         module.now_iso = stamp
     if hasattr(module, "now_date"):
@@ -234,8 +236,25 @@ NOT_CHOSEN = "The client chose another candidate with more hands-on time on thei
 fate = random.Random(20261202)
 
 
+# Before the decision, the manager records the client interview as the client told it:
+# passed for those who start, not passed for the one who is not selected. Its day comes
+# from a generator of its own, and its clock moves without the shared one, so everything
+# else stays as it was.
+heard = random.Random(20261215)
+SAID = {
+    "passed": "Clear, practical answers on {s}; the client is happy to go ahead.",
+    "not_passed": "Good on the basics, but not enough hands-on time with {s} for this project.",
+}
+
+
+def at_hour(days_ago: int, hour: int) -> None:
+    day = TODAY - timedelta(days=days_ago)
+    Clock.moment = datetime(day.year, day.month, day.day, hour, 0, tzinfo=timezone.utc)
+
+
 def decide(chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> list[tuple[dict[str, Any], dict[str, Any], str]]:
-    """Make the client resume for some cleared people, then record the client's decision."""
+    """Make the client resume for some cleared people, record the client interview, then
+    the client's decision."""
     ready = [i for i, (p, _, s) in enumerate(chosen) if s == "cleared" and p["managerId"] != SHOWCASE_MANAGER]
     outcomes = [o for o, n in DECIDED.items() for _ in range(n)]
     if len(ready) <= len(outcomes):
@@ -245,7 +264,14 @@ def decide(chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> list[tup
         manager = users.get_user_by_id(person["managerId"])
         set_day(4, 11)
         orchestrator.client_resume(manager, person, demand["id"])
-        set_day(fate.randint(1, 3), 10)
+        decided = fate.randint(1, 3)
+        at_hour(heard.randint(decided, 3), 9)
+        result = "passed" if outcome == "started" else "not_passed"
+        skill = demand["requiredSkills"][0]
+        orchestrator.record_interview(manager, person["id"], demand["id"], {
+            "outcome": result, "heldOn": Clock.moment.date().isoformat(), "feedback": SAID[result].format(s=skill),
+            "weakSkills": [] if result == "passed" else [skill]})
+        set_day(decided, 10)
         body = ({"outcome": "started", "startedOn": Clock.moment.date().isoformat()} if outcome == "started"
                 else {"outcome": "not_selected", "note": NOT_CHOSEN})
         orchestrator.record_decision(manager, person["id"], demand["id"], body)
@@ -328,7 +354,7 @@ def export(chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> dict[str
     tables = {
         "skill_baselines": "userId", "skillgap_assessments": "userId", "post_assessments": "employeeId",
         "reminders": "userId", "learning_plans": "userId", "user_skills": "userId", "evidences": "userId",
-        "agent_runs": "userId", "case_steps": "userId", "client_decisions": "userId",
+        "agent_runs": "userId", "case_steps": "userId", "client_decisions": "userId", "client_interviews": "userId",
     }
     seeded = {r["id"] for r in json.loads((ROOT / "backend/seed/demo_seed.json").read_text(encoding="utf-8"))["evidences"]}
     people = {}

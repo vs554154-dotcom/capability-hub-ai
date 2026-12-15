@@ -9,7 +9,8 @@ import re
 from typing import Any
 
 from ..repositories import (
-    agent_runs, assessments, catalog, client_decisions, demands, evidence, learning, reminders, skillgap as stored,
+    agent_runs, assessments, catalog, client_decisions, client_interviews, demands, evidence, learning, reminders,
+    skillgap as stored,
     user_skills,
 )
 from . import skillgap
@@ -127,7 +128,9 @@ def case_progress(user_id: str, demand_id: str) -> dict[str, Any]:
     the time to deployment count from it.
     `toldOfHandoff`: the person has had the handoff notice for this project (it carries
     the project's name), from the orchestrator or, before it sent them, the handoff.
-    `decision`: the client's, once it has the resume (started on the project, or not)."""
+    `interview`: the client interview, as recorded once the client has the resume (passed or
+    not, on which day, what the client said); `decision`: the client's, after it (started on
+    the project, or not)."""
     baselines = assessments.get_baselines(user_id, demand_id)
     demand = demands.get_project_demand_by_id(demand_id)
     assessed = stored.latest_completed(user_id, demand_id)
@@ -163,8 +166,10 @@ def case_progress(user_id: str, demand_id: str) -> dict[str, Any]:
         # When proof was last approved: a post-training check older than that is out of date.
         "lastProofAt": max((e.get("reviewedAt") or "" for e in evidence.get_for_user(user_id)
                             if e["status"] == "approved"), default="") or None,
-        # When the client resume was first made, and what the client decided once they had it.
+        # When the client resume was first made, how the client's interview went, and what
+        # the client decided once they had it.
         "resumeAt": agent_runs.first_success(user_id, demand_id, "client_resume") if baselines else None,
+        "interview": client_interviews.get(user_id, demand_id) if baselines else None,
         "decision": client_decisions.get(user_id, demand_id) if baselines else None,
     }
 

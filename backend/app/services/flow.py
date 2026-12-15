@@ -48,6 +48,7 @@ REVIEWED_BEFORE: dict[str, tuple[str, ...]] = {
     "post_check": (*_BEFORE_TRACK, "track_assigner"),
     "sign_off": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
     "resume": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
+    "interview": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
     "decision": (*_BEFORE_TRACK, "track_assigner", "post_training_check"),
 }
 # The step each stage waits to take next, and the orchestrator's own steps that are held.
@@ -92,6 +93,7 @@ def _waiting(stage: str, p: dict[str, Any]) -> tuple[Any, str, str]:
     """Since when the case has been at `stage`, who it waits for, and what they should do."""
     check = p.get("check") or {}
     decision = p.get("decision") or {}
+    interview = (p.get("interview") or {}).get("outcome")
     done, steps = p.get("stepsDone") or 0, p.get("steps") or 0
     return {
         "handed_off": (p.get("lastCapturedAt"), "employee", "Take the Level-1 assessment"),
@@ -104,8 +106,11 @@ def _waiting(stage: str, p: dict[str, Any]) -> tuple[Any, str, str]:
         "cleared": (check.get("signedOffAt"), "manager",
                     (p.get("reasons") or [None])[0] or "Check what still blocks the client resume"),
         "resume_ready": (check.get("signedOffAt"), "manager",
-                         "Record the client's decision: started on the project, or not selected"
-                         if p.get("resumeAt") else "Generate the client resume"),
+                         "Generate the client resume" if not p.get("resumeAt")
+                         else "Record the client interview, or the client's decision" if not interview
+                         else "Record the client's decision: started on the project, or not selected"
+                         if interview == "passed"
+                         else "Record the client's decision: the interview was not passed, so not selected"),
         "started": (decision.get("startedOn"), "nobody",
                     f"On the project since {decision.get('startedOn')}: nothing more to do on this case"),
         "not_selected": (decision.get("recordedAt"), "nobody",

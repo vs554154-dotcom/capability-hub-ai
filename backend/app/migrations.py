@@ -342,6 +342,31 @@ def _first_capture(conn: sqlite3.Connection) -> None:
     )
 
 
+def _client_interviews(conn: sqlite3.Connection) -> None:
+    """The client interview on a case, as a manager heard it from the client: the day it
+    was held, passed or not, what the client said and the skills they found weak (a JSON
+    list of names). One per case, recorded before the client's decision. `readRunId` is
+    the reading of the client's e-mail the entry started from, when one was used."""
+    conn.execute(
+        """CREATE TABLE client_interviews (
+            id TEXT PRIMARY KEY,
+            userId TEXT NOT NULL,
+            demandId TEXT NOT NULL,
+            heldOn TEXT NOT NULL,
+            outcome TEXT NOT NULL,
+            feedback TEXT,
+            weakSkills TEXT NOT NULL DEFAULT '[]',
+            readRunId TEXT,
+            recordedBy TEXT,
+            recordedAt TEXT NOT NULL,
+            UNIQUE (userId, demandId),
+            FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (demandId) REFERENCES project_demands(id) ON DELETE CASCADE,
+            FOREIGN KEY (recordedBy) REFERENCES users(id) ON DELETE SET NULL
+        )"""
+    )
+
+
 MIGRATIONS: list[Migration] = [
     Migration(
         1,
@@ -365,6 +390,7 @@ MIGRATIONS: list[Migration] = [
     Migration(15, "Run traces: where each agent run is in Langfuse, when tracing is on", _run_traces),
     Migration(16, "Baselines: when each was first captured, which the time to readiness and to deployment count from",
               _first_capture),
+    Migration(17, "Client interviews: passed or not, on which day, and what the client said", _client_interviews),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

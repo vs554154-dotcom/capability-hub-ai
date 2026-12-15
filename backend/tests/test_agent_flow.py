@@ -647,7 +647,7 @@ def test_the_whole_flow_from_demand_to_resume_and_analytics(manager, neha, leade
 
     # The client has the resume; the manager records that she started on the project today.
     case = manager.get(f"/api/workflow/cases/{NEHA}/{DEMAND}").json()["case"]
-    assert case["nextAction"].startswith("Record the client's decision")
+    assert case["nextAction"] == "Record the client interview, or the client's decision"
     today = date.today().isoformat()
     decided = manager.post(f"/api/workflow/cases/{NEHA}/{DEMAND}/decision",
                            json={"outcome": "started", "startedOn": today})

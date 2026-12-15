@@ -14,7 +14,7 @@ from ..repositories import (
     assessments, catalog, demands, evidence, learning, metrics, reminders, skillgap, user_skills, users,
 )
 from ..repositories._common import now_date
-from . import certifications, deployment
+from . import certifications, deployment, interviews
 from .capability import capability_report, compute_motivation_scores, skill_score
 from .matching import VERIFIED_LEVEL, find_skill
 from .journey import case_progress
@@ -253,6 +253,15 @@ def _skill_gaps(people: list[dict[str, Any]], names: dict[str, str]) -> list[dic
     )
 
 
+def _interview_line(i: dict[str, Any]) -> str:
+    missing = (f"; {i['notRecorded']} client resume{'' if i['notRecorded'] == 1 else 's'} with no interview recorded"
+               if i["notRecorded"] else "")
+    if not i["recorded"]:
+        return f"Client interviews: none recorded yet{missing}."
+    return (f"Client interviews: {i['recorded']} recorded, {i['passed']} passed, {i['notPassed']} not passed "
+            f"(pass rate {i['passRatePct']}%){missing}.")
+
+
 def _all_cases() -> list[dict[str, Any]]:
     """Every case's progress (journey.case_progress, which the orchestrator reads too)."""
     with transaction():
@@ -403,6 +412,7 @@ def leadership_overview() -> dict[str, Any]:
         "pipeline": deployment_pipeline(cases),
         # Counts and days only, no names: a manager may read this page too.
         "times": deployment.summary(cases),
+        "interviews": interviews.summary(cases),
         "projection": {
             "openGaps": open_gaps,
             "employeesWithGaps": people_with_gaps,
@@ -555,6 +565,7 @@ def org_context() -> str:
         ),
         f"Client decisions: {overview['times']['decisions']['started']} started on the project, "
         f"{overview['times']['decisions']['notSelected']} not selected.",
+        _interview_line(overview["interviews"]),
         "\nLargest skill gaps:\n",
         *(
             f"- {r['skillName']}: {r['belowTarget']} of {r['employeesTargeting']} below target"

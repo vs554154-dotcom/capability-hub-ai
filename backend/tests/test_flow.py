@@ -30,8 +30,11 @@ def stage_before(progress):
         step = "The client did not select them: hand them off to another project when one fits"
     elif progress["eligible"]:
         key, since, waiting = "resume_ready", check.get("signedOffAt"), "manager"
-        step = ("Record the client's decision: started on the project, or not selected"
-                if progress.get("resumeAt") else "Generate the client resume")
+        interview = (progress.get("interview") or {}).get("outcome")
+        step = ("Generate the client resume" if not progress.get("resumeAt")
+                else "Record the client interview, or the client's decision" if not interview
+                else "Record the client's decision: started on the project, or not selected" if interview == "passed"
+                else "Record the client's decision: the interview was not passed, so not selected")
     elif status == "cleared":
         key, since, waiting = "cleared", check.get("signedOffAt"), "manager"
         step = progress["reasons"][0] if progress["reasons"] else "Check what still blocks the client resume"
@@ -101,6 +104,8 @@ def every_kind_of_case(n: int = 3000):
             "resumeAt": rng.choice([None, "2026-11-24T11:00:00.000Z"]),
             "decision": rng.choice([None, None, {"outcome": "started", "startedOn": "2026-11-28"},
                                     {"outcome": "not_selected", "recordedAt": "2026-11-28T10:00:00.000Z"}]),
+            "interview": rng.choice([None, None, {"outcome": "passed", "heldOn": "2026-11-26"},
+                                     {"outcome": "not_passed", "heldOn": "2026-11-26"}]),
         }
 
 

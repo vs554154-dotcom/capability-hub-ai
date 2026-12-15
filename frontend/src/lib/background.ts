@@ -161,6 +161,7 @@ export const attach = (
 const WHERE: Record<string, (job: AiJob) => string | undefined> = {
   build_assessment: () => "assessment",
   read_jd: () => "read_jd",
+  read_interview: job => (job.userId ? `read_interview:${job.userId}` : undefined),
   insight: job => (job.userId ? `insight:${job.userId}` : undefined),
   post_check: job => (job.userId ? `post_check:${job.userId}` : undefined),
 };

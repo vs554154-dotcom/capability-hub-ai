@@ -97,6 +97,7 @@ backend/app/
 │   ├── capability.py    Skill/Will/CRS scoring, team roll-up, evidence workflow
 │   ├── certifications.py  certifications: recorded, verified, valid until, certification health
 │   ├── deployment.py    the client's decision, time to readiness and time to deployment
+│   ├── interviews.py    the client interview: recorded as the client told it, an e-mail read into the form, the pass rate
 │   ├── matching.py      which skill a name means, whether a person meets it, its courses
 │   ├── talent.py        matching engine, handoff, shortlist, resume eligibility
 │   ├── questions.py     the question bank
@@ -114,7 +115,7 @@ backend/app/
 ├── repositories/      data access — SQL and row mapping only, one per aggregate
 │   ├── users.py  catalog.py  user_skills.py  evidence.py  learning.py
 │   ├── demands.py  reminders.py  assessments.py  skillgap.py  sessions.py
-│   ├── sign_in_codes.py  agent_runs.py  certifications.py  client_decisions.py
+│   ├── sign_in_codes.py  agent_runs.py  certifications.py  client_decisions.py  client_interviews.py
 │   └── _common.py       clock, id generation, JSON-shape helpers
 ├── database.py        connections, transactions, startup (migrate, then seed)
 ├── seed_data.py       the rows a database starts with, and loading the demo data
@@ -311,6 +312,8 @@ test fingerprints the file and fails if it changes.
 | 13 | `certifications` table: what people hold, until when, and who verified it (section 8) |
 | 14 | `client_decisions` table: the client's decision on a case, once it has the resume (section 8) |
 | 15 | `agent_runs.traceId`, `traceObservationId`: where a run is in Langfuse, when tracing is on (section 8) |
+| 16 | `skill_baselines.firstCapturedAt`: the day of the first handoff, which the two times count from (section 7) |
+| 17 | `client_interviews` table: the client interview on a case, as the client told it (section 8) |
 
 ### Seed data
 
@@ -401,6 +404,7 @@ erDiagram
 | `eri_snapshots` | One Enterprise Readiness Index reading per day, with the share of its weight measured. Added by migration 4. |
 | `post_assessments` | Post-training GROW assessments and a manager's sign-off. Each belongs to the demand the person was handed off to. |
 | `skillgap_assessments` | Level-1 assessments: the questions with their answer key, the answers, the evaluations and the result. Added by migration 6. |
+| `client_interviews` | The client interview on a case, as the client told a manager (the client does not use the app): `passed` or `not_passed`, the day it was held (`heldOn`), what the client said (needed when not passed), the skills the client found weak, the run that read the client's e-mail into the form if one did (`readRunId`; the e-mail itself is not kept), who recorded it and when. One per person and project, never changed. Added by migration 17; the sample journeys fill it. |
 | `client_decisions` | The client's decision on a case: `started` on the project (with `startedOn`, the day) or `not_selected` (with a note of what the client said); who recorded it and when. One per person and project. Added by migration 14; the sample journeys fill it. |
 | `certifications` | Certifications a person holds: name, issuer, the skill it proves, credential ID and link, date issued and expiry date (none if it does not expire); pending, verified or rejected, with who reviewed it, when and their note. Added by migration 13; filled after the baseline tables when seeding (`seed_data.LATER_TABLES`). |
 
@@ -541,6 +545,8 @@ graph:
 | GET | `/api/workflow/cases/{userId}/{demandId}` | manager-or-above + `ensure_may_access` on the person |
 | POST | `/api/workflow/runs/{id}/review` | manager-or-above + `ensure_may_access` on the person the output is about (never one's own case) |
 | GET | `/api/workflow/flow` | manager-or-above: the case graph's stages, paths and steps |
+| POST | `/api/workflow/cases/{userId}/{demandId}/interview/read` | manager-or-above + `ensure_may_access` on the person (never one's own case): reads a pasted e-mail into the form, keeps nothing but the run; may run in the background |
+| POST | `/api/workflow/cases/{userId}/{demandId}/interview` | manager-or-above + `ensure_may_access` on the person (never one's own case); the orchestrator's order rule |
 | POST | `/api/workflow/cases/{userId}/{demandId}/decision` | manager-or-above + `ensure_may_access` on the person (never one's own case); the orchestrator's order rule |
 | GET | `/api/manager/post-assessment/pending/{employeeId}` | manager-or-above + `ensure_may_access` |
 | POST | `/api/agent/generate-jd-assessment`, `/assessment-answer`, `/evaluate-interview-answer`, `/evaluate-interview-answers`, `/complete-skillgap-assessment` | `require_auth`; an assessment is answered only by the person it was made for |
@@ -596,6 +602,7 @@ place.
 | **Resume eligibility** | project-hiring track complete **and** assessment signed off as cleared **and** at least one skill above its handoff baseline | `talent.resume_eligibility` |
 | **Time to readiness** | calendar days from the handoff (its first saved levels, `firstCapturedAt`, which a later handoff or track does not move) to the manager's sign-off as cleared; per case, and the median, fastest and slowest over the cases cleared | `deployment.times`, `deployment.summary` |
 | **Time to deployment** | calendar days from the handoff to the day the person started on the client's project, as recorded with the client's decision; a case not selected has none | `deployment.times`, `deployment.summary` |
+| **Client interview pass rate** | interviews recorded as passed ÷ interviews recorded; not measured with none. The client resumes with no interview recorded are counted beside it, so missing entries show | `interviews.summary` |
 | **Enterprise Readiness Index** | weighted mean of the eight `AGENTS.md` components, over the **measured** ones only (see below) | `analytics.readiness_index` |
 | **Readiness by department** (L&D heatmap) | per skill and department: the employees working toward the skill, average of current ÷ target level (capped at 1) | `analytics.ld_overview` |
 | **Campaign** | one reminder to every employee below target on the chosen skill, stating their own current and target level | `analytics.launch_campaign` |
@@ -646,13 +653,15 @@ replaced on 3,000 generated cases and every sample case; the Workflow page draws
 | Learning | a project track is given | the employee: its steps |
 | Trained | every step is done | the manager: the post-training check |
 | Awaiting sign-off · Not ready · Cleared | the latest check's status | the manager |
-| Resume ready | the resume's three checks pass | the manager: the resume, then the client's decision |
+| Resume ready | the resume's three checks pass | the manager: the resume, then the client interview (if there was one) and the client's decision |
 | On the project · Not selected | the client's decision is recorded | nobody: the case is done |
 
 **The order of the flow** is enforced here, not inside the agents: a project's assessment
 only after the handoff to it; a project track only after that assessment; the
 post-training check only after every step of the track; the resume only when its three
-checks pass; the client's decision only after that. The two middle rules may be set aside by whoever may act, with a reason of
+checks pass; the client interview and the client's decision only after the resume, the
+interview before the decision. An interview not passed leaves only "not selected", and
+nobody starts before the interview's day. The two middle rules may be set aside by whoever may act, with a reason of
 10 characters or more: the answer is a 409 with `canOverride`, the screen asks for the
 reason, and the reason is kept with the run. Agents still validate their own inputs.
 
@@ -756,6 +765,7 @@ decision, so a person looks; nothing was changed). It never raises or lowers a s
 | Learning track | each step works on a gap; each course is in the catalogue or is the Concierge's own; it ends before the interview | – | any of these |
 | Post-training check | readiness matches the records; the brief quotes only recorded percentages | – | either |
 | Client resume | levels, skills, years, dates, certificates (only verified ones that have not expired) and work for the client, against `talent.resume_facts` | a resume claiming more is replaced by `talent.facts_only_resume` | – |
+| Reading of a client's e-mail about the interview | the result is in words the e-mail holds, and those words (read in their sentence) do not say the opposite; each weak skill is named in the e-mail; the day is one the e-mail gives and not ahead; the summary names no figure or day the e-mail does not | a result the e-mail does not say is left for the person to choose; a skill, day or summary it does not support is cleared | – (nothing is kept until a person checks the form and saves it) |
 | Chat answer, briefing, coaching brief, analytics report (the model wrote it) | every percentage, score, count ("2 of 5"), date and person it names is in the records it was written from (its instructions and the question); a figure off by rounding counts as found | – | anything else, listed under the answer; the answer is not changed |
 
 The manager's sign-off is not checked: it is a person's decision. The verdict and every
@@ -774,7 +784,7 @@ Each step waits for the outputs it builds on (`REVIEWED_BEFORE`):
 | Giving a learning track (and the orchestrator's draft) | the handoff, the Level-1 assessment, its grades, its result |
 | The post-training check (and its draft) | those, and the learning track given |
 | Signing off | those, and the post-training check |
-| The client resume, and the client's decision | all of them |
+| The client resume, the client interview and the client's decision | all of them |
 
 Only the latest output of each kind counts (`journey.unchecked_reviews`): a later run of the
 same agent replaces an earlier one (a grade, of the same question), so a test taken again
@@ -885,7 +895,9 @@ flowchart LR
     L --> A["Assess<br/>GROW + sign-off"]
     A --> E{"Eligible?"}
     E -- "yes" --> R["Client resume<br/>verified facts only"]
-    R --> X["Client decision<br/>started on the project, or not"]
+    R --> I["Client interview<br/>as the client told it"]
+    I --> X["Client decision<br/>started on the project, or not"]
+    R --> X
     E -- "no: reasons listed" --> L
 ```
 
@@ -1092,7 +1104,7 @@ liveness probe. See `DEPLOY.md` for platform-specific notes.
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `pytest backend/tests` | in-process, isolated DB, no network, about 2 min | 465 tests: the demo data, the question bank (the right option the longest no more often than chance, at each position, never for all three of a skill), the model asked for a question on each skill and options alike in length, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); the handoff notice sent by the orchestrator, once per project, and not to the people the handoff told before it did; chat answers checked by rules (figures off by rounding, dates in words, counts as pairs, names of people outside the records, nothing to check, an answer from records alone not checked); the hard stop (a flagged result holds the track and the orchestrator's draft, a flagged handoff the test, a flagged track the check, a flagged check the sign-off; no reason sets it aside; a note is needed; only someone who may act on the person checks it; a later output replaces a flagged one; a checked output leaves the list and the case moves on); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; the client's decision (only once the resume can be made, held by a flagged output, what is refused and why, once per case, who may record it, never one's own, the stage and the times it gives, counts and days only for leaders) and the two times (calendar days, only where reached, median, fastest and slowest); certifications (what is refused and why, one recorded once, who may record and who may verify, never one's own, who sees whose, health from verified current ones only, expiry counted from today, the chat's view of them, a client resume stating only verified current ones); Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries); the case graph (the same stage, next action and due steps as the rules it replaced on 3,000 generated cases and every sample case; a node per stage; walking only as far as the records show; each step taken once, the case read again after each; a step claimed elsewhere or held not taken; a case gone ending the run; drawn for the Workflow page); LangChain (every request through its chat model on our client and API version; a shape sent whole and checked, one that does not fit kept for the agent to clean; a chat that looks something up first, what it looked up kept as what the answer was written from, a tool that does not exist or fails told to the model, the last request without tools, a busy model handing the conversation on; each tool set reading only what the asker may see); Langfuse against a local stand-in for it (off without keys and nothing changed; a run sent as a trace with its model request as a generation and the verifier's verdict, the share of checks passed and the fallback as scores; a person's check scored on its run and linked from the Workflow page; a run with no model marked as fallen back; names whole and in part and e-mail addresses replaced in everything sent, a name inside a word left; nothing sent when the names cannot be read; Langfuse down not stopping the work) |
+| `pytest backend/tests` | in-process, isolated DB, no network, about 4 min | 509 tests: the demo data, the question bank (the right option the longest no more often than chance, at each position, never for all three of a skill), the model asked for a question on each skill and options alike in length, the fitment ladder of every opening and eighteen job descriptions it was not made for; the sample journeys, and the demo tools from where they may and may not be used; sign-in codes (no account claimed by the first to sign in, who may give a code to whom, one use, expiry, digest only, guessing limited, the server command); the orchestrator (every step recorded as a run, with model use and fallback, refusals and failures; the order of the flow and its reasons; each sample case at its stage, counted the same as the pipeline; who sees which cases); the verifier (each rule, the fixes it may make, a sample person's resume from facts passing its own checks, verdicts recorded and shown); the second opinion (off unless switched on; a disputed answer key replaced from the question bank before anyone answers; nothing to replace it with going to a person; an unusable second answer deciding nothing; a chat or insight statement the records do not hold shown with the answer kept; an answer from records alone not checked); AI actions in the background (answered at once with a job that gives the same answer; progress as it happens, a busy model and the checks included; several side by side; only the person who started one may read it; bad input and missing rights answered at once; a refusal kept as the job's answer; a limit per person; a job a restart dropped; answers kept a day; the Workflow page in scope; stopping one, which keeps nothing and frees its place when its work ends); several at once (answers graded side by side with none lost and the results put together, provisional grades left out of the average, an answer that cannot be graded reported; several candidates handed off with the results put together, one already handed off not told twice); the handoff notice sent by the orchestrator, once per project, and not to the people the handoff told before it did; chat answers checked by rules (figures off by rounding, dates in words, counts as pairs, names of people outside the records, nothing to check, an answer from records alone not checked); the hard stop (a flagged result holds the track and the orchestrator's draft, a flagged handoff the test, a flagged track the check, a flagged check the sign-off; no reason sets it aside; a note is needed; only someone who may act on the person checks it; a later output replaces a flagged one; a checked output leaves the list and the case moves on); moving cases on (each step taken once and told, the check waiting for proof and drafted again after it, decisions left to a person, background and retry); each of the five agents alone, with and without a model, and the whole flow from demand to resume and analytics; authorization on every person-specific endpoint and list scoping; path traversal and web-root rules; the archive gate; non-blocking handlers; migrations (fresh, legacy upgrade, idempotence, rollback, foreign keys, newer-than-code, frozen baseline); sessions (ending on sign-out and password change, expiry, old-format cookies); rate limits (window, per address, concurrency, a second process); the readiness index, leadership and L&D analytics, campaigns and escalations; the client's decision (only once the resume can be made, held by a flagged output, what is refused and why, once per case, who may record it, never one's own, the stage and the times it gives, counts and days only for leaders) and the two times (calendar days, only where reached, median, fastest and slowest); the client interview (only after the resume and before the decision, held by a flagged output, what is refused and why, once per case, who may record and read, never one's own, a not-passed interview leaving only not selected, no start before it, the pass rate with the resumes that have none; an e-mail read by rules without a model and nothing kept, read by a model and checked: a result the e-mail does not say or says the opposite of left open, a day ahead or not given cleared, weak skills only as named, in the background); certifications (what is refused and why, one recorded once, who may record and who may verify, never one's own, who sees whose, health from verified current ones only, expiry counted from today, the chat's view of them, a client resume stating only verified current ones); Gemini through the real SDK against a local stand-in (response parsing, the timeout, no retries); the case graph (the same stage, next action and due steps as the rules it replaced on 3,000 generated cases and every sample case; a node per stage; walking only as far as the records show; each step taken once, the case read again after each; a step claimed elsewhere or held not taken; a case gone ending the run; drawn for the Workflow page); LangChain (every request through its chat model on our client and API version; a shape sent whole and checked, one that does not fit kept for the agent to clean; a chat that looks something up first, what it looked up kept as what the answer was written from, a tool that does not exist or fails told to the model, the last request without tools, a busy model handing the conversation on; each tool set reading only what the asker may see); Langfuse against a local stand-in for it (off without keys and nothing changed; a run sent as a trace with its model request as a generation and the verifier's verdict, the share of checks passed and the fallback as scores; a person's check scored on its run and linked from the Workflow page; a run with no model marked as fallen back; names whole and in part and e-mail addresses replaced in everything sent, a name inside a word left; nothing sent when the names cannot be read; Langfuse down not stopping the work) |
 | `backend/scripts/verify_authz_scenarios.py URL` | against a live server | 65 checks across six scenarios: employee features, manager and leadership features, employee → manager access, manager → another team, user-id manipulation, anonymous access |
 
 Run both before merging a backend change. The pytest harness builds a fresh,
@@ -1177,8 +1189,10 @@ These are real and are not yet fixed:
    question on all 7 skills and the right option the longest in 3 of 7. That is one test,
    and the model can still drift, which the verifier catches.
 4. **Deployment is what a manager records.** The app does not hear from the client: a
-   manager records the client's decision and the start date, and time to deployment is
-   counted from that date. Both times are actuals over the cases that got that far; nothing
+   manager records the client interview and the client's decision and the start date, and
+   time to deployment is counted from that date. A client's e-mail can be pasted to fill in
+   the interview form, but the manager checks it and saves it; an interview nobody records
+   is not in the pass rate, which is why the client resumes without one are counted beside it. Both times are actuals over the cases that got that far; nothing
    is predicted for a case still under way.
 5. **Certifications are checked by a person.** The app does not contact an issuer: a
    manager checks the credential ID or link and verifies it, and an expiry date is as it

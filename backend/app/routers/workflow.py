@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ..deps import ensure_may_access, json_body, require_manager_or_above, visible_user_ids, NOT_OWN_DATA
-from ..services import orchestrator
+from ..services import interviews, orchestrator
+from .jobs import respond
 
 router = APIRouter(prefix="/api/workflow", tags=["workflow"])
 
@@ -38,6 +39,32 @@ def decision(userId: str, demandId: str, body: dict[str, Any] = Depends(json_bod
     selected (with what the client said). Only someone who may act on the person."""
     ensure_may_access(session_user, userId)
     return orchestrator.record_decision(session_user, userId, demandId, body)
+
+
+@router.post("/cases/{userId}/{demandId}/interview/read")
+def read_interview(userId: str, demandId: str, request: Request, body: dict[str, Any] = Depends(json_body),
+                   session_user: dict = Depends(require_manager_or_above)) -> Any:
+    """Read the client's e-mail about the interview into the form, for the person to check
+    and save. Nothing is kept but the run. Only someone who may act on the person."""
+    ensure_may_access(session_user, userId)
+    text = body.get("text").strip() if isinstance(body.get("text"), str) else ""
+    if not text:
+        raise HTTPException(status_code=400, detail="Paste the client's e-mail to read.")
+    if len(text) > interviews.TEXT_LIMIT:
+        raise HTTPException(status_code=400, detail=f"The e-mail can be at most {interviews.TEXT_LIMIT} characters.")
+    return respond(request, "read_interview", session_user,
+                   lambda: {"success": True,
+                            "reading": orchestrator.read_interview_feedback(session_user, userId, demandId, text)},
+                   user_id=userId)
+
+
+@router.post("/cases/{userId}/{demandId}/interview")
+def interview(userId: str, demandId: str, body: dict[str, Any] = Depends(json_body),
+              session_user: dict = Depends(require_manager_or_above)) -> dict[str, Any]:
+    """Record the client interview on a case, as the client told it: the day, passed or not,
+    what they said and the skills they found weak. Only someone who may act on the person."""
+    ensure_may_access(session_user, userId)
+    return orchestrator.record_interview(session_user, userId, demandId, body)
 
 
 @router.post("/runs/{run_id}/review")

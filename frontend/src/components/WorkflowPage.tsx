@@ -3,8 +3,10 @@ import {
   AlertTriangle, Bot, CheckCircle2, ChevronRight, Circle, Cpu, RefreshCw, Search, UserCheck, Workflow, X,
 } from "lucide-react";
 import { PageHeader, SectionCard, StatTile, Tag, Tone } from "./ui/Page";
-import { Verification, VerdictTag } from "./VerificationNote";
+import { Verification, VerdictTag, VerificationNote } from "./VerificationNote";
 import { localDay } from "./Certifications";
+import { AiProgress, usePickUp } from "./AiProgress";
+import { AiJob, fetchInBackground } from "../lib/background";
 
 /* The orchestrator's view: every case (one person handed off to one client project),
    the stage the agents' records put it at, who it waits for, and every agent run. */
@@ -19,7 +21,20 @@ interface Case {
   held?: string[];
   /** Days from the handoff to the sign-off as cleared, and to starting on the project, once reached. */
   timeToReadinessDays: number | null; timeToDeploymentDays: number | null;
+  interview?: Interview | null;
   decision?: Decision | null;
+}
+
+/** The client interview, as the client told someone on our side. */
+interface Interview {
+  outcome: "passed" | "not_passed"; heldOn: string; feedback?: string; weakSkills: string[];
+  readRunId?: string; recordedBy?: string; recordedAt: string;
+}
+
+/** What the reader found in the client's e-mail, after the verifier took off what it does not say. */
+interface Reading {
+  outcome: "passed" | "not_passed" | "unclear"; outcomeQuote: string; heldOn: string; weakSkills: string[];
+  summary: string; _fallback?: boolean; verification?: Verification | null; runId?: string | null;
 }
 
 interface Decision {
@@ -42,6 +57,7 @@ interface CaseDetail {
   case: Case;
   timeline: { label: string; at: string | null; reached: boolean }[];
   times: { timeToReadinessDays: number | null; timeToDeploymentDays: number | null };
+  interview: Interview | null;
   decision: Decision | null;
   reasons: string[];
   overrides: { agent: string; reason: string; by: string | null; at: string }[];
@@ -198,13 +214,17 @@ const CaseTimes: React.FC<{ times: CaseDetail["times"]; decision: Decision | nul
 );
 
 /** The client's decision once it has the resume: started on the project (on which day), or not selected. */
-const DecisionForm: React.FC<{ userId: string; demandId: string; earliest: string | null; onDone: () => void }> = ({
-  userId, demandId, earliest, onDone,
-}) => {
+const DecisionForm: React.FC<{
+  userId: string; demandId: string; earliest: string | null; interview: Interview | null; onDone: () => void;
+}> = ({ userId, demandId, earliest, interview, onDone }) => {
   const today = localDay();
-  const [outcome, setOutcome] = useState<"started" | "not_selected" | "">("");
+  // Nobody starts after an interview they did not pass, or before the interview.
+  const failed = interview?.outcome === "not_passed";
+  const from = [earliest, interview?.heldOn].filter((d): d is string => !!d).sort().pop() ?? null;
+  const [outcome, setOutcome] = useState<"started" | "not_selected" | "">(failed ? "not_selected" : "");
   const [startedOn, setStartedOn] = useState(today);
-  const [note, setNote] = useState("");
+  // After an interview not passed, the reason starts as what the client said there.
+  const [note, setNote] = useState(failed ? interview?.feedback ?? "" : "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const ready = outcome === "started" ? !!startedOn : outcome === "not_selected" ? note.trim().length > 0 : false;
@@ -230,17 +250,24 @@ const DecisionForm: React.FC<{ userId: string; demandId: string; earliest: strin
       <fieldset className="space-y-2">
         <legend className="stat-label mb-1">The client's decision</legend>
         {([["started", "Started on the project"], ["not_selected", "Not selected"]] as const).map(([value, label]) => (
-          <label key={value} className="flex items-center gap-2 text-[13px]" style={{ color: "var(--text)" }}>
+          <label key={value} className="flex items-center gap-2 text-[13px]"
+                 style={{ color: failed && value === "started" ? "var(--text-mute)" : "var(--text)" }}>
             <input type="radio" name="decision-outcome" value={value} checked={outcome === value}
+                   disabled={failed && value === "started"}
                    onChange={() => setOutcome(value)} id={`decision-${value}`} />
             {label}
           </label>
         ))}
+        {failed && (
+          <p className="text-[12px]" style={{ color: "var(--text-mute)" }}>
+            The client interview was not passed, so the decision can only be Not selected.
+          </p>
+        )}
       </fieldset>
       {outcome === "started" && (
         <label className="block text-[12.5px]" style={{ color: "var(--text-dim)" }}>
           The day they started
-          <input type="date" id="decision-started-on" value={startedOn} max={today} min={earliest ?? undefined}
+          <input type="date" id="decision-started-on" value={startedOn} max={today} min={from ?? undefined}
                  onChange={e => setStartedOn(e.target.value)}
                  className="mt-1 block w-full sm:w-56 rounded-lg px-3 py-2 text-[13px] focus:outline-none" style={field} />
         </label>
@@ -259,6 +286,178 @@ const DecisionForm: React.FC<{ userId: string; demandId: string; earliest: strin
     </section>
   );
 };
+
+const OUTCOME_LABEL: Record<Interview["outcome"], string> = { passed: "Passed", not_passed: "Not passed" };
+
+/** The client interview, as the client told someone on our side: passed or not, on which day,
+    what they said and the skills they found weak. The client's e-mail can be pasted and read
+    first; it only fills in the form, and nothing is kept until "Record the interview". */
+const InterviewForm: React.FC<{ userId: string; demandId: string; earliest: string | null; onDone: () => void }> = ({
+  userId, demandId, earliest, onDone,
+}) => {
+  const today = localDay();
+  const base = `/api/workflow/cases/${encodeURIComponent(userId)}/${encodeURIComponent(demandId)}/interview`;
+  const where = `read_interview:${userId}`;
+  const [email, setEmail] = useState("");
+  const [reading, setReading] = useState<Reading | null>(null);
+  const [readJob, setReadJob] = useState<AiJob | null>(null);
+  const [isReading, setIsReading] = useState(false);
+  const [outcome, setOutcome] = useState<Interview["outcome"] | "">("");
+  const [heldOn, setHeldOn] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [weak, setWeak] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  // The reading, from the request or from one that carried on while the case was closed.
+  const receive = async (res: Response) => {
+    try {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (!data.cancelled) setErr(data.error || `The server answered ${res.status}.`);
+        return;
+      }
+      const found: Reading = data.reading;
+      setReading(found);
+      // Fill in only what was found; what the person has typed is kept otherwise.
+      if (found.outcome !== "unclear") setOutcome(found.outcome);
+      if (found.heldOn) setHeldOn(found.heldOn);
+      if (found.summary) setFeedback(found.summary);
+      if (found.weakSkills.length) setWeak(found.weakSkills.join(", "));
+    } finally {
+      setIsReading(false);
+      setReadJob(null);
+    }
+  };
+  usePickUp([where], (_, job) => { setIsReading(true); setReadJob(job); }, (_, res) => { receive(res); });
+
+  const readEmail = async () => {
+    setIsReading(true); setErr(""); setReading(null);
+    try {
+      const res = await fetchInBackground(`${base}/read`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: email }),
+      }, { where, onProgress: setReadJob });
+      await receive(res);
+    } catch {
+      setErr("The server could not be reached.");
+      setIsReading(false);
+      setReadJob(null);
+    }
+  };
+
+  const ready = !!outcome && !!heldOn && (outcome === "passed" || feedback.trim().length > 0);
+  const send = async () => {
+    setBusy(true); setErr("");
+    try {
+      const res = await fetch(base, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          outcome, heldOn, feedback,
+          weakSkills: weak.split(",").map(w => w.trim()).filter(Boolean),
+          readRunId: reading?.runId ?? undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setErr(data.error || `The server answered ${res.status}.`); return; }
+      onDone();
+    } catch {
+      setErr("The server could not be reached.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const field = { background: "var(--surface-2)", border: "1px solid var(--line)", color: "var(--text)" };
+  const dim = { color: "var(--text-dim)" };
+  return (
+    <section className="stat-tile space-y-3" style={{ padding: 14 }} id="interview-form">
+      <div>
+        <h3 className="stat-label mb-1">The client interview</h3>
+        <p className="text-[12.5px]" style={dim}>
+          The client does not use CyBridge: record what they told you. Paste their e-mail to fill this in, then check
+          every field before you save. If there was no interview, record the client's decision below.
+        </p>
+      </div>
+      <label className="block text-[12.5px]" style={dim}>
+        The client's e-mail (optional)
+        <textarea id="interview-email" rows={4} value={email} onChange={e => setEmail(e.target.value)}
+                  placeholder="Paste the client's reply about the interview"
+                  className="mt-1 w-full rounded-lg px-3 py-2 text-[13px] focus:outline-none" style={field} />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="header-btn" id="interview-read" disabled={isReading || !email.trim()} onClick={readEmail}>
+          {isReading ? "Reading..." : "Fill in from the e-mail"}
+        </button>
+        {isReading && <AiProgress job={readJob} id="interview-progress" />}
+      </div>
+      {reading && (
+        <div className="space-y-2" id="interview-reading">
+          <p className="text-[12.5px]" style={dim}>
+            {reading._fallback
+              ? "Read without the AI, by rules: check every field."
+              : "Read by the AI: check every field before you save."}
+            {reading.outcome === "unclear" && " The e-mail does not say whether they passed: choose it below."}
+            {reading.outcomeQuote && <> The e-mail says: <em>"{reading.outcomeQuote}"</em></>}
+          </p>
+          <VerificationNote verification={reading.verification} what="The reading" against="the e-mail" id="interview-verification" />
+        </div>
+      )}
+      <fieldset className="space-y-2">
+        <legend className="text-[12.5px] mb-1" style={dim}>The result *</legend>
+        {(["passed", "not_passed"] as const).map(value => (
+          <label key={value} className="flex items-center gap-2 text-[13px]" style={{ color: "var(--text)" }}>
+            <input type="radio" name="interview-outcome" value={value} checked={outcome === value}
+                   onChange={() => setOutcome(value)} id={`interview-${value}`} />
+            {OUTCOME_LABEL[value]}
+          </label>
+        ))}
+      </fieldset>
+      <label className="block text-[12.5px]" style={dim}>
+        The day of the interview *
+        <input type="date" id="interview-held-on" value={heldOn} max={today} min={earliest ?? undefined}
+               onChange={e => setHeldOn(e.target.value)}
+               className="mt-1 block w-full sm:w-56 rounded-lg px-3 py-2 text-[13px] focus:outline-none" style={field} />
+      </label>
+      <label className="block text-[12.5px]" style={dim}>
+        {outcome === "not_passed" ? "What the client said *" : "What the client said (optional)"}
+        <textarea id="interview-feedback" rows={2} value={feedback} onChange={e => setFeedback(e.target.value)}
+                  className="mt-1 w-full rounded-lg px-3 py-2 text-[13px] focus:outline-none" style={field} />
+      </label>
+      <label className="block text-[12.5px]" style={dim}>
+        Skills the client found weak (a comma between each, optional)
+        <input type="text" id="interview-weak" value={weak} onChange={e => setWeak(e.target.value)}
+               className="mt-1 w-full rounded-lg px-3 py-2 text-[13px] focus:outline-none" style={field} />
+      </label>
+      {err && <p role="alert" className="text-[12.5px]" style={{ color: "var(--risk)" }}>{err}</p>}
+      <button type="button" className="header-btn header-btn-primary" id="interview-send" disabled={busy || isReading || !ready} onClick={send}>
+        {busy ? "Saving..." : "Record the interview"}
+      </button>
+    </section>
+  );
+};
+
+/** The client interview once recorded. */
+const InterviewNote: React.FC<{ interview: Interview }> = ({ interview }) => (
+  <section className="stat-tile space-y-1.5" style={{ padding: 14 }} id="case-interview">
+    <p className="flex flex-wrap items-center gap-2 text-[13px]">
+      <strong>Client interview</strong>
+      <Tag tone={interview.outcome === "passed" ? "ok" : "risk"}>{OUTCOME_LABEL[interview.outcome]}</Tag>
+      <span style={{ color: "var(--text-mute)" }}>on {date(interview.heldOn)}</span>
+    </p>
+    {interview.feedback && (
+      <p className="text-[12.5px]" style={{ color: "var(--text-dim)" }}>
+        <strong style={{ color: "var(--text)" }}>The client:</strong> {interview.feedback}
+      </p>
+    )}
+    {interview.weakSkills.length > 0 && (
+      <p className="flex flex-wrap items-center gap-1.5 text-[12.5px]" style={{ color: "var(--text-dim)" }}>
+        Found weak: {interview.weakSkills.map(s => <Tag key={s} tone="warn">{s}</Tag>)}
+      </p>
+    )}
+    {interview.readRunId && (
+      <p className="text-[11.5px]" style={{ color: "var(--text-mute)" }}>Filled in from the client's e-mail, checked and saved by a person.</p>
+    )}
+  </section>
+);
 
 interface FlowMap {
   stages: { key: string; label: string }[];
@@ -322,6 +521,7 @@ const CaseDialog: React.FC<{ target: Case | null; onClose: () => void; onChanged
   if (!target) return null;
   const current = detail?.case ?? target;
   const signedOff = detail?.timeline.find(t => t.label.startsWith("Signed off"))?.at?.slice(0, 10) ?? null;
+  const resumeMade = detail?.timeline.find(t => t.label === "Client resume made")?.at?.slice(0, 10) ?? null;
   const resumeReady = detail?.timeline.find(t => t.label === "Client resume ready")?.reached ?? false;
   const dim = { color: "var(--text-dim)" };
   return (
@@ -352,9 +552,14 @@ const CaseDialog: React.FC<{ target: Case | null; onClose: () => void; onChanged
             {detail.decision?.note && (
               <p className="text-[12.5px]" style={dim}><strong style={{ color: "var(--text)" }}>The client:</strong> {detail.decision.note}</p>
             )}
+            {detail.interview && <InterviewNote interview={detail.interview} />}
+            {current.stage === "resume_ready" && !(current.held && current.held.length) && !detail.interview && (
+              <InterviewForm userId={target.userId} demandId={target.demandId} earliest={resumeMade ?? signedOff}
+                             onDone={() => { load(); onChanged?.(); }} />
+            )}
             {current.stage === "resume_ready" && !(current.held && current.held.length) && (
-              <DecisionForm userId={target.userId} demandId={target.demandId} earliest={signedOff}
-                            onDone={() => { load(); onChanged?.(); }} />
+              <DecisionForm key={detail.interview?.outcome ?? "no-interview"} userId={target.userId} demandId={target.demandId}
+                            earliest={signedOff} interview={detail.interview} onDone={() => { load(); onChanged?.(); }} />
             )}
             <section>
               <h3 className="stat-label mb-2">Timeline</h3>

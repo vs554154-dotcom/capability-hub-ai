@@ -84,7 +84,7 @@ def test_an_empty_database_is_built_to_the_latest_version(tmp_path, baseline_col
     assert built["skill_baselines"].pop("firstCapturedAt") == ("TEXT", 0, None, 0)
     assert {t: c for t, c in built.items() if t in baseline_columns} == baseline_columns
     # Otherwise later migrations only add tables on top of the baseline.
-    assert set(built) - set(baseline_columns) == {"sessions", "rate_limits", "eri_snapshots", "skillgap_assessments", "sign_in_codes", "agent_runs", "case_steps", "agent_jobs", "certifications", "client_decisions"}
+    assert set(built) - set(baseline_columns) == {"sessions", "rate_limits", "eri_snapshots", "skillgap_assessments", "sign_in_codes", "agent_runs", "case_steps", "agent_jobs", "certifications", "client_decisions", "client_interviews"}
 
 
 def _legacy_node_database(path: Path) -> sqlite3.Connection:
