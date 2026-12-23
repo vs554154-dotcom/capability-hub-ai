@@ -166,3 +166,4 @@ HL7 FHIR | FHIR specification | HL7 International | https://hl7.org/fhir/ | Cour
 Core Banking | ISO 20022 | ISO 20022 Registration Authority | https://www.iso20022.org/ | Course
 Telecom OSS & BSS | Open Digital Architecture | TM Forum | https://www.tmforum.org/oda/ | Course
 AUTOSAR | AUTOSAR standards | AUTOSAR | https://www.autosar.org/standards | Course
+LangGraph | LangGraph documentation | LangChain | https://docs.langchain.com/oss/python/langgraph/overview | Course

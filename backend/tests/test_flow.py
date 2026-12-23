@@ -67,6 +67,9 @@ def due_before(progress):
         [("handoff_notice", progress.get("handedOffAt") or progress["lastCapturedAt"] or "")]
     stage = stage_before(progress)["stage"]
     check = progress["check"] or {}
+    interview = progress.get("interview") or {}
+    client = [("client_feedback", interview.get("recordedAt") or "")] \
+        if interview.get("weakSkills") and stage in ("resume_ready", "started", "not_selected") else []
     if stage == "assessed":
         return told + [("draft_track", progress["assessedAt"] or "")]
     if stage == "trained" and not progress["pendingEvidence"]:
@@ -75,10 +78,10 @@ def due_before(progress):
             and progress["lastProofAt"] > (check.get("createdAt") or "")):
         return told + [("post_check", progress["lastProofAt"])]
     if stage == "resume_ready":
-        return told + [("cleared_notice", check.get("signedOffAt") or "")]
+        return told + [("cleared_notice", check.get("signedOffAt") or "")] + client
     if stage == "not_ready":
         return told + [("not_ready_notice", check.get("signedOffAt") or "")]
-    return told
+    return told + client
 
 
 def every_kind_of_case(n: int = 3000):
@@ -105,17 +108,21 @@ def every_kind_of_case(n: int = 3000):
             "decision": rng.choice([None, None, {"outcome": "started", "startedOn": "2026-11-28"},
                                     {"outcome": "not_selected", "recordedAt": "2026-11-28T10:00:00.000Z"}]),
             "interview": rng.choice([None, None, {"outcome": "passed", "heldOn": "2026-11-26"},
-                                     {"outcome": "not_passed", "heldOn": "2026-11-26"}]),
+                                     {"outcome": "not_passed", "heldOn": "2026-11-26"},
+                                     {"outcome": "passed", "heldOn": "2026-11-26", "weakSkills": ["Docker"],
+                                      "recordedAt": "2026-11-27T09:00:00.000Z"}]),
         }
 
 
 def test_the_graph_decides_what_the_orchestrator_decided_before():
-    seen = set()
+    seen, due = set(), set()
     for progress in every_kind_of_case():
         assert orchestrator.stage_of(progress) == stage_before(progress), progress
         assert orchestrator.due_steps(progress) == due_before(progress), progress
         seen.add(orchestrator.stage_of(progress)["stage"])
+        due |= {step for step, _ in orchestrator.due_steps(progress)}
     assert seen == set(flow.STAGE_LABEL)                       # every stage was reached
+    assert due == set(orchestrator.STEPS)                      # and every step fell due
 
 
 def test_every_sample_case_is_where_it_was(company):  # noqa: F811

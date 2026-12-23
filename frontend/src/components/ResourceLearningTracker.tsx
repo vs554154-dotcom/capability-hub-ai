@@ -40,6 +40,8 @@ export const ResourceLearningTracker: React.FC<ResourceLearningTrackerProps> = (
   const [customDeadline, setCustomDeadline] = useState("");
   const [customDeadlineType, setCustomDeadlineType] = useState<"client_interview" | "project_deadline" | "learner_set" | "manager_assigned">("client_interview");
   const [track, setTrack] = useState<SuggestedTrack | null>(null);
+  // The skills a client found weak in an interview that this track works on.
+  const fromClient = (track?.gaps ?? []).filter(g => g.sources.includes("client interview")).map(g => g.skillName);
   const [isAssigning, setIsAssigning] = useState(false);
 
   const fetchTrackerData = async () => {
@@ -484,6 +486,11 @@ export const ResourceLearningTracker: React.FC<ResourceLearningTrackerProps> = (
                       <li key={i}><span className="text-[#F0F4FF]">{step.title}</span> - {step.courseName} ({step.provider})</li>
                     ))}
                   </ol>
+                  {fromClient.length > 0 && (
+                    <p id="track-client-gaps" className="text-[#94A3B8]">
+                      Works on what the client found weak in the interview: <span className="text-[#F0F4FF]">{fromClient.join(", ")}</span>.
+                    </p>
+                  )}
                   {track.gapsNotCovered > 0 && (
                     <p className="text-[#94A3B8]">{track.gapsNotCovered} more gap{track.gapsNotCovered === 1 ? "" : "s"} left for later, to fit the deadline.</p>
                   )}

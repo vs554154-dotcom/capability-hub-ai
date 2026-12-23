@@ -507,7 +507,7 @@
   "LangChain": [
     ["What does LangChain mainly connect?", ["Models, tools and data", "Servers and cables", "Phones, tablets and laptops", "Tables and forms"], "It composes steps into applications."],
     ["What does a retriever return?", ["Relevant documents", "A trained model", "A user session", "A chart"], "They are added to the prompt."],
-    ["What is LangGraph suited to?", ["Steps with state and loops", "Static pages", "Image editing", "Short prompts with only one model call"], "Agents can branch and repeat."]
+    ["What does a prompt template hold?", ["Text with places for values", "A trained model's weights", "A table of past answers in a database", "A user password"], "Values are filled in when it runs."]
   ],
   "Retrieval-Augmented Generation": [
     ["What is added to the prompt in RAG?", ["Retrieved passages", "More layers", "Random text", "The whole database"], "The model answers from them."],
@@ -563,6 +563,11 @@
     ["What should be versioned in LLM applications?", ["Prompts and models", "Only the logo", "Only logs", "User names and roles"], "A change in either can change answers."],
     ["What does an evaluation set check?", ["Answer quality", "Server heat", "Font use", "Licence dates"], "Fixed questions make results comparable."],
     ["What is a common cost driver?", ["Token use", "Disk space", "Screen time", "User count only"], "Long prompts cost more."]
+  ],
+  "LangGraph": [
+    ["What is LangGraph suited to?", ["Steps with state and loops", "Static pages", "Image editing", "Short prompts with only one model call"], "Agents can branch and repeat."],
+    ["What does a checkpointer save?", ["The state after each step", "The model's weights", "The page's colours", "The server's logs and alerts"], "A run can then pause and resume."],
+    ["What does a conditional edge decide?", ["Which node runs next", "The model's size", "The screen layout", "The password rules for users"], "It reads the state to choose."]
   ],
   "AWS": [
     ["Which service stores objects?", ["Amazon S3", "Amazon EC2", "Amazon VPC", "AWS IAM"], "Objects are kept in buckets."],

@@ -35,6 +35,12 @@ def get_all() -> list[dict[str, Any]]:
     return [_map(r) for r in query_all("SELECT * FROM client_interviews ORDER BY rowid")]
 
 
+def for_user(user_id: str) -> list[dict[str, Any]]:
+    """One person's interviews, the latest recorded first."""
+    return [_map(r) for r in query_all(
+        "SELECT * FROM client_interviews WHERE userId = ? ORDER BY recordedAt DESC, rowid DESC", (user_id,))]
+
+
 def insert(user_id: str, demand_id: str, held_on: str, outcome: str, feedback: str | None,
            weak_skills: list[str], read_run_id: str | None, recorded_by: str) -> bool:
     """Record the interview. False if the case already has one: the key is part of the

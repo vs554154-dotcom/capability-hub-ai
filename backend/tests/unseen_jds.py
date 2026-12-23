@@ -28,7 +28,7 @@ Requirements
 Nice to have
 - AWS SageMaker
 - Responsible AI""",
-     {"Retrieval-Augmented Generation", "LangChain", "Vector Databases", "Large Language Models", "FastAPI", "Python"},
+     {"Retrieval-Augmented Generation", "LangGraph", "Vector Databases", "Large Language Models", "FastAPI", "Python"},
      ("GenAI", "AI Agent")),
     ("soc", """Job title: SOC Analyst (L2)
 24x7 security operations center. You will triage alerts in Microsoft Sentinel or Splunk, run incident response

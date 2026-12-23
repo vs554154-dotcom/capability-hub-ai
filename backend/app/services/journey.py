@@ -27,15 +27,42 @@ def topic(label: str) -> str:
     return name or label
 
 
+# A gap's reason when a client found the skill weak in an interview.
+CLIENT = "client interview"
+
+
+def client_gaps(user_id: str, demand_id: str | None = None) -> list[dict[str, Any]]:
+    """The skills a client found weak in an interview that the person has not shown since,
+    the latest interview first: each catalogue skill a recorded interview names, until a
+    manager approves proof of it after that interview was recorded. With `demand_id`, only
+    that project's client. A name the catalogue does not know stays in the interview's
+    notes: no step or proof can be tied to it."""
+    by_name = {s["name"].lower(): s for s in catalog.get_skills()}
+    proven = [(e["skillId"], e.get("reviewedAt") or "") for e in evidence.get_for_user(user_id)
+              if e["status"] == "approved"]
+    found: list[dict[str, Any]] = []
+    for interview in client_interviews.for_user(user_id):
+        if demand_id and interview["demandId"] != demand_id:
+            continue
+        for name in interview.get("weakSkills") or []:
+            skill = by_name.get(name.lower())
+            if skill and not any(sid == skill["id"] and at > interview["recordedAt"] for sid, at in proven):
+                found.append({"skillId": skill["id"], "skillName": skill["name"],
+                              "demandId": interview["demandId"], "heldOn": interview["heldOn"]})
+    return found
+
+
 def gaps_for(
     person: dict[str, Any],
     shortlist: dict[str, Any] | None,
     assessment: dict[str, Any] | None,
+    client: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    """What this person still has to close, most urgent first: skills their project
-    requires, then what the assessment found, then their target role, largest deficit
-    first. A skill that several of them name appears once, with every reason.
-    How an answer was told is feedback on the result, not something to study, so
+    """What this person still has to close, most urgent first: what a client found weak
+    in an interview (`client`, by default from every interview: see client_gaps), skills
+    their project requires, then what the assessment found, then their target role,
+    largest deficit first. A skill that several of them name appears once, with every
+    reason. How an answer was told is feedback on the result, not something to study, so
     communication notes are not gaps here."""
     names = {s["id"]: s["name"] for s in catalog.get_skills()}
     held = {s["skillId"]: s for s in user_skills.get_user_skills(person["id"])}
@@ -54,6 +81,8 @@ def gaps_for(
         if source not in gap["sources"]:
             gap["sources"].append(source)
 
+    for c in client_gaps(person["id"]) if client is None else client:
+        add(c["skillId"], c["skillName"], None, CLIENT)
     for r in (shortlist or {}).get("requirements", []):
         if not r["met"]:
             add(r["skillId"], r["skillName"], VERIFIED_LEVEL, "project")

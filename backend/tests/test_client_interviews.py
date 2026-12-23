@@ -14,7 +14,7 @@ from backend.app.main import app
 from backend.app.services import interviews, orchestrator, verifier
 from backend.app.repositories import catalog
 
-from .test_agent_flow import DEMAND, NEHA, neha  # noqa: F401
+from .test_agent_flow import DEMAND, NEHA, neha, submit  # noqa: F401
 from .test_background import LATER, wait_for
 from .test_client_decisions import PATH, at, cleared, decide, move_dates, sign_in
 
@@ -195,6 +195,86 @@ def test_a_flagged_output_holds_the_interview(manager, neha):  # noqa: F811
     assert held.status_code == 409 and held.json()["needsReview"] == [run]
     manager.post(f"/api/workflow/runs/{run}/review", json={"note": "Checked the readiness figures by hand."})
     assert interview(manager, outcome="passed", heldOn=ago(2)).status_code == 200
+
+
+# --------------------------------------------------------------------------- #
+# What the client found weak, back into learning
+# --------------------------------------------------------------------------- #
+
+DOCKER = "sk_28"
+
+
+def gaps(client) -> dict[str, list[str]]:
+    """Neha's gaps, as every agent reads them: name -> the reasons for it."""
+    return {g["skillName"]: g["sources"] for g in client.get(f"/api/users/{NEHA}/skillgap-assessment").json()["gaps"]}
+
+
+def prove(neha, manager, skill_id: str) -> None:  # noqa: F811
+    proof = submit(neha, skill_id)
+    assert manager.post("/api/validation", json={"evidenceId": proof, "status": "approved", "comment": "ok"}).status_code == 200
+
+
+def test_what_the_client_found_weak_becomes_a_gap_a_draft_and_a_message(manager, neha):  # noqa: F811
+    resume_made(manager, neha)
+    prove(neha, manager, DOCKER)                        # shown before the interview: the client's word is later
+    saved = interview(manager, outcome="passed", heldOn=ago(2), weakSkills="Docker, Kotlin Multiplatform")
+    assert saved.status_code == 200, saved.text
+
+    # Docker is one of Neha's gaps now, for the client's reason; a name the catalogue lacks is not.
+    assert "client interview" in gaps(neha)["Docker"]
+    assert "Kotlin Multiplatform" not in gaps(neha)
+
+    # The orchestrator took its own step, once: a track drafted for the manager, and Neha told.
+    step = query_one("SELECT status FROM case_steps WHERE userId = ? AND demandId = ? AND step = 'client_feedback'",
+                     (NEHA, DEMAND))
+    assert step["status"] == "done"
+    draft = query_one("SELECT triggeredBy, status, output FROM agent_runs WHERE agent = 'track_builder' "
+                      "AND userId = ? AND demandId = ? ORDER BY rowid DESC LIMIT 1", (NEHA, DEMAND))
+    assert draft["triggeredBy"] is None and draft["status"] == "succeeded"
+    told = query_one("SELECT title, message FROM reminders WHERE userId = ? ORDER BY rowid DESC LIMIT 1", (NEHA,))
+    assert told["title"].startswith("The client's feedback from your")
+    assert told["message"].startswith("The client found Docker weak, so it is now among your gaps.")
+    assert "Kotlin" not in told["message"]
+    assert orchestrator.move_on(NEHA, DEMAND) == []                       # not twice
+
+    # The manager's project track starts with it, and the verifier counts it as a gap.
+    track = manager.post("/api/learning-plan/suggest", json={"userId": NEHA, "demandId": DEMAND}).json()
+    assert track["gaps"][0]["skillName"] == "Docker" and "client interview" in track["gaps"][0]["sources"]
+    assert track["steps"][0]["skillFocus"] == "Docker"
+    assert track["verification"]["verdict"] == "passed", track["verification"]
+
+    # Proof a manager approves after the interview closes it.
+    prove(neha, manager, DOCKER)
+    assert "client interview" not in gaps(neha).get("Docker", [])
+    assert orchestrator.move_on(NEHA, DEMAND) == []
+
+
+def test_an_interview_with_nothing_weak_takes_no_step(manager, neha):  # noqa: F811
+    resume_made(manager, neha)
+    assert interview(manager, outcome="passed", heldOn=ago(2)).status_code == 200
+    assert query_one("SELECT COUNT(*) n FROM case_steps WHERE step = 'client_feedback'")["n"] == 0
+    assert not any("client interview" in s for s in gaps(neha).values())
+
+
+def test_only_that_clients_weak_skills_shape_its_project_track(manager, neha):  # noqa: F811
+    resume_made(manager, neha)
+    execute("INSERT INTO client_interviews (id, userId, demandId, heldOn, outcome, weakSkills, recordedBy, recordedAt) "
+            "SELECT 'int_other', ?, id, ?, 'passed', '[\"Docker\"]', 'user_2', ? FROM project_demands "
+            "WHERE id != ? LIMIT 1", (NEHA, ago(20), at(20), DEMAND))
+    assert "client interview" in gaps(neha)["Docker"]                     # a gap wherever it was found
+    track = manager.post("/api/learning-plan/suggest", json={"userId": NEHA, "demandId": DEMAND}).json()
+    assert not any("client interview" in g["sources"] for g in track["gaps"])  # not this project's client
+
+
+def test_the_client_resume_is_ready_on_the_day_it_was_signed_off(manager, neha):  # noqa: F811
+    resume_made(manager, neha)
+    execute("UPDATE learning_plans SET completedAt = ? WHERE userId = ? AND demandId = ?", (at(12), NEHA, DEMAND))
+    timeline = {t["label"]: t for t in manager.get(PATH).json()["timeline"]}
+    assert timeline["Client resume ready"] == {"label": "Client resume ready", "at": at(9, "16:00:00"), "reached": True}
+    # A track that ended after the sign-off (an override) makes it ready only then.
+    execute("UPDATE learning_plans SET completedAt = ? WHERE userId = ? AND demandId = ?", (at(5), NEHA, DEMAND))
+    timeline = {t["label"]: t for t in manager.get(PATH).json()["timeline"]}
+    assert timeline["Client resume ready"]["at"] == at(5)
 
 
 # --------------------------------------------------------------------------- #

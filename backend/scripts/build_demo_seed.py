@@ -212,11 +212,11 @@ for line in lines(SOURCE / "roles.txt"):
         elif key == "demand":
             roles[-1]["demand"] = parts(value)
         else:
-            roles[-1][key] = names(value) if key in ("skills", "nice") else parts(value, ";") if key == "do" else value
+            roles[-1][key] = names(value) if key in ("skills", "nice", "also") else parts(value, ";") if key == "do" else value
 for r in roles:
     if r["practice"] not in PRACTICES:
         stop(f"{r['title']}: unknown practice {r['practice']!r}")
-    unknown = [s for s in r["skills"] + r["nice"] if s not in skill_id]
+    unknown = [s for s in r["skills"] + r["nice"] + r.get("also", []) if s not in skill_id]
     if unknown or len(r["ev"]) != 2 or any(len(e) != 3 for e in r["ev"]):
         stop(f"{r['title']}: unknown skills {unknown} or incomplete evidence")
 
@@ -356,6 +356,15 @@ for i, r in enumerate(roles):
                 "completedAt": f"@-{rng.randint(3, 60)}d" if status == "completed" else None,
                 "demandId": None, "purpose": "career_growth",
             })
+
+# A skill added to the catalogue later ("also:" on a role) is held at level 3 by the role's
+# first person. Nothing random is drawn for it, so the people above stay as they were built.
+for r in roles:
+    for s in r.get("also", []):
+        owner = next(u for u in users if u["primaryRole"] == r["title"])
+        if not any(u["userId"] == owner["id"] and u["skillId"] == skill_id[s] for u in user_skills):
+            user_skills.append({"userId": owner["id"], "skillId": skill_id[s], "currentLevel": 3, "targetLevel": 3,
+                                "status": "validated", "lastUpdated": "@-30d"})
 
 # Every demo skill has someone who can do the work (level 3), so a job description for
 # any of them finds a person.

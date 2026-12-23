@@ -11,7 +11,7 @@ from ..errors import Invalid, NotFound
 from ..numeric import js_round
 from ..repositories import catalog, demands, learning, reminders, users
 from . import questions, talent
-from .journey import gaps_for, journey
+from .journey import CLIENT, client_gaps, gaps_for, journey
 from .matching import courses_for, find_skill, mentioned_skills, names_word
 
 STATUSES = ("pending", "in_progress", "completed")
@@ -201,9 +201,10 @@ def _skill_steps(
 
 
 def suggest_track(user_id: str, demand_id: str | None, fmt: str) -> dict[str, Any]:
-    """A track built from what this person still has to close: for a project, the
-    skills its client requires and what their assessment for it found; otherwise
-    every open gap. The closer the deadline, the fewer skills it covers."""
+    """A track built from what this person still has to close: for a project, what its
+    client found weak in the interview, the skills it requires and what their assessment
+    for it found; otherwise every open gap. The closer the deadline, the fewer skills it
+    covers."""
     fmt = fmt if fmt in FORMATS else "balanced"
     with transaction():
         person = users.get_user_by_id(user_id)
@@ -218,8 +219,9 @@ def suggest_track(user_id: str, demand_id: str | None, fmt: str) -> dict[str, An
             requirements = talent.requirements_for(person, demand)
             assessment = j["assessment"] if (j["assessment"] or {}).get("demandId") == demand["id"] else None
             gaps = [
-                g for g in gaps_for(person, {"requirements": requirements}, assessment)
-                if {"project", "assessment"} & set(g["sources"])
+                g for g in gaps_for(person, {"requirements": requirements}, assessment,
+                                    client_gaps(user_id, demand["id"]))
+                if {CLIENT, "project", "assessment"} & set(g["sources"])
             ]
             if not gaps:
                 # Every requirement is met: strengthen the lowest of them.

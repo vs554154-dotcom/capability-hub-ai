@@ -7653,6 +7653,12 @@
    "name": "AUTOSAR",
    "category": "Domain",
    "description": "Standard software architecture for vehicles."
+  },
+  {
+   "id": "sk_267",
+   "name": "LangGraph",
+   "category": "Technical",
+   "description": "Building agents as graphs of steps with state, branches and loops."
   }
  ],
  "target_roles": [
@@ -20668,6 +20674,22 @@
    "targetLevel": 3,
    "status": "practicing",
    "lastUpdated": "@-51d"
+  },
+  {
+   "userId": "E2095",
+   "skillId": "sk_267",
+   "currentLevel": 3,
+   "targetLevel": 3,
+   "status": "validated",
+   "lastUpdated": "@-30d"
+  },
+  {
+   "userId": "E2102",
+   "skillId": "sk_267",
+   "currentLevel": 3,
+   "targetLevel": 3,
+   "status": "validated",
+   "lastUpdated": "@-30d"
   },
   {
    "userId": "E2078",
@@ -37502,6 +37524,20 @@
    "description": "AUTOSAR standards from AUTOSAR. Teaches AUTOSAR.",
    "type": "Course",
    "url": "https://www.autosar.org/standards",
+   "rating": null,
+   "enrollmentCount": null,
+   "lastUpdated": null,
+   "isLatest2026": 0
+  },
+  {
+   "id": "c_267",
+   "title": "LangGraph documentation",
+   "provider": "LangChain",
+   "duration": "Self-paced",
+   "skillId": "sk_267",
+   "description": "LangGraph documentation from LangChain. Teaches LangGraph.",
+   "type": "Course",
+   "url": "https://docs.langchain.com/oss/python/langgraph/overview",
    "rating": null,
    "enrollmentCount": null,
    "lastUpdated": null,

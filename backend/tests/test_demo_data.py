@@ -269,9 +269,19 @@ def test_a_models_wording_becomes_catalogue_names_once(demo, manager, gemini):  
     text = ("RAG engineer. Python, large language models, RAG pipelines and LangGraph; vector stores such as "
             "Pinecone or pgvector; LLM fine-tuning; FastAPI; some Qiskit. Nice to have: AWS SageMaker, Python scripting.")
     parsed = manager.post("/api/project-demand/parse-jd", json={"jobDescriptionText": text}).json()["parsed"]
-    assert parsed["requiredSkills"] == ["Python", "Large Language Models", "Retrieval-Augmented Generation", "LangChain",
+    assert parsed["requiredSkills"] == ["Python", "Large Language Models", "Retrieval-Augmented Generation", "LangGraph",
                                         "Vector Databases", "FastAPI", "Qiskit"]
     assert parsed["preferredSkills"] == ["Amazon SageMaker"]
+
+
+def test_langgraph_is_a_skill_of_its_own(demo):
+    # It was another name of LangChain, so a client's "LangGraph Orchestration" was kept as LangChain.
+    from backend.app.services import interviews
+    assert interviews.weak_skills("LangGraph Orchestration, LangChain") == ["LangGraph", "LangChain"]
+    langgraph = next(s for s in catalog.get_skills() if s["name"] == "LangGraph")
+    assert langgraph["id"] == "sk_267"                      # added last, so no other skill's id moved
+    assert len(questions.for_skill("LangGraph")) >= 3
+    assert any(c["skillId"] == langgraph["id"] for c in catalog.get_courses())
 
 
 # --------------------------------------------------------------------------- #

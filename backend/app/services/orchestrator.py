@@ -809,10 +809,12 @@ def record_interview(actor: dict[str, Any], user_id: str, demand_id: str, body: 
                 raise Invalid("That reading of an e-mail is not one of this case.")
         return {"interview": interviews.record(user_id, demand_id, actor["id"], body, progress, read_run_id)}
 
-    return run("client_interview", actor, work, user_id=user_id, demand_id=demand_id,
+    kept = run("client_interview", actor, work, user_id=user_id, demand_id=demand_id,
                summary=lambda r: {"outcome": r["interview"]["outcome"],
                                   "weakSkills": len(r["interview"]["weakSkills"]),
                                   "fromReading": bool(r["interview"].get("readRunId"))})
+    nudge(user_id, demand_id)                       # what the client found weak: client_feedback
+    return kept
 
 
 def _verify_chat(field: str) -> Callable[[dict[str, Any]], tuple[dict[str, Any], Verification | None]]:
@@ -991,7 +993,9 @@ def case_detail(user_id: str, demand_id: str) -> dict[str, Any]:
         ("Post-training check", check.get("createdAt"), bool(check)),
         ("Signed off" + (f": {check['status'].replace('_', ' ')}" if check.get("signedOffAt") else ""),
          check.get("signedOffAt"), bool(check.get("signedOffAt"))),
-        ("Client resume ready", None, progress["eligible"]),
+        # Ready once the last of its dated checks held: the sign-off, or the track if it ended later.
+        ("Client resume ready", max(filter(None, (check.get("signedOffAt"), progress["trainedAt"])), default=None)
+         if progress["eligible"] else None, progress["eligible"]),
         ("Client resume made", progress.get("resumeAt"), bool(progress.get("resumeAt"))),
     ]
     interview = progress.get("interview") or {}
@@ -1133,6 +1137,7 @@ STEP_LABEL = {
     "post_check": "Draft the post-training check for the manager",
     "cleared_notice": "Tell the person they are cleared",
     "not_ready_notice": "Tell the person they are not ready yet",
+    "client_feedback": "Draft a track on what the client found weak, and tell the person",
 }
 
 
@@ -1208,9 +1213,24 @@ def _not_ready(person: dict[str, Any], demand: dict[str, Any]) -> None:
           "Your manager marked you not ready yet. They will agree with you what to learn next.")
 
 
+def _client_feedback(person: dict[str, Any], demand: dict[str, Any]) -> None:
+    """The client named skills it found weak: they are gaps now (journey.client_gaps), so
+    draft a track on them for the manager and tell the person which they are."""
+    weak = [g["skillName"] for g in journey.client_gaps(person["id"], demand["id"])]
+    if not weak:                                    # shown since, or unknown to the catalogue
+        return
+    suggest_track(None, person["id"], demand["id"], "balanced")
+    one = len(weak) == 1
+    named = weak[0] if one else f"{', '.join(weak[:-1])} and {weak[-1]}"
+    _tell(person, demand, "client_feedback", f"The client's feedback from your {demand['projectName']} interview",
+          f"The client found {named} weak, so {'it is' if one else 'they are'} now among your gaps. A learning "
+          f"track on {'it' if one else 'them'} is drafted for your manager or L&D to give you. When a manager "
+          "approves your proof of a skill, it leaves your gaps.")
+
+
 STEPS: dict[str, Callable[[dict[str, Any], dict[str, Any]], None]] = {
     "handoff_notice": _handed_off, "draft_track": _draft_track, "post_check": _draft_check,
-    "cleared_notice": _cleared, "not_ready_notice": _not_ready,
+    "cleared_notice": _cleared, "not_ready_notice": _not_ready, "client_feedback": _client_feedback,
 }
 
 

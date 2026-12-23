@@ -2,6 +2,8 @@
 # description and, where there is a "demand" line, an open client demand.
 # ## title | practice | domains | people
 # demand: project | client | business unit | domain | location | min yrs | max yrs | people | priority | interview in days
+# also: a skill added to the catalogue later, held by the role's first person and not asked of the
+#       role, so the people and plans built before it stay as they were
 # Clients and people are made up.
 
 ## .NET Full Stack Developer | Digital Engineering | Banking, Insurance | 3
@@ -349,6 +351,7 @@ demand: Store Demand Forecasting | Cartwell Commerce | Data & Analytics Services
 about: Builds applications on language models.
 skills: Python, GenAI, Large Language Models, Retrieval-Augmented Generation, LangChain, Vector Databases, Prompt Engineering, FastAPI
 nice: AI Agents, Azure OpenAI, LLMOps, NLP
+also: LangGraph
 do: Build RAG applications; Evaluate answers; Control cost and safety; Ship APIs
 ev: Policy assistant :: Answers cite the clause :: RAG over policy documents with an evaluation set.
 ev: Prompt tests :: Changes no longer break answers :: 120 test questions run on each change.
@@ -375,6 +378,7 @@ ev: Drift alerts :: Problems seen in a day :: Weekly checks with thresholds per 
 about: Builds agents that plan, use tools and act safely.
 skills: AI Agents, GenAI, LangChain, Large Language Models, Python, Gemini API Integration, Prompt Engineering
 nice: Azure OpenAI, Responsible AI, GraphQL
+also: LangGraph
 do: Design agent workflows; Connect tools safely; Add human approval; Measure results
 ev: Order help agent :: Common requests solved in chat :: Tools for status and returns, with approval for refunds.
 ev: Agent evaluation :: Failures are understood :: Recorded steps and scored 80 cases.

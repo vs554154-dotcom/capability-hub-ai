@@ -54,7 +54,7 @@ REVIEWED_BEFORE: dict[str, tuple[str, ...]] = {
 # The step each stage waits to take next, and the orchestrator's own steps that are held.
 STAGE_NEXT = {"handed_off": "assessment", "assessed": "track", "trained": "post_check", "not_ready": "post_check",
               "awaiting_signoff": "sign_off", "cleared": "resume", "resume_ready": "resume"}
-STEP_HELD_BY = {"draft_track": "track", "post_check": "post_check"}
+STEP_HELD_BY = {"draft_track": "track", "post_check": "post_check", "client_feedback": "track"}
 
 
 def held_by(progress: dict[str, Any], step: str | None) -> list[dict[str, Any]]:
@@ -124,6 +124,11 @@ def _due(stage: str, p: dict[str, Any]) -> list[tuple[str, str]]:
     told = [] if not p.get("handedOff") or p.get("toldOfHandoff", True) else \
         [("handoff_notice", p.get("handedOffAt") or p.get("lastCapturedAt") or "")]
     check = p.get("check") or {}
+    interview = p.get("interview") or {}
+    # The client named skills it found weak: they are gaps now, so a track on them is drafted
+    # for the manager and the person is told. Due once the interview is kept, at any stage after.
+    client = [("client_feedback", interview.get("recordedAt") or "")] \
+        if interview.get("weakSkills") and stage in ("resume_ready", "started", "not_selected") else []
     if stage == "assessed":
         return told + [("draft_track", p.get("assessedAt") or "")]
     if stage == "trained" and not p.get("pendingEvidence"):
@@ -133,10 +138,10 @@ def _due(stage: str, p: dict[str, Any]) -> list[tuple[str, str]]:
         # Proof approved after the check was drafted: draft it again, so it sees the proof.
         return told + [("post_check", p["lastProofAt"])]
     if stage == "resume_ready":
-        return told + [("cleared_notice", check.get("signedOffAt") or "")]
+        return told + [("cleared_notice", check.get("signedOffAt") or "")] + client
     if stage == "not_ready":
         return told + [("not_ready_notice", check.get("signedOffAt") or "")]
-    return told
+    return told + client
 
 
 # --------------------------------------------------------------------------- #

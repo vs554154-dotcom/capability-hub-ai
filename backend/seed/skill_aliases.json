@@ -462,7 +462,6 @@
  },
  "LangChain": {
   "names": [
-   "LangGraph",
    "LlamaIndex"
   ],
   "cased": [],
