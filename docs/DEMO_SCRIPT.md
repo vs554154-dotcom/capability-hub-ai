@@ -16,6 +16,12 @@ This is the printed version of the **Script** tab in the app's Demo panel
 3. Press **Demo** at the top, then **Reset demo**, so the demo starts from its starting point.
 4. If interview dates have passed, the reset has already moved them ahead.
 
+To check the whole demo before you give it, run
+`backend/.venv/Scripts/python backend/scripts/walk_demo.py` (it needs `pip install
+playwright` once, and Chrome or Edge). It does every step below in a real browser, on a
+copy of the app of its own, and says which step, if any, does not show what you will point
+at. Your own database is not touched.
+
 To change person at any time: **Demo** → **People** → **Switch**.
 
 ## The story
