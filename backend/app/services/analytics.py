@@ -11,10 +11,11 @@ from ..database import transaction
 from ..errors import NotFound
 from ..numeric import js_round
 from ..repositories import (
-    assessments, catalog, demands, evidence, learning, metrics, reminders, skillgap, user_skills, users,
+    assessments, catalog, client_interviews, demands, evidence, learning, metrics, reminders, skillgap,
+    user_skills, users,
 )
 from ..repositories._common import now_date
-from . import certifications, deployment, forecast, interviews, risks
+from . import certifications, deployment, forecast, interviews, learning_return, risks
 from .capability import capability_report, compute_motivation_scores, skill_score
 from .matching import VERIFIED_LEVEL, find_skill
 from .journey import case_progress
@@ -293,6 +294,40 @@ def _waiting_for_client(case_list: list[tuple[str, str, dict[str, Any]]]) -> lis
     return waiting
 
 
+def learning_value(case_list: list[tuple[str, str, dict[str, Any]]] | None = None) -> dict[str, Any]:
+    """Return on learning (services/learning_return.py), from the records it needs: the
+    time people recorded on their steps, every case given a learning track for its project
+    with its readiness then and now, the gaps assessments and client interviews found, and
+    the proof managers approved."""
+    case_list = _case_list() if case_list is None else case_list
+    with transaction():
+        skill_ids = {s["name"].lower(): s["id"] for s in catalog.get_skills()}
+        gaps = [
+            {"userId": a["userId"], "skillId": g["skillId"], "foundAt": a["completedAt"]}
+            for a in skillgap.get_completed()
+            for g in (a.get("result") or {}).get("gaps", [])
+            if g.get("skillId") and g.get("source") != "communication"
+        ]
+        # A client's weak skill is a gap from the day the interview was recorded: the
+        # day the Concierge starts counting it (journey.client_gaps).
+        gaps += [
+            {"userId": i["userId"], "skillId": skill_ids[name.lower()], "foundAt": i["recordedAt"]}
+            for i in client_interviews.get_all()
+            for name in i.get("weakSkills") or []
+            if name.lower() in skill_ids
+        ]
+        approvals = [e for e in evidence.get_evidences() if e["status"] == "approved"]
+        tracks = []
+        for user_id, demand_id, progress in case_list:
+            if not progress["steps"]:
+                continue
+            person, demand = users.get_user_by_id(user_id), demands.get_project_demand_by_id(demand_id)
+            if person and demand:
+                tracks.append((progress, project_readiness(person, demand)))
+        time_spent = learning.time_by_person()
+    return learning_return.learning_return(time_spent=time_spent, tracks=tracks, gaps=gaps, approvals=approvals)
+
+
 def deployment_pipeline(cases: list[dict[str, Any]] | None = None) -> dict[str, int]:
     """How many people are at each stage between handoff and starting on the client's
     project, counted per person and demand from what each agent stored."""
@@ -521,6 +556,8 @@ def ld_overview(heatmap_rows: int = 12) -> dict[str, Any]:
         "departments": [{"name": d, "employees": headcount[d]} for d in departments],
         "heatmap": heatmap,
         "cohorts": _skill_gaps(people, names),
+        # Counts, days and shares; never a person's name.
+        "learningReturn": learning_value(),
     }
 
 
@@ -625,10 +662,21 @@ def org_context() -> str:
             for r in overview["risks"]
         ),
         "\n" + _forecast_lines(overview["forecast"]),
+        "\nReturn on learning (the specification's ten value metrics; measured, partly measured "
+        "or not measured):\n",
+        *(
+            f"- {m['title']} ({_RETURN_STATES[m['state']]}): "
+            + (f"{m['figure']}. " if m["figure"] else "") + m["summary"]
+            + f" How it is measured: {m['basis']}"
+            + (f" To {'complete' if m['state'] == 'partial' else 'measure'} it: {m['missing'][0].lower()}{m['missing'][1:]}"
+               if m["missing"] else "")
+            for m in learning_value()["metrics"]
+        ),
     ]
     return "\n".join(lines)
 
 
+_RETURN_STATES = {"measured": "measured", "partial": "partly measured", "not_measured": "not measured"}
 _RISK_LEVELS = {"act": "act now", "watch": "watch", "clear": "clear", "not_measured": "not measured"}
 _FORECAST_STATUS = {"covered": "covered", "on_track": "on track", "at_risk": "at risk",
                     "date_passed": "interview date passed"}

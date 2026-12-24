@@ -95,6 +95,13 @@ def latest_completed(user_id: str, demand_id: str | None = None) -> dict[str, An
     return _map(row) if row else None
 
 
+def get_completed() -> list[dict[str, Any]]:
+    """Every finished assessment, the earliest first."""
+    return [_map(r) for r in query_all(
+        "SELECT * FROM skillgap_assessments WHERE status = 'completed' ORDER BY completedAt ASC, rowid ASC"
+    )]
+
+
 def latest_completed_all() -> dict[str, dict[str, Any]]:
     """Every person's most recent finished assessment, by user id."""
     rows = query_all(

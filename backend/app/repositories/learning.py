@@ -48,6 +48,15 @@ def get_learning_plan(user_id: str) -> list[dict[str, Any]]:
     )]
 
 
+def time_by_person() -> dict[str, dict[str, int]]:
+    """For each person with a learning plan: how many steps it has, and the minutes they
+    have recorded on them."""
+    return {r["userId"]: {"steps": r["steps"], "minutes": r["minutes"] or 0} for r in query_all(
+        "SELECT userId, COUNT(*) AS steps, SUM(COALESCE(timeSpentMins, 0)) AS minutes "
+        "FROM learning_plans GROUP BY userId"
+    )}
+
+
 def get_step_owner_id(step_id: str) -> str | None:
     """The user who owns a step, so a write can be authorised against that owner."""
     if not step_id:

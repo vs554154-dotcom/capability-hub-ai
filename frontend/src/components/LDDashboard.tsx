@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { AgentReminder, LearningCourse } from "../types";
 import {
   AlertTriangle, BellRing, BookOpen, CheckCircle2, Cpu, FileText, GraduationCap, Grid3x3, Info,
-  LifeBuoy, RefreshCw, Sparkles,
+  LifeBuoy, RefreshCw, Sparkles, TrendingUp,
 } from "lucide-react";
 import { ResourceLearningTracker } from "./ResourceLearningTracker";
 import { PageHeader, SectionCard, StatTile, Tag } from "./ui/Page";
@@ -44,7 +44,36 @@ interface LDOverview {
     cells: { department: string; employees: number; targetReached: number | null }[];
   }[];
   cohorts: Cohort[];
+  learningReturn: LearningReturn;
 }
+
+type ReturnState = "measured" | "partial" | "not_measured";
+
+/** One of the specification's ten value metrics, as the records support it. */
+interface ReturnMetric {
+  key: string;
+  title: string;
+  state: ReturnState;
+  figure: string | null;
+  summary: string;
+  basis: string;
+  /** The record to keep that would measure it (or complete it, when partly measured). */
+  missing: string | null;
+}
+
+interface LearningReturn {
+  metrics: ReturnMetric[];
+  measured: number;
+  partial: number;
+  notMeasured: number;
+  notRecorded: number;
+}
+
+const RETURN_STATE: Record<ReturnState, { label: string; tone?: "accent" | "warn" }> = {
+  measured: { label: "Measured", tone: "accent" },
+  partial: { label: "Partly measured", tone: "warn" },
+  not_measured: { label: "Not measured" },
+};
 
 /** One hue, stronger where more of the target has been reached. */
 const cellStyle = (value: number | null): React.CSSProperties =>
@@ -131,6 +160,7 @@ export const LDDashboard: React.FC<LDDashboardProps> = ({
           <><strong>Read the totals</strong> for the whole workforce.</>,
           <><strong>Scan the heatmap</strong> for departments lagging on a skill.</>,
           <><strong>Launch a campaign</strong> to remind everyone below target.</>,
+          <><strong>Check the return on learning</strong>: what training changed, and what is not recorded.</>,
           <><strong>Assign tracks</strong> to individuals at the bottom of the page.</>,
         ]}
       />
@@ -296,6 +326,46 @@ export const LDDashboard: React.FC<LDDashboardProps> = ({
           </SectionCard>
         </div>
       </div>
+
+      {/* The specification's ten learning value metrics */}
+      <SectionCard
+        title="Return on learning"
+        subtitle="The ten value metrics of the analytics specification, from the records. Money, bench time and hires from outside are not recorded, so those are marked not measured, with what would measure them."
+        icon={TrendingUp}
+        aside={overview && (
+          <Tag tone="accent">
+            {overview.learningReturn.measured + overview.learningReturn.partial} of {overview.learningReturn.metrics.length} measured
+          </Tag>
+        )}
+      >
+        {!overview ? (
+          <div className="skeleton h-48" />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3" id="learning-return">
+            {overview.learningReturn.metrics.map(m => (
+              <article key={m.key} className="rounded-xl p-4 flex flex-col gap-2" data-metric={m.key} data-state={m.state}
+                       style={{ background: "var(--surface-2)", border: "1px solid var(--line)" }}>
+                <div className="flex flex-col gap-1.5">
+                  <h4 className="text-[13px] font-bold leading-snug" style={{ color: "var(--text)" }}>{m.title}</h4>
+                  <span><Tag tone={RETURN_STATE[m.state].tone}>{RETURN_STATE[m.state].label}</Tag></span>
+                </div>
+                {m.figure && <div className="text-lg font-bold" style={{ color: "var(--text)" }}>{m.figure}</div>}
+                <p className="text-[12.5px] leading-relaxed" style={{ color: "var(--text-dim)" }}>{m.summary}</p>
+                <details className="mt-auto pt-1 text-[11.5px] leading-relaxed" style={{ color: "var(--text-mute)" }}>
+                  <summary className="cursor-pointer font-semibold" style={{ color: "var(--text-dim)" }}>How it is measured</summary>
+                  <p className="mt-1">{m.basis}</p>
+                  {m.missing && (
+                    <p className="mt-1">
+                      <strong style={{ color: "var(--text-dim)" }}>{m.state === "partial" ? "To complete it: " : "To measure it: "}</strong>
+                      {m.missing.charAt(0).toLowerCase() + m.missing.slice(1)}
+                    </p>
+                  )}
+                </details>
+              </article>
+            ))}
+          </div>
+        )}
+      </SectionCard>
 
       <SectionCard
         title="Workforce analytics brief"
