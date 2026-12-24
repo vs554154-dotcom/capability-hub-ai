@@ -13,7 +13,7 @@ from ..repositories import (
     skillgap as stored,
     user_skills,
 )
-from . import skillgap
+from . import skillgap, speaking_pace
 from .matching import VERIFIED_LEVEL, courses_for
 from .talent import active_shortlist, project_readiness, resume_eligibility
 
@@ -233,6 +233,9 @@ def journey_lines(j: dict[str, Any]) -> list[str]:
             f"Level-1 SkillGap assessment score ({j['assessment']['roleTitle']}): "
             + (f"{score}%" if score is not None else "taken, not graded")
         )
+        paced = j["assessment"]["result"].get("speakingPace")
+        if paced:
+            lines.append(f"Speaking pace in its spoken answers: {speaking_pace.line(paced)}")
     else:
         lines.append("Level-1 SkillGap assessment score: not taken yet")
     plan = j["plan"]

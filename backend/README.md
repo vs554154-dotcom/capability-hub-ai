@@ -74,7 +74,7 @@ python backend/scripts/verify_ai.py http://localhost:8000                   # AI
 python backend/scripts/walk_demo.py                                         # the demo script, in a browser
 ```
 
-**`pytest`** — 542 tests, in-process against an isolated database: the demo data, journeys and tools, sign-in codes, the orchestrator (with the steps it takes by itself, the AI actions it does in the background, stopping them, and work on several at once) and the verifier, its rule check of chat answers, its hard stop and its second opinion, the five
+**`pytest`** — 554 tests, in-process against an isolated database: the demo data, journeys and tools, sign-in codes, the orchestrator (with the steps it takes by itself, the AI actions it does in the background, stopping them, and work on several at once) and the verifier, its rule check of chat answers, its hard stop and its second opinion, the five
 agents alone and as one flow, object-level authorization, path traversal, migrations, sessions, rate limits, the readiness
 index and certifications, the agents on LangChain (shapes and tools), and Gemini through the real SDK against a local stand-in.
 

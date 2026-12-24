@@ -48,8 +48,55 @@ import {
 } from "lucide-react";
 import { AiProgress, usePickUp } from "./AiProgress";
 import { AiJob, fetchInBackground } from "../lib/background";
-import { ActiveProject, CapabilityGap, SkillGapAssessment, User } from "../types";
+import { ActiveProject, CapabilityGap, SkillGapAssessment, SpeakingPace, User } from "../types";
 import { parseUploadedFile, ParsedFileInfo } from "../utils/fileParser";
+import { Tag, Tone } from "./ui/Page";
+
+// What the browser heard while a question was spoken: the words after the first one, and
+// the seconds from the first word to the last, added up over each recording. Typed words
+// are not in it. The server works out the pace from it.
+interface SpeechMeasure { words: number; seconds: number }
+
+const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+const PACE_BAND: Record<SpeakingPace["band"], { label: string; tone?: Tone }> = {
+  slow: { label: "Slow", tone: "warn" },
+  steady: { label: "Steady", tone: "ok" },
+  fast: { label: "Fast", tone: "warn" },
+  too_short: { label: "Too short to measure" },
+};
+
+// One answer's pace, or the whole assessment's, in words: the figure, its band, and how
+// it was measured. Pace never changes a score.
+const PaceNote: React.FC<{ pace?: SpeakingPace | null; id: string; over?: number }> = ({ pace, id, over }) => {
+  if (!pace) {
+    return (
+      <p id={id} data-band="none" className="text-[11px]" style={{ color: "var(--text-dim)" }}>
+        <strong style={{ color: "var(--text)" }}>Speaking pace:</strong> not measured. {over === 0
+          ? "No answer was spoken." : "This answer was typed, or the browser could not time the speech."}
+      </p>
+    );
+  }
+  const band = PACE_BAND[pace.band];
+  return (
+    <div id={id} data-band={pace.band} className="text-[11px] space-y-1" style={{ color: "var(--text-dim)" }}>
+      <p className="flex flex-wrap items-center gap-2">
+        <strong style={{ color: "var(--text)" }}>Speaking pace{over ? ` over ${over} spoken answer${over === 1 ? "" : "s"}` : ""}:</strong>
+        {pace.wordsPerMinute !== null && (
+          <span className="font-mono font-bold" style={{ color: "var(--text)" }}>{pace.wordsPerMinute} words a minute</span>
+        )}
+        <Tag tone={band.tone}>{band.label}</Tag>
+      </p>
+      <p>
+        From {pace.words} words over {pace.seconds} seconds of speech, as the browser heard it.{" "}
+        {pace.wordsPerMinute === null
+          ? "That is too little speech for a pace. "
+          : `Under ${pace.slowBelow} words a minute is shown as slow, over ${pace.fastAbove} as fast. `}
+        Pace does not change the score.
+      </p>
+    </div>
+  );
+};
 
 // The right option and its explanation arrive only once a question has been answered:
 // the server keeps the key and scores the answers.
@@ -170,6 +217,8 @@ interface AnswerEvaluation {
   _fallback?: boolean;
   /** Set by the verifier when the grade does not fit the answer: a person will look. */
   needsReview?: string[];
+  /** A spoken answer's pace, beside the grade; absent when the answer was typed. */
+  pace?: SpeakingPace;
 }
 
 interface SkillGapInterviewAgentProps {
@@ -373,6 +422,8 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
     setTranscripts(prev => ({ ...prev, [activeQuestionId]: text }));
   // Shown when speech cannot be transcribed, so the candidate knows to type instead.
   const [transcriptHint, setTranscriptHint] = useState("");
+  // Per question, what the browser heard while it was spoken (see SpeechMeasure).
+  const [speechMeasures, setSpeechMeasures] = useState<Record<string, SpeechMeasure>>({});
   const [isSpeechSpeaking, setIsSpeechSpeaking] = useState(false);
   const [evaluations, setEvaluations] = useState<Record<string, AnswerEvaluation>>({});
   const [isEvaluating, setIsEvaluating] = useState(false);
@@ -537,13 +588,37 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
         recognition.interimResults = true;
         recognition.lang = 'en-US';
 
-        let accumulated = "";
+        // Timed only when the words change, so a result that is only made final later
+        // (or at Stop) does not stretch the time. The words heard by the first result
+        // are left out, as their start was not timed.
+        const questionId = activeQuestionId;
+        const session = { first: null as number | null, last: 0, firstWords: 0, words: 0, text: "" };
         recognition.onresult = (event: any) => {
           let currentResult = "";
           for (let i = 0; i < event.results.length; i++) {
             currentResult += event.results[i][0].transcript;
           }
-          setSpokenTranscript([written, currentResult.trim()].filter(Boolean).join(" "));
+          const heard = currentResult.trim();
+          if (heard && heard !== session.text) {
+            const now = performance.now();
+            const words = countWords(heard);
+            if (session.first === null) { session.first = now; session.firstWords = words; }
+            session.last = now;
+            session.words = words;
+            session.text = heard;
+          }
+          setSpokenTranscript([written, heard].filter(Boolean).join(" "));
+        };
+        // Adds this recording's words and seconds to its question's measure, once.
+        const addToMeasure = () => {
+          const words = session.words - session.firstWords;
+          const seconds = session.first === null ? 0 : (session.last - session.first) / 1000;
+          if (words > 0 && seconds >= 1) {
+            setSpeechMeasures(prev => {
+              const had = prev[questionId] ?? { words: 0, seconds: 0 };
+              return { ...prev, [questionId]: { words: had.words + words, seconds: Math.round((had.seconds + seconds) * 10) / 10 } };
+            });
+          }
         };
 
         recognition.onerror = (event: any) => {
@@ -552,6 +627,8 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
 
         recognition.onend = () => {
           setIsRecording(false);
+          addToMeasure();
+          session.first = null;                 // once only
         };
 
         recognition.start();
@@ -593,6 +670,7 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
     setMcqOutcomes({});
     setMcqError(null);
     setTranscripts({});
+    setSpeechMeasures({});
     setEvaluations({});
     setEvalError(null);
     setCurrentVideoIdx(0);
@@ -700,7 +778,8 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
 
     try {
       const data = await postInBackground("/api/agent/evaluate-interview-answer", {
-        assessmentId: assessment.id, questionId: q.id, candidateAnswer: spokenTranscript
+        assessmentId: assessment.id, questionId: q.id, candidateAnswer: spokenTranscript,
+        speech: speechMeasures[q.id],
       }, setEvalJob);
       setEvaluations(prev => ({ ...prev, [q.id]: data.evaluation }));
     } catch (err: any) {
@@ -744,7 +823,7 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
     try {
       const data = await postInBackground("/api/agent/evaluate-interview-answers", {
         assessmentId: assessment.id,
-        answers: ungraded.map(q => ({ questionId: q.id, candidateAnswer: transcripts[q.id] })),
+        answers: ungraded.map(q => ({ questionId: q.id, candidateAnswer: transcripts[q.id], speech: speechMeasures[q.id] })),
       }, setGradeAllJob);
       setEvaluations(prev => ({ ...prev, ...data.evaluations }));
       setGradeAll({ ...data.combined, errors: data.errors });
@@ -1796,7 +1875,17 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
                   <textarea
                     rows={4}
                     value={spokenTranscript}
-                    onChange={(e) => setSpokenTranscript(e.target.value)}
+                    onChange={(e) => {
+                      setSpokenTranscript(e.target.value);
+                      // An answer cleared to start again starts its timing again too.
+                      if (!e.target.value.trim()) {
+                        setSpeechMeasures(prev => {
+                          const next = { ...prev };
+                          delete next[activeQuestionId];
+                          return next;
+                        });
+                      }
+                    }}
                     placeholder="Click 'Start Recording & Speak Answer' and talk into your microphone, or type your response..."
                     className="w-full bg-[#141E30] text-[#F0F4FF] text-xs p-3 rounded-md border border-[#2A384C] focus:outline-none focus:ring-1 focus:ring-[#4F8EF7] font-sans leading-relaxed"
                   />
@@ -1972,8 +2061,13 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
                           <span className="text-[10px] font-mono font-bold text-[#A855F7] uppercase block">What is assessed</span>
                           <p className="text-[11px] text-[#94A3B8] italic">
                             Scored from your transcribed answer: structure, clarity, and how technical terms are explained.
-                            Pace, pronunciation and body language are not assessed - the model receives only the text.
+                            Speaking pace is timed by your browser while it transcribes, and is shown beside the score.
+                            Pronunciation and body language are not assessed - the model receives only the text.
                           </p>
+                        </div>
+
+                        <div className="pt-1">
+                          <PaceNote pace={currentEval.pace} id="answer-pace" />
                         </div>
 
                         {currentEval.communicationGaps && currentEval.communicationGaps.length > 0 && (
@@ -2488,6 +2582,10 @@ export const SkillGapInterviewAgent: React.FC<SkillGapInterviewAgentProps> = ({
             <span className="text-[10px] text-[#64748B] font-mono mt-0.5 block">{hint}</span>
           </div>
         ))}
+      </div>
+
+      <div className="rounded-lg p-3" style={{ background: "var(--surface-2)", border: "1px solid var(--line)" }}>
+        <PaceNote pace={result.speakingPace} id="result-pace" over={result.speakingPace?.answers ?? 0} />
       </div>
 
       {(result.unanswered > 0 || result.provisionalAnswers > 0) && (

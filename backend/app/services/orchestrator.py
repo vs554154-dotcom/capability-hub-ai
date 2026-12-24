@@ -57,7 +57,9 @@ from ..repositories import (
     user_skills, users,
 )
 from ..repositories._common import iso
-from . import copilot, deployment, flow, interviews, jobs, journey, learning, second_opinion, skillgap, talent, verifier
+from . import (
+    copilot, deployment, flow, interviews, jobs, journey, learning, second_opinion, skillgap, speaking_pace, talent, verifier,
+)
 from .verifier import Verification
 
 logger = logging.getLogger("cybridge.orchestrator")
@@ -483,14 +485,18 @@ def _rubrics(assessment_id: Any, question_id: Any) -> list[str]:
     return next((q.get("keyRubrics") or [] for q in content["videoQuestions"] if q["id"] == question_id), [])
 
 
-def grade_answer(user: dict[str, Any], body: dict[str, Any], answer: str) -> dict[str, Any]:
+def grade_answer(
+    user: dict[str, Any], body: dict[str, Any], answer: str, speech: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Grade one answer. `speech` is the browser's measure of a spoken one (checked by
+    `speaking_pace.read`): its pace is kept beside the grade, and never changes it."""
     stored_question = bool(body.get("assessmentId"))
     if stored_question:
-        work = lambda: skillgap.evaluate_for(user, body["assessmentId"], body.get("questionId"), answer)  # noqa: E731
+        work = lambda: skillgap.evaluate_for(user, body["assessmentId"], body.get("questionId"), answer, speech)  # noqa: E731
         demand_id, inputs = _assessment_demand(body["assessmentId"]), {"questionId": body.get("questionId")}
         rubrics = _rubrics(body["assessmentId"], body.get("questionId"))
     else:
-        work, demand_id, inputs = (lambda: skillgap.evaluate_answer(body)), None, {"practice": True}
+        work, demand_id, inputs = (lambda: speaking_pace.with_pace(skillgap.evaluate_answer(body), speech)), None, {"practice": True}
         rubrics = [str(r) for r in body.get("keyRubrics") or [] if isinstance(r, str)][:6]
 
     def verify(evaluation: dict[str, Any]) -> tuple[dict[str, Any], Verification]:
@@ -522,7 +528,7 @@ def _distinct(items: list[Any], limit: int) -> list[str]:
     return list(seen.values())[:limit]
 
 
-def grade_answers(user: dict[str, Any], assessment_id: str, answers: list[dict[str, str]]) -> dict[str, Any]:
+def grade_answers(user: dict[str, Any], assessment_id: str, answers: list[dict[str, Any]]) -> dict[str, Any]:
     """Several answers to one assessment graded side by side - each its own answer_grader
     run, checked by the verifier as usual - and put together: how many were graded, the
     average of the grades that count (a provisional one, written without the model, never
@@ -532,11 +538,12 @@ def grade_answers(user: dict[str, Any], assessment_id: str, answers: list[dict[s
     jobs.say(f"Grading {total} answers at once")
     done, lock = 0, threading.Lock()
 
-    def one(answer: dict[str, str]) -> tuple[str, dict[str, Any] | None, str | None]:
+    def one(answer: dict[str, Any]) -> tuple[str, dict[str, Any] | None, str | None]:
         nonlocal done
         question = answer["questionId"]
         try:
-            graded = grade_answer(user, {"assessmentId": assessment_id, "questionId": question}, answer["candidateAnswer"])
+            graded = grade_answer(user, {"assessmentId": assessment_id, "questionId": question},
+                                  answer["candidateAnswer"], answer.get("speech"))
             return question, graded, None
         except DomainError as refused:
             return question, None, refused.message

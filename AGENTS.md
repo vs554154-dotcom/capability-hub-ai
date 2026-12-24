@@ -105,13 +105,13 @@ not lost.
 
 ### `POST /api/agent/evaluate-interview-answer`
 - **Purpose**: Evaluates candidate's transcribed spoken answer against JD rubrics. With `{ "assessmentId", "questionId", "candidateAnswer" }` it answers a stored question and counts; with the body below it is practice and nothing is kept. A `_fallback` evaluation is provisional and never counted.
-- **Body**: `{ "jobDescription": "...", "questionTitle": "...", "questionText": "...", "keyRubrics": [...], "candidateAnswer": "..." }`
+- **Body**: `{ "jobDescription": "...", "questionTitle": "...", "questionText": "...", "keyRubrics": [...], "candidateAnswer": "..." }`. A spoken answer may add `"speech": { "words", "seconds" }`, as the browser timed it; the evaluation then has `pace` (`wordsPerMinute`, `band`), which changes no score.
 - **Response**: `{ "success": true, "evaluation": { "overallScore": 85, "technicalScore": 88, "problemSolvingScore": 82, "communicationScore": 86, "strengths": [...], "missingConcepts": [...], "feedback": "...", "recommendedLearning": [...] } }`
 
 ### AI actions in the background
 - **Any AI route** (`generate-jd-assessment`, `evaluate-interview-answer`, `ai/orchestrator`, `manager/insight`, `manager/post-assessment`, `project-demand/parse-jd`, `project-demand/generate-client-resume`, `workflow/cases/:userId/:demandId/interview/read`) takes the header `Prefer: respond-async`. Input and rights are checked first, as before; then it answers `202` with `{ "job": { "id", "action", "label", "status", "stage", "seconds", "limitSeconds", ... } }` and a `Location`.
 - **`GET /api/jobs/:id`**: the job, for the person who started it only (`404` otherwise). Done: `result` is the body the request would have returned; refused or failed: `error: { "status", "body" }` with that status and body. `GET /api/jobs` lists the person's last hour, without answers. `POST /api/jobs/:id/cancel` stops it: nothing of it is kept, and its answer is `499` with `{ "error", "cancelled": true }`.
-- **Several at once**: `POST /api/project-demand/handoff-skillgap-many` `{ "demandId", "employeeIds": [...] }` (up to 25) and `POST /api/agent/evaluate-interview-answers` `{ "assessmentId", "answers": [{ "questionId", "candidateAnswer" }] }` (up to 10). Each piece is its own agent run; the answer puts the results together.
+- **Several at once**: `POST /api/project-demand/handoff-skillgap-many` `{ "demandId", "employeeIds": [...] }` (up to 25) and `POST /api/agent/evaluate-interview-answers` `{ "assessmentId", "answers": [{ "questionId", "candidateAnswer", "speech"? }] }` (up to 10). Each piece is its own agent run; the answer puts the results together.
 - Without the header, every route answers in the request, as below.
 
 ### `POST /api/ai/orchestrator`

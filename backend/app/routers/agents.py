@@ -24,7 +24,7 @@ from ..deps import (
     require_manager_or_above,
 )
 from ..repositories import assessments
-from ..services import orchestrator, skillgap
+from ..services import orchestrator, skillgap, speaking_pace
 from .jobs import respond
 
 router = APIRouter(prefix="/api", tags=["agents"])
@@ -134,8 +134,9 @@ def evaluate_interview_answer(
     answer = body.get("candidateAnswer")
     if not isinstance(answer, str) or not answer.strip():
         raise HTTPException(status_code=400, detail="candidateAnswer is required.")
+    speech = speaking_pace.read(body.get("speech"))      # a spoken answer's timing, checked now
     return respond(request, "grade_answer", session_user,
-                   lambda: {"success": True, "evaluation": orchestrator.grade_answer(session_user, body, answer)},
+                   lambda: {"success": True, "evaluation": orchestrator.grade_answer(session_user, body, answer, speech)},
                    user_id=session_user["id"])
 
 
@@ -156,7 +157,8 @@ def evaluate_interview_answers(
         if not isinstance(question, str) or question in seen or not isinstance(text, str) or not text.strip():
             raise HTTPException(status_code=400, detail="Each answer needs its own questionId and a candidateAnswer.")
         seen.add(question)
-        cleaned.append({"questionId": question, "candidateAnswer": text})
+        cleaned.append({"questionId": question, "candidateAnswer": text,
+                        "speech": speaking_pace.read(answer.get("speech"))})
     skillgap.open_assessment(assessment_id, session_user["id"])      # theirs, and not finished: said now
     return respond(request, "grade_answers", session_user,
                    lambda: orchestrator.grade_answers(session_user, assessment_id, cleaned),

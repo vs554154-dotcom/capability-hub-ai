@@ -17,7 +17,7 @@ from ..database import transaction
 from ..errors import Invalid, NotFound
 from ..numeric import js_round
 from ..repositories import catalog, demands, skillgap, user_skills
-from . import questions, shapes
+from . import questions, shapes, speaking_pace
 from .matching import find_skill, mentioned_skills
 from .talent import active_shortlist, demand_brief
 
@@ -362,13 +362,18 @@ def answer_mcq(user: dict[str, Any], assessment_id: Any, question_id: Any, optio
 EVALUATIONS_LOCK = threading.Lock()
 
 
-def evaluate_for(user: dict[str, Any], assessment_id: Any, question_id: Any, answer: str) -> dict[str, Any]:
+def evaluate_for(
+    user: dict[str, Any], assessment_id: Any, question_id: Any, answer: str,
+    speech: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Evaluate an answer to a stored question, against that question's own rubric,
-    and keep the evaluation for the result."""
+    and keep the evaluation for the result. A spoken answer's pace (`speech`, as the
+    browser measured it) is kept beside the grade and never changes it."""
     assessment = open_assessment(assessment_id, user["id"])
     content = assessment["content"]
     practical = content.get("practicalExercise")
     if question_id == "practical" and practical:
+        speech = None                                    # written code: no pace
         question = {
             "questionTitle": practical["title"], "questionText": practical["problemStatement"],
             "keyRubrics": practical["evaluationRubrics"],
@@ -381,7 +386,8 @@ def evaluate_for(user: dict[str, Any], assessment_id: Any, question_id: Any, ans
             "questionTitle": spoken["title"], "questionText": spoken["question"],
             "keyRubrics": spoken["keyRubrics"],
         }
-    evaluation = evaluate_answer({**question, "jobDescription": content["context"], "candidateAnswer": answer})
+    evaluation = speaking_pace.with_pace(
+        evaluate_answer({**question, "jobDescription": content["context"], "candidateAnswer": answer}), speech)
     with EVALUATIONS_LOCK, transaction():
         # Read again: the model call took time, and another answer may have been saved.
         current = open_assessment(assessment_id, user["id"])
@@ -554,6 +560,8 @@ def finish(user: dict[str, Any], assessment_id: Any, will: Any) -> dict[str, Any
             "provisionalAnswers": spoken_provisional + practical_provisional,
             "unanswered": (total - len(answers)) + sum(1 for i in spoken_ids if i not in evaluations),
             "selfReportedWill": _self_reported_will(will),
+            # Over the spoken answers the browser timed; None when every one was typed.
+            "speakingPace": speaking_pace.overall([evaluations[i] for i in spoken_ids if i in evaluations]),
             "weights": weights,
             "gaps": _gaps(assessment, catalog.get_skills()),
         }

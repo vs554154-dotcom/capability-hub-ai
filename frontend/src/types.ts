@@ -224,6 +224,18 @@ export interface CapabilityGap {
   sources: string[];
 }
 
+// How fast a spoken answer was said, as the browser timed it while transcribing. It sits
+// beside the grade and never changes it. Too little speech gets no figure.
+export interface SpeakingPace {
+  words: number;
+  seconds: number;
+  wordsPerMinute: number | null;
+  band: "slow" | "steady" | "fast" | "too_short";
+  /** The rule it was judged by: under slowBelow is slow, over fastAbove fast. */
+  slowBelow: number;
+  fastAbove: number;
+}
+
 // A finished Level-1 assessment, scored and stored by the server. A null score means
 // that part was not taken or could not be graded.
 export interface SkillGapAssessment {
@@ -243,6 +255,8 @@ export interface SkillGapAssessment {
     provisionalAnswers: number;
     unanswered: number;
     selfReportedWill: number | null;
+    /** Over the spoken answers the browser timed; null when every answer was typed. */
+    speakingPace?: (SpeakingPace & { answers: number }) | null;
     weights: { mcqsWeight: number; scenariosWeight: number; practicalWeight: number };
     gaps: { label: string; source: "mcq" | "spoken" | "communication"; skillId: string | null; skillName: string | null }[];
     /** What the verifier took off or marked for a person, in words. */
