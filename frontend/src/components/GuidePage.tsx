@@ -111,6 +111,8 @@ const NUMBERS: { name: string; means: string }[] = [
   { name: "Time to readiness", means: "Calendar days from a person's handoff to a client project to the manager's sign-off as cleared. Shown per case, and as the median over the cases that got there." },
   { name: "Time to deployment", means: "Calendar days from the handoff to the day the person started on the client's project, as the manager recorded the client's decision. A case the client did not select has none." },
   { name: "Client interview pass rate", means: "Of the client interviews a manager has recorded (the client does not use CyBridge, so someone it told enters it), the share passed. Client resumes with no interview recorded are counted beside it, so missing entries show." },
+  { name: "Workforce risks", means: "Eight risks worked out from the records: single-point skills, certifications about to expire, concentration in one team, demand ahead of supply, resumes sent below 80% of the project, high skill with low will, and leading roles with nobody ready. Bench time is not recorded, so it is shown as not measured. Each says how it is measured; none names a person." },
+  { name: "Readiness forecast", means: "A case still under way is expected ready on its handoff day plus the median time to readiness of the cases already cleared, and set against its project's client interview. It needs three cleared cases; a forecast from past cases, not a promise." },
   { name: "Certification health", means: "Of the certifications a manager has verified, the share that has not expired. One waiting for a manager, or turned down, counts for nothing; one expiring within 90 days is flagged for renewal." },
 ];
 

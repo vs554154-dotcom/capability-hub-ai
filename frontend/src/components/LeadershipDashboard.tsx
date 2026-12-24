@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
-  AlertTriangle, CheckCircle2, CircleDashed, Clock, Compass, Cpu, Gauge, Info, LineChart,
-  ListChecks, Scale, ShieldAlert, Sparkles, Target, TrendingUp,
+  AlertTriangle, CalendarClock, CheckCircle2, CircleDashed, Clock, Compass, Cpu, Gauge, Info, LineChart,
+  ListChecks, Radar, Scale, ShieldAlert, Sparkles, Target, TrendingUp,
 } from "lucide-react";
 import { Meter, PageHeader, SectionCard, StatTile, Tag, scoreTone } from "./ui/Page";
 import { Verification, VerificationNote } from "./VerificationNote";
@@ -59,7 +59,74 @@ interface Overview {
     currentEri: number | null; projectedEri: number | null; coverage: number;
   };
   directives: string[];
+  /** The eight workforce risks: counts, skills, teams' departments and projects, never a name. */
+  risks: WorkforceRisk[];
+  forecast: Forecast;
 }
+
+type RiskLevel = "act" | "watch" | "clear" | "not_measured";
+
+interface WorkforceRisk {
+  key: string;
+  title: string;
+  level: RiskLevel;
+  figure: string | null;
+  summary: string;
+  items: string[];
+  basis: string;
+  action: string;
+}
+
+const RISK_LEVEL: Record<RiskLevel, { label: string; tone?: "risk" | "warn" | "ok" }> = {
+  act: { label: "Act now", tone: "risk" },
+  watch: { label: "Watch", tone: "warn" },
+  clear: { label: "Clear", tone: "ok" },
+  not_measured: { label: "Not measured" },
+};
+
+type ForecastStatus = "covered" | "on_track" | "at_risk" | "date_passed";
+
+interface Forecast {
+  forecast: boolean;
+  history: number;
+  minHistory: number;
+  basis: string;
+  medianDays?: number;
+  underWay?: number;
+  onPace?: number;
+  behindPace?: number;
+  nextReady?: string | null;
+  lastReady?: string | null;
+  demands?: {
+    projectName: string; customerName: string; interviewDate: string | null; needed: number; handedOff: number;
+    ready: number; expectedByInterview: number; behindPace: number; short: number; toHandOff: number;
+    status: ForecastStatus;
+  }[];
+  demandsShown?: number;
+  demandsWithCases?: number;
+  atRisk?: number;
+  demandsWithoutCases?: number;
+}
+
+const FORECAST_STATUS: Record<ForecastStatus, { label: string; tone: "risk" | "warn" | "ok" | "accent" }> = {
+  at_risk: { label: "At risk", tone: "risk" },
+  date_passed: { label: "Interview date passed", tone: "warn" },
+  on_track: { label: "On track", tone: "accent" },
+  covered: { label: "Covered", tone: "ok" },
+};
+
+/** Why a project is short: people still to hand off, and people handed off but not ready by the interview. */
+const shortBecause = (short: number, toHandOff: number) => {
+  const handOff = Math.min(short, toHandOff);
+  return [handOff ? `${handOff} more to hand off` : "", short - handOff ? `${short - handOff} not ready by then` : ""]
+    .filter(Boolean).join(", ");
+};
+
+/** "24 Dec 2026" from "2026-12-24", read as a calendar day wherever the browser is. */
+const calendarDay = (d?: string | null) => {
+  const m = d ? /^(\d{4})-(\d{2})-(\d{2})/.exec(d) : null;
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "not set";
+};
 
 /** "5 of 6 interviews passed; 2 client resumes with no interview recorded". */
 const interviewHint = (i: Overview["interviews"]) => {
@@ -111,7 +178,7 @@ export const LeadershipDashboard: React.FC<LeadershipDashboardProps> = ({
       }
       steps={[
         <><strong>Read the index.</strong> One score built from eight weighted components.</>,
-        <><strong>Find the risk.</strong> Skills where most people are still below target.</>,
+        <><strong>Find the risk.</strong> Eight workforce risks, and who will be ready for each project in time.</>,
         <><strong>Check supply.</strong> Ready people against what open client demands need.</>,
         <><strong>Brief the board.</strong> The analytics copilot drafts it from these figures.</>,
       ]}
@@ -259,6 +326,82 @@ export const LeadershipDashboard: React.FC<LeadershipDashboardProps> = ({
         </div>
       </SectionCard>
 
+      {/* Who will be ready, and when: the pace of past cases set against each interview date */}
+      <SectionCard
+        title="Who will be ready, and when"
+        subtitle="Each case still under way, dated by the pace of the cases already cleared, against its project's client interview."
+        icon={CalendarClock}
+      >
+        {!overview.forecast.forecast ? (
+          <p className="text-sm" style={{ color: "var(--text-dim)" }} id="readiness-forecast">{overview.forecast.basis}</p>
+        ) : (<>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" id="readiness-forecast">
+            <StatTile label="Under way" value={overview.forecast.underWay} hint="cases not cleared yet" />
+            <StatTile
+              label="On the usual pace"
+              value={overview.forecast.onPace}
+              hint={overview.forecast.onPace
+                ? `expected ready ${calendarDay(overview.forecast.nextReady)} to ${calendarDay(overview.forecast.lastReady)}`
+                : "none expected on pace"}
+            />
+            <StatTile label="Behind the usual pace" value={overview.forecast.behindPace}
+                      hint="past their expected day, not cleared" tone={overview.forecast.behindPace ? "warn" : undefined} />
+            <StatTile label="Projects at risk" value={`${overview.forecast.atRisk} of ${overview.forecast.demandsWithCases}`}
+                      hint="open demands with people handed off" tone={overview.forecast.atRisk ? "risk" : "ok"} />
+          </div>
+          {!!overview.forecast.demands?.length && (
+            <div className="overflow-x-auto mt-5">
+              <table className="data-table min-w-[760px]" id="forecast-demands">
+                <thead>
+                  <tr>
+                    <th>Project</th>
+                    <th>Forecast</th>
+                    <th>Client interview</th>
+                    <th className="num">Needed</th>
+                    <th className="num">Handed off</th>
+                    <th className="num">Ready</th>
+                    <th className="num">Expected by then</th>
+                    <th className="num">Behind pace</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {overview.forecast.demands.map(d => (
+                    <tr key={`${d.projectName}-${d.customerName}`}>
+                      <td>
+                        <span style={{ color: "var(--text)", fontWeight: 600 }}>{d.projectName}</span>
+                        <span className="block text-[11.5px]" style={{ color: "var(--text-mute)" }}>{d.customerName}</span>
+                      </td>
+                      <td>
+                        <Tag tone={FORECAST_STATUS[d.status].tone}>{FORECAST_STATUS[d.status].label}</Tag>
+                        {d.short > 0 && (
+                          <span className="block text-[11.5px] mt-1" style={{ color: "var(--text-mute)" }}>
+                            {d.short} short: {shortBecause(d.short, d.toHandOff)}
+                          </span>
+                        )}
+                      </td>
+                      <td>{calendarDay(d.interviewDate)}</td>
+                      <td className="num">{d.needed}</td>
+                      <td className="num">{d.handedOff}</td>
+                      <td className="num">{d.ready}</td>
+                      <td className="num">{d.expectedByInterview}</td>
+                      <td className="num">{d.behindPace}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="note mt-3">
+            <Info className="h-3.5 w-3.5 mt-0.5 flex-none" aria-hidden="true" />
+            <span>
+              {overview.forecast.basis} A case behind the usual pace is not counted as expected.
+              Shown: {overview.forecast.demandsShown} of {overview.forecast.demandsWithCases} open demands with people handed
+              off, those at risk first. {overview.forecast.demandsWithoutCases} open demands have nobody handed off yet.
+            </span>
+          </p>
+        </>)}
+      </SectionCard>
+
       {/* 2. What the index is made of */}
       <SectionCard
         title="How the index is built"
@@ -288,6 +431,41 @@ export const LeadershipDashboard: React.FC<LeadershipDashboardProps> = ({
 
       {/* Certification health, and what expires soon */}
       <CertificationOverview />
+
+      {/* The eight workforce risks */}
+      <SectionCard
+        title="Workforce risks"
+        subtitle="The eight risks of the analytics specification, worked out from the records. One the records cannot show is marked not measured; each says how it is measured."
+        icon={Radar}
+        aside={<Tag tone={overview.risks.some(r => r.level === "act") ? "risk" : "ok"}>
+          {overview.risks.filter(r => r.level === "act").length} to act on now
+        </Tag>}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3" id="workforce-risks">
+          {overview.risks.map(r => (
+            <article key={r.key} className="rounded-xl p-4 flex flex-col gap-2" data-risk={r.key}
+                     style={{ background: "var(--surface-2)", border: "1px solid var(--line)" }}>
+              <div className="flex items-start justify-between gap-2">
+                <h4 className="text-[13px] font-bold leading-snug" style={{ color: "var(--text)" }}>{r.title}</h4>
+                <Tag tone={RISK_LEVEL[r.level].tone}>{RISK_LEVEL[r.level].label}</Tag>
+              </div>
+              {r.figure && <div className="text-lg font-bold" style={{ color: "var(--text)" }}>{r.figure}</div>}
+              <p className="text-[12.5px] leading-relaxed" style={{ color: "var(--text-dim)" }}>{r.summary}</p>
+              {r.items.length > 0 && (
+                <ul className="space-y-1 text-[12px] leading-snug list-disc pl-4" style={{ color: "var(--text-dim)" }}>
+                  {r.items.map(item => <li key={item}>{item}</li>)}
+                </ul>
+              )}
+              <details className="mt-auto pt-1 text-[11.5px] leading-relaxed" style={{ color: "var(--text-mute)" }}>
+                <summary className="cursor-pointer font-semibold" style={{ color: "var(--text-dim)" }}>How it is measured</summary>
+                <p className="mt-1">{r.basis}</p>
+                <p className="mt-1"><strong style={{ color: "var(--text-dim)" }}>{r.level === "not_measured" ? "To measure it: " : "What to do: "}</strong>
+                  {r.action.replace(/^To measure it, /, "")}</p>
+              </details>
+            </article>
+          ))}
+        </div>
+      </SectionCard>
 
       {/* 3. Where risk sits, and what to do */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

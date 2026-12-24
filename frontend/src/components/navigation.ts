@@ -35,7 +35,7 @@ export const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { id: "ai_hub", label: "Analytics AI", icon: BarChart3, hint: "The Capability Analytics copilot" },
   ],
   [UserRole.LEADERSHIP]: [
-    { id: "leadership_dash", label: "Readiness", icon: TrendingUp, hint: "The Enterprise Readiness Index, risk, and supply against demand" },
+    { id: "leadership_dash", label: "Readiness", icon: TrendingUp, hint: "The Enterprise Readiness Index, workforce risks, the readiness forecast, and supply against demand" },
     { id: "ld_dash", label: "L&D insights", icon: GraduationCap, hint: "Readiness by department, upskilling campaigns and learning tracks" },
     { id: "project_demand", label: "Demand to deploy", icon: Target, hint: "Capture client demand, match people, hand off skill gaps" },
     { id: "workflow", label: "Workflow", icon: Workflow, hint: "Every case, its stage, what it waits for, and every agent run" },

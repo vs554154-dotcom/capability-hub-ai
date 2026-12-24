@@ -14,10 +14,11 @@ from ..repositories import (
     assessments, catalog, demands, evidence, learning, metrics, reminders, skillgap, user_skills, users,
 )
 from ..repositories._common import now_date
-from . import certifications, deployment, interviews
+from . import certifications, deployment, forecast, interviews, risks
 from .capability import capability_report, compute_motivation_scores, skill_score
 from .matching import VERIFIED_LEVEL, find_skill
 from .journey import case_progress
+from .talent import project_readiness
 
 # Skill and Will at or above this place a person in "Deploy Now" - the same line the
 # Skill-vs-Will matrix draws.
@@ -95,6 +96,9 @@ def _measure_people() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             motivation = compute_motivation_scores(emp["id"])
             people.append({
                 "id": emp["id"],
+                "department": emp["department"],
+                "managerId": emp.get("managerId"),
+                "targetRoleId": emp.get("targetRoleId"),
                 "levels": levels,
                 "studying": {s["skillFocus"].lower() for s in learning.get_learning_plan(emp["id"])},
                 "approved": approved,
@@ -262,10 +266,31 @@ def _interview_line(i: dict[str, Any]) -> str:
             f"(pass rate {i['passRatePct']}%){missing}.")
 
 
-def _all_cases() -> list[dict[str, Any]]:
-    """Every case's progress (journey.case_progress, which the orchestrator reads too)."""
+def _case_list() -> list[tuple[str, str, dict[str, Any]]]:
+    """Every case as (person, demand, progress): journey.case_progress, which the
+    orchestrator reads too."""
     with transaction():
-        return [case_progress(u, d) for u, d in assessments.handed_off_pairs()]
+        return [(u, d, case_progress(u, d)) for u, d in assessments.handed_off_pairs()]
+
+
+def _all_cases() -> list[dict[str, Any]]:
+    """Every case's progress."""
+    return [progress for _, _, progress in _case_list()]
+
+
+def _waiting_for_client(case_list: list[tuple[str, str, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """The cases whose client resume can be sent and the client has not answered (no
+    interview or decision recorded), with the share of the project the person meets now."""
+    waiting = []
+    with transaction():
+        for user_id, demand_id, progress in case_list:
+            if not progress["eligible"] or progress.get("interview") or progress.get("decision"):
+                continue
+            person, demand = users.get_user_by_id(user_id), demands.get_project_demand_by_id(demand_id)
+            if person and demand:
+                waiting.append({"projectName": demand["projectName"],
+                                "readinessNow": project_readiness(person, demand)["now"]})
+    return waiting
 
 
 def deployment_pipeline(cases: list[dict[str, Any]] | None = None) -> dict[str, int]:
@@ -303,7 +328,8 @@ def leadership_overview() -> dict[str, Any]:
         open_demands = [d for d in demands.get_project_demands() if d["status"] == "OPEN"]
         post_counts = assessments.post_assessment_status_counts()
     names = {s["id"]: s["name"] for s in skills}
-    cases = _all_cases()
+    case_list = _case_list()
+    cases = [progress for _, _, progress in case_list]
 
     # Risk: the skills with the most people still below target.
     risk = _skill_gaps(people, names)[:5]
@@ -336,6 +362,7 @@ def leadership_overview() -> dict[str, Any]:
                 developing += 1
         supply.append({
             "skillName": row["skillName"],
+            "skillId": row["skillId"],
             "openDemands": row["openDemands"],
             "resourcesNeeded": row["resourcesNeeded"],
             "ready": ready,
@@ -364,6 +391,16 @@ def leadership_overview() -> dict[str, Any]:
     open_gaps = sum(1 for p in people for s in p["levels"] if s["currentLevel"] < s["targetLevel"])
     people_with_gaps = sum(
         1 for p in people if any(s["currentLevel"] < s["targetLevel"] for s in p["levels"])
+    )
+
+    times = deployment.summary(cases)
+    interview_counts = interviews.summary(cases)
+    with transaction():
+        roles = catalog.get_target_roles()
+    workforce_risks = risks.workforce_risks(
+        people=people, skills=skills, roles=roles, supply=supply, certs=certs,
+        window_days=certifications.EXPIRING_DAYS, waiting=_waiting_for_client(case_list),
+        interviews=interview_counts,
     )
 
     pending_evidence = sum(1 for e in all_evidence if e["status"] == "pending")
@@ -411,8 +448,11 @@ def leadership_overview() -> dict[str, Any]:
         "supplyDemand": supply[:8],
         "pipeline": deployment_pipeline(cases),
         # Counts and days only, no names: a manager may read this page too.
-        "times": deployment.summary(cases),
-        "interviews": interviews.summary(cases),
+        "times": times,
+        "interviews": interview_counts,
+        # Counts, skills, departments and projects; never a person's name.
+        "risks": workforce_risks,
+        "forecast": forecast.readiness_forecast(case_list, open_demands, times["readiness"]),
         "projection": {
             "openGaps": open_gaps,
             "employeesWithGaps": people_with_gaps,
@@ -576,6 +616,40 @@ def org_context() -> str:
             f"- {r['skillName']}: {r['resourcesNeeded']} needed, {r['ready']} ready, "
             f"{r['developing']} developing ({r['strategy']})"
             for r in overview["supplyDemand"]
+        ),
+        "\nWorkforce risks (act now, watch, clear or not measured):\n",
+        *(
+            f"- {r['title']} ({_RISK_LEVELS[r['level']]}): {r['summary']}"
+            + (" " + "; ".join(r["items"]) + "." if r["items"] else "")
+            + f" How it is measured: {r['basis']}"
+            for r in overview["risks"]
+        ),
+        "\n" + _forecast_lines(overview["forecast"]),
+    ]
+    return "\n".join(lines)
+
+
+_RISK_LEVELS = {"act": "act now", "watch": "watch", "clear": "clear", "not_measured": "not measured"}
+_FORECAST_STATUS = {"covered": "covered", "on_track": "on track", "at_risk": "at risk",
+                    "date_passed": "interview date passed"}
+
+
+def _forecast_lines(f: dict[str, Any]) -> str:
+    if not f["forecast"]:
+        return f"Readiness forecast: {f['basis']}"
+    lines = [
+        f"Readiness forecast: {f['basis']}",
+        f"Cases under way: {f['underWay']}; on the usual pace: {f['onPace']}"
+        + (f" (expected ready between {f['nextReady']} and {f['lastReady']})" if f["onPace"] else "")
+        + f"; behind the usual pace: {f['behindPace']}.",
+        f"Open demands with people handed off: {f['demandsWithCases']}, {f['atRisk']} at risk; "
+        f"open demands with nobody handed off yet: {f['demandsWithoutCases']}.",
+        *(
+            f"- {d['projectName']} ({d['customerName']}), interview {d['interviewDate'] or 'not set'}: "
+            f"{d['needed']} needed, {d['ready']} ready, {d['expectedByInterview']} expected by the interview, "
+            f"{d['behindPace']} behind the usual pace ({_FORECAST_STATUS[d['status']]}"
+            + (f"; {d['toHandOff']} more to hand off" if d["toHandOff"] else "") + ")"
+            for d in f["demands"]
         ),
     ]
     return "\n".join(lines)
