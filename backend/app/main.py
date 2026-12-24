@@ -76,10 +76,12 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         )
     from . import tracing
     tracing.start()                     # nothing when the Langfuse keys are not set
-    from .services import orchestrator
+    from .services import instances, orchestrator
+    instances.start()                   # this process is alive; settle what a stopped one left
     orchestrator.start_background()
     logger.info("CyBridge Python API ready.")
     yield
+    instances.stop()                    # a clean stop: its own unfinished work is settled now
     tracing.shutdown()
 
 

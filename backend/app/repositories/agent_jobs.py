@@ -15,11 +15,13 @@ _SELECT = (
 )
 
 
-def create(job_id: str, action: str, owner_id: str, user_id: str | None, stage: str, at: str) -> None:
+def create(job_id: str, action: str, owner_id: str, user_id: str | None, stage: str, at: str,
+           instance_id: str) -> None:
+    """A job queued on the server process `instance_id` (services/instances.py)."""
     execute(
-        "INSERT INTO agent_jobs (id, action, ownerId, userId, status, stage, createdAt) "
-        "VALUES (?, ?, ?, ?, 'queued', ?, ?)",
-        (job_id, action, owner_id, user_id, stage, at),
+        "INSERT INTO agent_jobs (id, action, ownerId, userId, status, stage, createdAt, instanceId) "
+        "VALUES (?, ?, ?, ?, 'queued', ?, ?, ?)",
+        (job_id, action, owner_id, user_id, stage, at, instance_id),
     )
 
 

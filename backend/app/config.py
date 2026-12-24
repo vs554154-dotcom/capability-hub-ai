@@ -61,6 +61,11 @@ DEMO_TOOLS = os.getenv("DEMO_TOOLS", "false").lower() == "true"
 ORCHESTRATOR_BACKGROUND = os.getenv("ORCHESTRATOR_BACKGROUND", "thread").lower()
 ORCHESTRATOR_SWEEP_SECONDS = int(os.getenv("ORCHESTRATOR_SWEEP_SECONDS", "120") or 0)
 
+# How often this server process writes that it is still alive (services/instances.py).
+# Work left by a process silent for six beats is settled: an AI action is reported as
+# stopped, an orchestrator step is taken again. 0 turns the beat off (the tests).
+INSTANCE_BEAT_SECONDS = float(os.getenv("INSTANCE_BEAT_SECONDS", "5") or 0)
+
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # A second model's opinion on what rules cannot judge: AI-written answer keys, and the

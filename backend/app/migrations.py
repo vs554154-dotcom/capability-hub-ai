@@ -323,6 +323,22 @@ def _run_traces(conn: sqlite3.Connection) -> None:
     conn.execute("ALTER TABLE agent_runs ADD COLUMN traceObservationId TEXT")
 
 
+def _server_instances(conn: sqlite3.Connection) -> None:
+    """Which server process took on each piece of background work, and when each process
+    last said it was alive, so the work of one that stopped (a restart, a crash) is
+    settled soon after, not left under way."""
+    conn.execute(
+        """CREATE TABLE server_instances (
+            id TEXT PRIMARY KEY,
+            startedAt TEXT NOT NULL,
+            beatAt TEXT NOT NULL
+        )"""
+    )
+    conn.execute("ALTER TABLE agent_jobs ADD COLUMN instanceId TEXT")
+    conn.execute("ALTER TABLE case_steps ADD COLUMN instanceId TEXT")
+    conn.execute("CREATE INDEX idx_case_steps_status ON case_steps(status)")
+
+
 def _first_capture(conn: sqlite3.Connection) -> None:
     """When each baseline was first captured. `capturedAt` moves on with every later
     capture (a repeat handoff, a learning track for the project), so the project captured
@@ -391,6 +407,8 @@ MIGRATIONS: list[Migration] = [
     Migration(16, "Baselines: when each was first captured, which the time to readiness and to deployment count from",
               _first_capture),
     Migration(17, "Client interviews: passed or not, on which day, and what the client said", _client_interviews),
+    Migration(18, "Server instances: which process took on background work, so a restart settles it",
+              _server_instances),
 ]
 
 LATEST_VERSION = max(m.version for m in MIGRATIONS)

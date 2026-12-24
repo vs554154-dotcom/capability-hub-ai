@@ -15,7 +15,7 @@ from backend.app import ai, config
 from backend.app.database import execute, query_one
 from backend.app.repositories import agent_jobs, users
 from backend.app.repositories._common import iso
-from backend.app.services import jobs
+from backend.app.services import instances, jobs
 
 from .test_agent_flow import DEMAND, NEHA, hand_off, neha  # noqa: F401
 from .test_ai import gemini  # noqa: F401 - the local Gemini stand-in
@@ -55,10 +55,12 @@ def wait_for(client, job_id: str, done=lambda j: j["status"] in ("succeeded", "f
         time.sleep(0.05)
 
 
-def put_job(owner: str, status: str = "running", *, ago: timedelta = timedelta(0), user_id: str | None = None) -> str:
+def put_job(owner: str, status: str = "running", *, ago: timedelta = timedelta(0), user_id: str | None = None,
+            instance: str = instances.INSTANCE_ID) -> str:
+    """A job as a server process (this one, unless said) left it."""
     at = iso(datetime.now(timezone.utc) - ago)
     job_id = "job_test" + secrets.token_hex(6)
-    agent_jobs.create(job_id, "chat", owner, user_id, jobs.WAITING, at)
+    agent_jobs.create(job_id, "chat", owner, user_id, jobs.WAITING, at, instance)
     execute("UPDATE agent_jobs SET status = ?, startedAt = ?, stage = ? WHERE id = ?",
             (status, at, "Writing the answer", job_id))
     return job_id
@@ -244,7 +246,7 @@ def test_a_stopped_action_keeps_nothing_and_the_person_stops_waiting_at_once(sav
 
 def test_a_job_stopped_before_it_started_never_starts(saved_database, neha):  # noqa: F811
     job_id = "job_test" + secrets.token_hex(6)
-    agent_jobs.create(job_id, "chat", NEHA, NEHA, jobs.WAITING, iso(datetime.now(timezone.utc)))
+    agent_jobs.create(job_id, "chat", NEHA, NEHA, jobs.WAITING, iso(datetime.now(timezone.utc)), instances.INSTANCE_ID)
     owner = users.get_user_by_id(NEHA)
     assert jobs.cancel(owner, job_id)["status"] == "cancelled"
     ran = []

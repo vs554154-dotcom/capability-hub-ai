@@ -58,7 +58,8 @@ from ..repositories import (
 )
 from ..repositories._common import iso
 from . import (
-    copilot, deployment, flow, interviews, jobs, journey, learning, second_opinion, skillgap, speaking_pace, talent, verifier,
+    copilot, deployment, flow, instances, interviews, jobs, journey, learning, second_opinion, skillgap, speaking_pace,
+    talent, verifier,
 )
 from .verifier import Verification
 
@@ -1252,7 +1253,7 @@ def _take(user_id: str, demand_id: str, step: str, moment: str) -> bool:
     """Take one step, once: claimed under the moment it became due, so no other worker or
     sweep takes it too. True if it was taken now."""
     key = f"{step}:{user_id}:{demand_id}:{moment}"
-    if not case_steps.claim(key, user_id, demand_id, step):
+    if not case_steps.claim(key, user_id, demand_id, step, instances.here()):
         return False
     person, demand = users.get_user_by_id(user_id), demands.get_project_demand_by_id(demand_id)
     try:

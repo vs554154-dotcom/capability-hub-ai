@@ -11,22 +11,23 @@ RETRY_AFTER_MINUTES = 10
 MAX_ATTEMPTS = 3
 
 
-def claim(step_id: str, user_id: str, demand_id: str, step: str) -> bool:
-    """Take a step for this worker. False when it was taken already: done, under way, or
-    failed too often. A step that failed is taken again after a while."""
+def claim(step_id: str, user_id: str, demand_id: str, step: str, instance_id: str) -> bool:
+    """Take a step for this worker, on the server process `instance_id`. False when it
+    was taken already: done, under way, or failed too often. A step that failed (a
+    restart cut it off, say) is taken again after a while."""
     now = datetime.now(timezone.utc)
     with transaction() as conn:
         added = conn.execute(
-            "INSERT OR IGNORE INTO case_steps (id, userId, demandId, step, status, startedAt) "
-            "VALUES (?, ?, ?, ?, 'running', ?)",
-            (step_id, user_id, demand_id, step, iso(now)),
+            "INSERT OR IGNORE INTO case_steps (id, userId, demandId, step, status, startedAt, instanceId) "
+            "VALUES (?, ?, ?, ?, 'running', ?, ?)",
+            (step_id, user_id, demand_id, step, iso(now), instance_id),
         ).rowcount
         if added:
             return True
         retried = conn.execute(
-            "UPDATE case_steps SET status = 'running', attempts = attempts + 1, startedAt = ?, finishedAt = NULL "
-            "WHERE id = ? AND status = 'failed' AND attempts < ? AND startedAt < ?",
-            (iso(now), step_id, MAX_ATTEMPTS, iso(now - timedelta(minutes=RETRY_AFTER_MINUTES))),
+            "UPDATE case_steps SET status = 'running', attempts = attempts + 1, startedAt = ?, finishedAt = NULL, "
+            "instanceId = ? WHERE id = ? AND status = 'failed' AND attempts < ? AND startedAt < ?",
+            (iso(now), instance_id, step_id, MAX_ATTEMPTS, iso(now - timedelta(minutes=RETRY_AFTER_MINUTES))),
         ).rowcount
         return retried == 1
 

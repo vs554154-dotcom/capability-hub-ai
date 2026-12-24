@@ -19,8 +19,11 @@ first was busy, when it was), the verifier's checks, a second model's opinion. T
 no percentage: nothing knows how far through its answer a model is.
 
 Limits: the workers are threads in this process, like the orchestrator's own steps. A
-restart drops a job under way; it is reported as stopped once it has been under way
-longer than any action can take (LOST_AFTER_SECONDS), and the person starts it again.
+restart drops a job under way. Each job carries the id of the process that took it on
+(services/instances.py): when that process stops, the job is reported as stopped, at once
+on a clean stop and within GONE_AFTER_SECONDS after a crash, and the person starts it
+again. A job under way longer than any action can take (LOST_AFTER_SECONDS) is reported
+as stopped too, whatever its process.
 """
 from __future__ import annotations
 
@@ -38,6 +41,7 @@ from .. import ai, config
 from ..errors import DomainError, NotFound
 from ..repositories import agent_jobs
 from ..repositories._common import iso
+from . import instances
 from .talent import JD_SECONDS
 
 logger = logging.getLogger("cybridge.jobs")
@@ -65,7 +69,7 @@ KEEP_HOURS = 24            # a finished job's answer is kept this long for the p
 LOST_AFTER_SECONDS = max(600.0, 2 * (config.GEMINI_TIMEOUT_SECONDS + config.SECOND_OPINION_SECONDS) + 60)
 
 WAITING = "Waiting for a free worker"
-STOPPED = "The server stopped before this finished. Start it again."
+STOPPED = instances.JOB_STOPPED
 CANCELLED = {"error": "Stopped before it finished.", "cancelled": True}
 CANCELLED_STATUS = 499       # "the client closed the request": the person stopped it
 
@@ -105,7 +109,7 @@ def start(action: str, owner: dict[str, Any], work: Callable[[], Any], *, user_i
     if agent_jobs.unfinished_count(owner["id"], iso(now - timedelta(seconds=LOST_AFTER_SECONDS))) >= PER_PERSON:
         raise TooMany(f"You already have {PER_PERSON} AI actions under way. Wait for one to finish.")
     job_id = "job_" + secrets.token_hex(8)
-    agent_jobs.create(job_id, action, owner["id"], user_id, WAITING, iso(now))
+    agent_jobs.create(job_id, action, owner["id"], user_id, WAITING, iso(now), instances.here())
     if config.ORCHESTRATOR_BACKGROUND == "inline":
         _do(job_id, work)
     else:

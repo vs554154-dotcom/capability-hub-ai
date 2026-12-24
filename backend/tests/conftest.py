@@ -47,6 +47,7 @@ os.environ.update({
     "DEMO_TOOLS": "false",
     "ORCHESTRATOR_BACKGROUND": "inline",   # the orchestrator's own steps, straight away
     "ORCHESTRATOR_SWEEP_SECONDS": "0",
+    "INSTANCE_BEAT_SECONDS": "0",          # no heartbeat thread; test_restarts.py drives it
     "GEMINI_API_KEY": "",          # AI endpoints use their deterministic fallbacks
     "GEMINI_MODEL": "",            # the default, whatever the developer's .env says
     "GEMINI_BACKUP_MODELS": "",    # one model, unless a test says otherwise

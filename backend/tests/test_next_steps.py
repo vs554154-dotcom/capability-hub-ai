@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from backend.app import config
 from backend.app.database import execute, query_all, query_one
 from backend.app.repositories import case_steps
-from backend.app.services import orchestrator
+from backend.app.services import instances, orchestrator
 
 from .test_agent_flow import DEMAND, NEHA, answer_all, bank_answers, finish, hand_off, neha, start, submit, suggest  # noqa: F401
 from .test_demo_tools import company, saved_database  # noqa: F401
@@ -141,7 +141,7 @@ def test_a_step_that_breaks_is_recorded_and_tried_again_later(saved_database, ma
     assert step["status"] == "failed" and "RuntimeError" in step["message"]
     working = sign_in("sarah.jenkins@capabilityhub.ai").get("/api/workflow/agents").json()["working"]
     assert any(w["step"] == "draft_track" and w["status"] == "failed" for w in working)
-    assert not case_steps.claim(step["id"], NEHA, DEMAND, "draft_track")            # not straight away
+    assert not case_steps.claim(step["id"], NEHA, DEMAND, "draft_track", instances.INSTANCE_ID)   # not straight away
     monkeypatch.undo()
     earlier = (datetime.now(timezone.utc) - timedelta(minutes=11)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     execute("UPDATE case_steps SET startedAt = ? WHERE id = ?", (earlier, step["id"]))
