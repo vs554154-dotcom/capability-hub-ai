@@ -474,6 +474,10 @@ def run(walk: Walk, people: dict[str, dict[str, Any]], today: str) -> None:
                    len(re.findall(r"\d+ days?", times.inner_text())) >= 2, times.inner_text().replace("\n", " ")[:150])
         decided = walk.db("SELECT outcome, startedOn FROM client_decisions WHERE userId = ?", trained["userId"])
         walk.check("Kept: started on the project today", decided == [{"outcome": "started", "startedOn": today}], decided)
+        steps = page.locator("#case-steps")
+        walk.check("Steps the orchestrator took by itself: the track on what the client found weak",
+                   steps.count() and "what the client found weak" in steps.inner_text(),
+                   steps.inner_text().replace("\n", " ")[-160:] if steps.count() else "no steps list")
         walk.snap("7-decision")
 
     # ------------------------------------------------------------------ #

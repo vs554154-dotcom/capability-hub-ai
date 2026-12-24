@@ -74,6 +74,7 @@ export const DEMO_SCRIPT: DemoStep[] = [
       "Under The client interview, paste this reply from the client: “Ritu did well in the interview and we are happy to go ahead. She was a little light on Docker.” Press Fill in from the e-mail.",
       "Point at the note under the button: the result, the words it rests on and the weak skill were each checked against the e-mail. Set The day of the interview to today and press Record the interview.",
       "Under The client's decision choose Started on the project, keep today's date and press Record the decision: her time to readiness and time to deployment appear.",
+      "Scroll down to Steps the orchestrator took by itself: Docker is now one of her gaps, so it drafted a track on it for her manager and told her.",
     ],
     say: "The client never signs in. We paste their reply, the agent reads it, and what it fills in is checked against the e-mail before a person saves it.",
   },
